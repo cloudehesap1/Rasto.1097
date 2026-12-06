@@ -133,7 +133,7 @@ class WakeWordEngine(
     private fun grammarJson(extra: List<String>): String {
         val words = linkedSetOf(
             "rasto", "rasta", "rastu", "rastı", "rasti", "rastö", "raston", "rastom", "rasdo", "rosto", "resto",
-            "rast o", "ras to", "rast u", "raz to", "ras do"
+            "rast o", "ras to", "rast u", "raz to", "ras do", "rasa o", "rast", "ras", "rasa"
         )
         extra.forEach { if (it.isNotBlank()) words.add(it.trim().lowercase()) }
         val arr = org.json.JSONArray()
@@ -150,10 +150,13 @@ class WakeWordEngine(
         val t = gText.replace("[unk]", " ").trim()
         if (t.isBlank()) return false
         val joined = t.replace(" ", "")
-        val strong = joined in setOf("rasto", "rasta", "rastu", "rastö", "raston", "rastom", "rasdo", "razto", "rosto")
-        val weak = joined in setOf("rastı", "rasti", "resto", "rastu")
+        val strong = joined in setOf("rasto", "rasta", "rastu", "rastö", "raston", "rastom", "rasdo", "razto", "rosto", "rasao")
+        val weak = joined in setOf("rastı", "rasti", "resto", "rast", "ras", "rasa")
         if (!strong && !weak) return false
         if (gJson == null) return strong // kısmi sonuçta yalnızca güçlü eşleşme
+        val freeCount = freeText.split(' ').count { it.isNotBlank() }
+        // "rast", "ras" gibi gerçek kelimeler yalnızca tek başına söylendiyse sayılır
+        if (weak && freeCount > 2) return false
         val confs = try {
             val arr = JSONObject(gJson).optJSONArray("result")
             if (arr == null) emptyList() else (0 until arr.length()).map { arr.getJSONObject(it) }
