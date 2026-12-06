@@ -38,10 +38,9 @@ jobs:
           du -sh app/src/main/assets/vosk-model-tr
           mkdir -p /tmp/logs
           ls -R app/src/main/assets/vosk-model-tr > /tmp/logs/model_files.txt
-          W=$(find app/src/main/assets/vosk-model-tr -name words.txt | head -1)
-          echo "words file: $W" > /tmp/logs/vocab.txt
-          wc -l "$W" >> /tmp/logs/vocab.txt || true
-          grep -E "^(ras|raz|res|ros|rus|has|bas|ar|o |to |tu |ta )" "$W" | head -300 >> /tmp/logs/vocab.txt || true
+          strings -n 1 app/src/main/assets/vosk-model-tr/Gr.fst > /tmp/grwords.txt || true
+          wc -l /tmp/grwords.txt > /tmp/logs/vocab.txt
+          grep -E "^(ras|raz|res|ros|rus|has|bas|ast|o|to|tu|ta|do|da)$|^ras|^rost|^rest|^raz" /tmp/grwords.txt | sort -u | head -400 >> /tmp/logs/vocab.txt || true
 
       - name: Birim testleri
         id: tests

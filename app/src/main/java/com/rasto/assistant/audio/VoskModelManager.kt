@@ -42,7 +42,7 @@ class VoskModelManager(private val context: Context) {
     private val _status = MutableStateFlow<Status>(if (installed()) Status.Ready else Status.Missing)
     val status: StateFlow<Status> = _status
 
-    fun installed(): Boolean = marker.exists() && File(dir, "am/final.mdl").exists()
+    fun installed(): Boolean = marker.exists() && (File(dir, "am/final.mdl").exists() || File(dir, "final.mdl").exists())
 
     fun isBundled(): Boolean = try {
         context.assets.list(ASSET_DIR)?.isNotEmpty() == true

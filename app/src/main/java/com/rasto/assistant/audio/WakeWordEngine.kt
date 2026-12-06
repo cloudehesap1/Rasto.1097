@@ -47,6 +47,12 @@ class WakeWordEngine(
         val rec = try { Recognizer(model, AudioCapture.SAMPLE_RATE.toFloat()) } catch (e: Throwable) {
             return@withContext Event.Failed("Tanıyıcı başlatılamadı: ${e.message}")
         }
+        // İkinci tanıyıcı: yalnızca "rasto"ya benzeyen kelimelerle sınırlı dilbilgisi (anahtar kelime avcısı).
+        // Model sözlüğünde olmayan kelimeleri Vosk sessizce yok sayar.
+        val grammar = try {
+            Recognizer(model, AudioCapture.SAMPLE_RATE.toFloat(), grammarJson(extraVariants)).also { it.setWords(true) }
+        } catch (e: Throwable) { null }
+        val minConf = when (sensitivity) { 0 -> 0.85; 2 -> 0.45; else -> 0.65 }
         val capture = AudioCapture(context, useEffects)
         try {
             if (!capture.start()) return@withContext Event.Failed(capture.lastError)
@@ -77,28 +83,38 @@ class WakeWordEngine(
                 AudioLevel.set(vad.level)
                 if (!inSpeech) {
                     preRoll.addLast(chunk)
-                    if (preRoll.size > 4) preRoll.removeFirst()
+                    if (preRoll.size > 8) preRoll.removeFirst() // 0,8 sn: kelimenin başı kesilmesin
                     if (speech) {
                         inSpeech = true; silence = 0; speechFrames = 0; detected = false
-                        for (p in preRoll) rec.acceptWaveForm(p, p.size)
+                        for (p in preRoll) { rec.acceptWaveForm(p, p.size); grammar?.acceptWaveForm(p, p.size) }
                         preRoll.clear()
                     }
                     continue
                 }
                 val isFinal = rec.acceptWaveForm(chunk, chunk.size)
+                val gFinal = grammar?.acceptWaveForm(chunk, chunk.size) ?: false
                 speechFrames++
                 silence = if (speech) 0 else silence + 1
                 val text = if (isFinal) field(rec.result, "text") else field(rec.partialResult, "partial")
-                if (text.isNotBlank()) onHeard(text)
-                if (!detected && matcher.find(text) != null) detected = true
+                val gPartial = if (grammar != null && !gFinal) field(grammar.partialResult, "partial") else ""
+                if (text.isNotBlank() || gPartial.isNotBlank()) onHeard(display(text, gPartial))
+                if (!detected && (matcher.find(text) != null || grammarHit(gPartial, null, minConf, text))) detected = true
                 val endSilence = if (detected) 6 else 8
-                if (isFinal || silence >= endSilence || speechFrames > 120) {
+                if (isFinal || gFinal || silence >= endSilence || speechFrames > 120) {
                     val finalText = if (isFinal) text else field(rec.finalResult, "text")
-                    if (finalText.isNotBlank() && !isFinal) onHeard(finalText)
-                    rec.reset()
+                    val gJson = if (grammar == null) "" else if (gFinal) grammar.result else grammar.finalResult
+                    val gText = field(gJson, "text")
+                    onHeard(display(finalText, gText))
+                    rec.reset(); grammar?.reset()
                     inSpeech = false
                     val m = matcher.find(finalText) ?: if (detected) matcher.find(text) else null
                     if (m != null) return@withContext Event.Wake(m.trailing.trim())
+                    if (grammarHit(gText, gJson, minConf, finalText)) {
+                        // Komut aynı cümlede söylendiyse serbest tanıyıcıdan "rasto"dan sonrasını almaya çalış
+                        val words = finalText.split(' ').filter { it.isNotBlank() }
+                        val trailing = if (words.size >= 3) words.drop(1).joinToString(" ") else ""
+                        return@withContext Event.Wake(trailing)
+                    }
                     detected = false
                 }
             }
@@ -107,7 +123,47 @@ class WakeWordEngine(
         } finally {
             capture.close()
             try { rec.close() } catch (_: Throwable) {}
+            try { grammar?.close() } catch (_: Throwable) {}
         }
+    }
+
+    private fun display(free: String, gram: String): String =
+        if (gram.isBlank() || gram == "[unk]") free else "$free   [anahtar: $gram]"
+
+    private fun grammarJson(extra: List<String>): String {
+        val words = linkedSetOf(
+            "rasto", "rasta", "rastu", "rastı", "rasti", "rastö", "raston", "rastom", "rasdo", "rosto", "resto",
+            "rast o", "ras to", "rast u", "raz to", "ras do"
+        )
+        extra.forEach { if (it.isNotBlank()) words.add(it.trim().lowercase()) }
+        val arr = org.json.JSONArray()
+        words.forEach { arr.put(it) }
+        arr.put("[unk]")
+        return arr.toString()
+    }
+
+    /**
+     * Dilbilgisi tanıyıcısı "rasto" benzeri bir şey çıkardı mı? Güven puanı yeterli mi?
+     * Uzun cümlelerin ortasında geçen tek "rast" kelimesi uyandırmaz.
+     */
+    private fun grammarHit(gText: String, gJson: String?, minConf: Double, freeText: String): Boolean {
+        val t = gText.replace("[unk]", " ").trim()
+        if (t.isBlank()) return false
+        val joined = t.replace(" ", "")
+        val strong = joined in setOf("rasto", "rasta", "rastu", "rastö", "raston", "rastom", "rasdo", "razto", "rosto")
+        val weak = joined in setOf("rastı", "rasti", "resto", "rastu")
+        if (!strong && !weak) return false
+        if (gJson == null) return strong // kısmi sonuçta yalnızca güçlü eşleşme
+        val confs = try {
+            val arr = JSONObject(gJson).optJSONArray("result")
+            if (arr == null) emptyList() else (0 until arr.length()).map { arr.getJSONObject(it) }
+                .filter { it.optString("word") != "[unk]" }.map { it.optDouble("conf", 0.0) }
+        } catch (_: Exception) { emptyList() }
+        val conf = if (confs.isEmpty()) 0.0 else confs.average()
+        val freeWords = freeText.split(' ').count { it.isNotBlank() }
+        val need = if (weak) minConf + 0.15 else minConf
+        // Serbest metin çok uzunsa (normal konuşma) daha yüksek güven iste
+        return conf >= (if (freeWords > 4) need + 0.1 else need)
     }
 
     /** Model yoksa yalnızca elle tetikleme beklenir. */

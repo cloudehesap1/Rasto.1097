@@ -99,8 +99,8 @@ class AudioCapture(private val context: Context, private val useEffects: Boolean
 /** Enerji tabanlı ses aktivitesi algılama. Sessizlikte tanıyıcı çalıştırılmaz → düşük CPU/pil. */
 class EnergyVad(sensitivity: Int) {
     private var noise = 200.0
-    private val factor = when (sensitivity) { 0 -> 3.2; 2 -> 1.9; else -> 2.5 }
-    private val minAbs = when (sensitivity) { 0 -> 550.0; 2 -> 260.0; else -> 380.0 }
+    private val factor = when (sensitivity) { 0 -> 2.8; 2 -> 1.7; else -> 2.1 }
+    private val minAbs = when (sensitivity) { 0 -> 400.0; 2 -> 150.0; else -> 230.0 }
     var level = 0f
         private set
 
