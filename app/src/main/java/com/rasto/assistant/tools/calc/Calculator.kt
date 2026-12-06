@@ -13,7 +13,7 @@ object Calculator {
     /** "on iki artı üç çarpı dört" -> "12 + 3 * 4" */
     fun toExpression(text: String): String {
         var t = TurkishText.normalize(text)
-        t = t.replace(Regex("(?U)\\b(kaç eder|kaçtır|kaç|eder|nedir|ne eder|hesapla|hesaplar mısın|sonuç|lütfen|bana|söyle|işlemi)\\b"), " ")
+        t = t.replace(Regex("(?<![\\p{L}\\d])(kaç eder|kaçtır|kaç|eder|nedir|ne eder|hesapla|hesaplar mısın|sonuç|lütfen|bana|söyle|işlemi)(?![\\p{L}\\d])"), " ")
         t = TurkishNumbers.digitize(t.replace(Regex("\\s+"), " ").trim())
         // yüzde: "150'nin yüzde 20'si" -> (150*20/100)
         Regex("(\\d+(?:[.,]\\d+)?)'?n[ıi]n (?:yüzde|%) ?(\\d+(?:[.,]\\d+)?)'?s[ıi]").find(t)?.let { m ->

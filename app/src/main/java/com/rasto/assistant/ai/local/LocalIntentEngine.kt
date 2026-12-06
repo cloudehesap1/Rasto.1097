@@ -167,7 +167,7 @@ class LocalIntentEngine(
             val ts = TimeParser.parse(c)
             var text = c
             ts?.matchedText?.takeIf { it.isNotBlank() }?.let { text = text.replace(it, " ") }
-            text = text.replace(Regex("(?U)\\b(bana|beni|hatırlat|hatırlatır mısın|hatırlatsana|diye|yarın|bugün|sabah|akşam|öğlen|gece|saat|sonra|lütfen)\\b"), " ")
+            text = text.replace(Regex("(?<![\\p{L}\\d])(bana|beni|hatırlat|hatırlatır mısın|hatırlatsana|diye|yarın|bugün|sabah|akşam|öğlen|gece|saat|sonra|lütfen)(?![\\p{L}\\d])"), " ")
                 .replace(Regex("\\s+"), " ").trim()
             val args = HashMap<String, Any?>()
             args["text"] = text.ifBlank { "Hatırlatma" }
@@ -250,7 +250,7 @@ class LocalIntentEngine(
             return ToolCall("storage_info", emptyMap())
         if (has(c, "android sürüm", "hangi android", "android versiyon", "sürümüm")) return ToolCall("system_info", mapOf("topic" to "android"))
         if (has(c, "cihaz model", "telefonun model", "hangi telefon", "telefonun markası", "modelim")) return ToolCall("system_info", mapOf("topic" to "model"))
-        if (Regex("(?U)\\b(ram|ram'i|ramim|ramım|ram'im)\\b").containsMatchIn(c) || has(c, "bellek kullan")) return ToolCall("system_info", mapOf("topic" to "ram"))
+        if (Regex("(?<![\\p{L}\\d])(ram|ram'i|ramim|ramım|ram'im)(?![\\p{L}\\d])").containsMatchIn(c) || has(c, "bellek kullan")) return ToolCall("system_info", mapOf("topic" to "ram"))
         if (has(c, "sistem bilgi", "telefon bilgi", "cihaz bilgi")) return ToolCall("system_info", mapOf("topic" to "all"))
 
         // 11) Ayar kısayolları
@@ -345,7 +345,7 @@ class LocalIntentEngine(
         if (has(c, "youtube", "yutup", "yutub", "you tube", "yotube")) {
             var q = c.replace(Regex("(youtube|yutup|yutub|you tube|yotube)('?[a-zçğıöşü]*)?"), " ")
             val mode = if (has(c, " ara", "bul", "listele") && !has(c, " aç", "çal", "oynat", "dinlet", "izlet")) "search" else "play"
-            q = q.replace(Regex("(?U)\\b(aç|çal|oynat|dinlet|izlet|ara|bul|başlat|bana|bir|şu|şunu|üzerinden|uygulamasını|uygulaması|bak)\\b"), " ").replace(Regex("\\s+"), " ").trim()
+            q = q.replace(Regex("(?<![\\p{L}\\d])(aç|çal|oynat|dinlet|izlet|ara|bul|başlat|bana|bir|şu|şunu|üzerinden|uygulamasını|uygulaması|bak)(?![\\p{L}\\d])"), " ").replace(Regex("\\s+"), " ").trim()
             if (q.isBlank() && has(c, "aç")) return ToolCall("open_app", mapOf("name" to "youtube"))
             return ToolCall("youtube", mapOf("query" to cleanSongQuery(q), "mode" to mode))
         }
@@ -359,7 +359,7 @@ class LocalIntentEngine(
 
         // 24) Müzik isteği (YouTube)
         if (Regex("(şarkı|şarkısı|şarkısını|müzik|müziği|klip|türkü|parça|albüm)").containsMatchIn(c) && has(c, "aç", "çal", "oynat", "dinlet", "dinlemek istiyorum", "koy")) {
-            val q = c.replace(Regex("(?U)\\b(aç|çal|oynat|dinlet|dinlemek istiyorum|koy|bana|bir|biraz|şu)\\b"), " ").replace(Regex("\\s+"), " ").trim()
+            val q = c.replace(Regex("(?<![\\p{L}\\d])(aç|çal|oynat|dinlet|dinlemek istiyorum|koy|bana|bir|biraz|şu)(?![\\p{L}\\d])"), " ").replace(Regex("\\s+"), " ").trim()
             return ToolCall("youtube", mapOf("query" to cleanSongQuery(q), "mode" to "play"))
         }
         Regex("^(.+?) (?:çal|dinlet|oynat)$").find(c)?.let { return ToolCall("youtube", mapOf("query" to cleanSongQuery(it.groupValues[1]), "mode" to "play")) }
@@ -380,7 +380,7 @@ class LocalIntentEngine(
         // 26) Araştırma / soru
         if (has(c, "araştır", "internette ara", "internetten bak", "google", "webde ara", "hakkında bilgi", "bilgi ver", "nedir", "kimdir", "ne demek", "nerede", "ne zaman", "neden", "niçin", "nasıl yapılır", "alınır mı", "kaç yaşında", "kimin", "hangisi", "anlat")) {
             val deep = has(c, "araştır", "detaylı", "ayrıntılı")
-            val q = c.replace(Regex("(?U)\\b(araştır|araştırır mısın|internette ara|internetten bak|google'da ara|googleda ara|webde ara|detaylı|ayrıntılı|bana|lütfen|bilgi ver|hakkında bilgi|anlat)\\b"), " ").replace(Regex("\\s+"), " ").trim()
+            val q = c.replace(Regex("(?<![\\p{L}\\d])(araştır|araştırır mısın|internette ara|internetten bak|google'da ara|googleda ara|webde ara|detaylı|ayrıntılı|bana|lütfen|bilgi ver|hakkında bilgi|anlat)(?![\\p{L}\\d])"), " ").replace(Regex("\\s+"), " ").trim()
             return ToolCall("web_search", mapOf("query" to q.ifBlank { c }, "deep" to deep))
         }
         if (c.endsWith(" mi") || c.endsWith(" mı") || c.endsWith(" mu") || c.endsWith(" mü") || c.endsWith("?") || c.startsWith("ne ") || c.startsWith("kim ") || c.startsWith("nasıl ")) {
@@ -391,7 +391,7 @@ class LocalIntentEngine(
 
     private fun isVolume(c: String): Boolean {
         if (has(c, "sesli oku", "ses kaydı", "sesli mesaj", "sesini duy", "ses tonu")) return false
-        return Regex("(?U)\\b(ses|sesi|sesini|sesin|sesler|sesleri|volume|sessize|sesli|sesiz)\\b").containsMatchIn(c) ||
+        return Regex("(?<![\\p{L}\\d])(ses|sesi|sesini|sesin|sesler|sesleri|volume|sessize|sesli|sesiz)(?![\\p{L}\\d])").containsMatchIn(c) ||
             has(c, "duyulsun", "duyulmasın", "kıs", "kısar mısın", "sustur", "titreşim")
     }
 
@@ -492,7 +492,7 @@ class LocalIntentEngine(
     private fun cleanName(s: String): String = TurkishText.stripName(s.trim().removePrefix("rehberdeki ").removePrefix("kişisi ").trim())
 
     private fun cleanSongQuery(q: String): String = q
-        .replace(Regex("(?U)\\b(şarkısını|şarkısı|şarkıyı|şarkı|müziğini|müziği|müzik|klibini|klip|videosunu|videosu|parçasını|parça|dan|den)\\b"), " ")
+        .replace(Regex("(?<![\\p{L}\\d])(şarkısını|şarkısı|şarkıyı|şarkı|müziğini|müziği|müzik|klibini|klip|videosunu|videosu|parçasını|parça|dan|den)(?![\\p{L}\\d])"), " ")
         .replace(Regex("'(dan|den|tan|ten|ın|in|un|ün|nın|nin)"), "")
         .replace(Regex("\\s+"), " ").trim()
         .ifBlank { "" }
