@@ -185,7 +185,7 @@ class LocalIntentEngine(
         val volumeWord = Regex("(?<![\\p{L}])(ses|sesi|sesini|sesin|volume)(?![\\p{L}])").containsMatchIn(c)
         if (songWord && playVerb && !volumeWord && !has(c, "youtube", "yutup")) {
             val q = c.replace(Regex("(?<![\\p{L}\\d])(aç|açar mısın|çal|çalar mısın|oynat|dinlet|koy|bakalım|dinlemek istiyorum|bana|bir|biraz|şu)(?![\\p{L}\\d])"), " ").replace(Regex("\\s+"), " ").trim()
-            return ToolCall("youtube", mapOf("query" to cleanSongQuery(q), "mode" to "play"))
+            return ToolCall("youtube", mapOf("query" to cleanSongQuery(q), "mode" to "play", "random" to has(c, "rastgele", "herhangi", "rasgele", "karışık")))
         }
 
         // 6) Ses
@@ -359,7 +359,7 @@ class LocalIntentEngine(
             val mode = if (has(c, " ara", "bul", "listele") && !has(c, " aç", "çal", "oynat", "dinlet", "izlet")) "search" else "play"
             q = q.replace(Regex("(?<![\\p{L}\\d])(aç|çal|oynat|dinlet|izlet|ara|bul|başlat|bana|bir|şu|şunu|üzerinden|uygulamasını|uygulaması|bak)(?![\\p{L}\\d])"), " ").replace(Regex("\\s+"), " ").trim()
             if (q.isBlank() && has(c, "aç")) return ToolCall("open_app", mapOf("name" to "youtube"))
-            return ToolCall("youtube", mapOf("query" to cleanSongQuery(q), "mode" to mode))
+            return ToolCall("youtube", mapOf("query" to cleanSongQuery(q), "mode" to mode, "random" to has(c, "rastgele", "herhangi", "rasgele", "karışık")))
         }
 
         // 23) Uygulama açma
@@ -524,7 +524,7 @@ class LocalIntentEngine(
     private fun cleanName(s: String): String = TurkishText.stripName(s.trim().removePrefix("rehberdeki ").removePrefix("kişisi ").trim())
 
     private fun cleanSongQuery(q: String): String = q
-        .replace(Regex("(?<![\\p{L}\\d])(şarkısını|şarkısı|şarkıyı|şarkı|müziğini|müziği|müzik|klibini|klip|videosunu|videosu|parçasını|parça|dan|den)(?![\\p{L}\\d])"), " ")
+        .replace(Regex("(?<![\\p{L}\\d])(şarkısını|şarkısı|şarkıyı|şarkı|müziğini|müziği|müzik|klibini|klip|videosunu|videosu|parçasını|parça|dan|den|herhangi|rastgele|rasgele|karışık|bir)(?![\\p{L}\\d])"), " ")
         .replace(Regex("'(dan|den|tan|ten|ın|in|un|ün|nın|nin)"), "")
         .replace(Regex("\\s+"), " ").trim()
         .ifBlank { "" }

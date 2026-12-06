@@ -9,6 +9,8 @@ import com.rasto.assistant.core.ActivityLauncher
 import com.rasto.assistant.core.Net
 import com.rasto.assistant.core.text.TurkishText
 import com.rasto.assistant.data.SecureStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /** Yüklü uygulamalar (başlatıcıda görünenler). */
@@ -81,56 +83,36 @@ class YouTubeTool : Tool() {
     override val params = listOf(
         Param("query", ParamType.STRING, "aranacak şarkı/sanatçı/video"),
         Param("mode", ParamType.STRING, "play=ilk sonucu oynat, search=sonuçları göster", false, listOf("play", "search")),
+        Param("random", ParamType.BOOL, "rastgele/herhangi bir şarkı istendiyse true"),
     )
 
     private val yt = "com.google.android.youtube"
 
-    /**
-     * İlk uygun videoyu bulur. Anahtar gerekmez: YouTube'un herkese açık arama sayfasından ilk video okunur.
-     * Kullanıcı kendi YouTube Data API anahtarını eklediyse önce o kullanılır.
-     */
-    private suspend fun findFirstVideo(ctx: ToolContext, query: String): Pair<String, String>? {
+    /** Video bulur: varsa kullanıcının API anahtarı, yoksa anahtarsız YouTube araması. random=true ise ilk 5 sonuçtan rastgele. */
+    private suspend fun findVideo(ctx: ToolContext, query: String, random: Boolean): Pair<String, String>? {
         ctx.c.secure.get(SecureStore.YOUTUBE_KEY)?.let { key ->
             try {
-                val json = Net.get("https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=1&regionCode=TR&q=${Net.enc(query)}&key=${Net.enc(key)}")
-                val item = JSONObject(json).getJSONArray("items").optJSONObject(0)
-                val id = item?.getJSONObject("id")?.optString("videoId")
-                if (!id.isNullOrBlank()) return id to android.text.Html.fromHtml(item.getJSONObject("snippet").optString("title", query), 0).toString()
+                val json = Net.get("https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=5&regionCode=TR&q=${Net.enc(query)}&key=${Net.enc(key)}")
+                val items = JSONObject(json).getJSONArray("items")
+                if (items.length() > 0) {
+                    val item = items.getJSONObject(if (random) (0 until items.length()).random() else 0)
+                    val id = item.getJSONObject("id").optString("videoId")
+                    if (id.isNotBlank()) return id to android.text.Html.fromHtml(item.getJSONObject("snippet").optString("title", query), 0).toString()
+                }
             } catch (_: Exception) { }
         }
         if (!Net.isOnline(ctx.app)) return null
-        return try {
-            val html = Net.get(
-                "https://www.youtube.com/results?search_query=${Net.enc(query)}&hl=tr&gl=TR",
-                mapOf(
-                    "User-Agent" to "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36",
-                    "Accept-Language" to "tr-TR,tr;q=0.9",
-                    "Cookie" to "CONSENT=YES+1; SOCS=CAI",
-                ),
-                timeoutMs = 10000,
-            )
-            parseFirstVideo(html, query)
-        } catch (_: Exception) { null }
+        val list = withContext(Dispatchers.IO) { YouTubeSearch.search(query, 5) }
+        if (list.isEmpty()) return null
+        val v = if (random) list.random() else list.first()
+        return v.id to v.title.ifBlank { query }
     }
 
-    private fun parseFirstVideo(html: String, fallbackTitle: String): Pair<String, String>? {
-        // Reklamlar "videoRenderer" değil farklı bir yapı kullanır; ilk gerçek videoyu al
-        val m = Regex("\"videoRenderer\":\\{\"videoId\":\"([A-Za-z0-9_-]{11})\"").find(html)
-            ?: Regex("\"videoId\":\"([A-Za-z0-9_-]{11})\"").find(html)
-            ?: Regex("/watch\\?v=([A-Za-z0-9_-]{11})").find(html)
-            ?: return null
-        val id = m.groupValues[1]
-        val after = html.substring(m.range.last, minOf(html.length, m.range.last + 4000))
-        val title = Regex("\"title\":\\{\"runs\":\\[\\{\"text\":\"((?:[^\"\\\\]|\\\\.)*)\"").find(after)?.groupValues?.get(1)
-            ?.let { unescape(it) } ?: fallbackTitle
-        return id to title
-    }
-
-    private fun unescape(s: String): String = try { org.json.JSONObject("{\"t\":\"$s\"}").getString("t") } catch (_: Exception) { s }
 
     override suspend fun run(ctx: ToolContext, args: ToolArgs): ToolResult {
         var query = args.str("query") ?: ""
-        if (query.isBlank() || query in setOf("müzik", "şarkı", "bir şarkı", "music")) {
+        query = query.replace(Regex("(?<![\\p{L}])(herhangi|rastgele|rasgele|karışık|güzel|bir)(?![\\p{L}])"), " ").replace(Regex("\\s+"), " ").trim()
+        if (query.isBlank() || query in setOf("müzik", "şarkı", "bir şarkı", "music", "şarkısı", "şarkıları")) {
             val pref = ctx.c.db.memory().allOnce().firstOrNull { f ->
                 val t = TurkishText.lower(f.text); t.contains("müzik") || t.contains("şarkı") || t.contains("sevdiğim")
             }
@@ -141,7 +123,7 @@ class YouTubeTool : Tool() {
         val mode = args.str("mode") ?: "play"
         val installed = InstalledApps.isInstalled(ctx.app, yt)
         if (mode == "play") {
-            val found = findFirstVideo(ctx, query)
+            val found = findVideo(ctx, query, args.bool("random"))
             if (found != null) {
                 val (id, title) = found
                 val intent = if (installed) Intent(Intent.ACTION_VIEW, Uri.parse("vnd.youtube:$id")).setPackage(yt)
@@ -153,7 +135,7 @@ class YouTubeTool : Tool() {
         val intent = if (installed) Intent(Intent.ACTION_SEARCH).setPackage(yt).putExtra(SearchManager.QUERY, query)
         else Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=${Uri.encode(query)}"))
         val o = ActivityLauncher.launch(ctx.app, intent, "YouTube: $query")
-        val note = if (mode == "play") " İlk videoyu bulamadığım için arama sonuçlarını gösteriyorum." else ""
+        val note = if (mode == "play") " Videoyu doğrudan bulamadım (${YouTubeSearch.lastError.take(60)}), arama sonuçlarını gösteriyorum." else ""
         val where = if (installed) "YouTube'da" else "YouTube yüklü olmadığı için tarayıcıda"
         return ToolResult.ok("$where \"$query\" için sonuçları açtım.$note" + ActivityLauncher.suffix(o))
     }
