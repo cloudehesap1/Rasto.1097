@@ -1,0 +1,35 @@
+package com.rasto.assistant
+
+import android.app.Application
+import com.rasto.assistant.core.AppVisibility
+import com.rasto.assistant.core.Notifications
+import com.rasto.assistant.tools.ReminderScheduler
+import com.rasto.assistant.tools.TorchState
+import com.rasto.assistant.whatsapp.WhatsAppStore
+import kotlinx.coroutines.launch
+
+class RastoApp : Application() {
+    lateinit var container: AppContainer
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        instance = this
+        container = AppContainer(this)
+        registerActivityLifecycleCallbacks(AppVisibility)
+        Notifications.createChannels(this)
+        try { TorchState.register(this) } catch (_: Exception) { }
+        WhatsAppStore.onNewMessage = { m -> container.controller.onWhatsAppMessage(m) }
+        container.scope.launch {
+            try {
+                container.db.reminders().pending(System.currentTimeMillis()).forEach { ReminderScheduler.schedule(this@RastoApp, it) }
+            } catch (_: Exception) { }
+        }
+    }
+
+    companion object {
+        lateinit var instance: RastoApp
+            private set
+        val c: AppContainer get() = instance.container
+    }
+}

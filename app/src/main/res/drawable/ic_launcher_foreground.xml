@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Halka -->
+    <path android:strokeColor="#FF2F7BFF" android:strokeWidth="3" android:fillColor="#00000000"
+        android:pathData="M54,26a28,28 0 1,0 0.01,0z"/>
+    <path android:strokeColor="#552F7BFF" android:strokeWidth="1.5" android:fillColor="#00000000"
+        android:pathData="M54,20a34,34 0 1,0 0.01,0z"/>
+    <!-- Ses dalgası -->
+    <path android:fillColor="#FF5AA9FF" android:pathData="M38,50h4v8h-4z"/>
+    <path android:fillColor="#FF2F7BFF" android:pathData="M45,43h4v22h-4z"/>
+    <path android:fillColor="#FFE6EEFF" android:pathData="M52,36h4v36h-4z"/>
+    <path android:fillColor="#FF2F7BFF" android:pathData="M59,43h4v22h-4z"/>
+    <path android:fillColor="#FF5AA9FF" android:pathData="M66,50h4v8h-4z"/>
+</vector>

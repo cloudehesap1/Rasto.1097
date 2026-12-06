@@ -1,0 +1,309 @@
+package com.rasto.assistant.ai
+
+import android.os.Build
+import com.rasto.assistant.AppContainer
+import com.rasto.assistant.ai.local.LocalIntentEngine
+import com.rasto.assistant.ai.model.ToolCall
+import com.rasto.assistant.core.Net
+import com.rasto.assistant.core.text.TurkishText
+import com.rasto.assistant.data.CommandLogEntity
+import com.rasto.assistant.tools.InstalledApps
+import com.rasto.assistant.tools.Source
+import com.rasto.assistant.tools.ToolContext
+import com.rasto.assistant.tools.ToolRegistry
+import com.rasto.assistant.tools.ToolResult
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+data class AgentReply(
+    val speech: String,
+    val expectReply: Boolean = false,
+    val sources: List<Source> = emptyList(),
+    val success: Boolean = true,
+    val engine: String = "yerel",
+    val tools: List<String> = emptyList(),
+)
+
+/**
+ * Yapay zekâ ajan motoru:
+ * Metin → Bağlam → Niyet (yerel motor + isteğe bağlı LLM) → Görev planı → Araç seçimi →
+ * İzin/onay → Çalıştırma → Sonuç doğrulama → Cevap üretimi.
+ */
+class AgentEngine(private val c: AppContainer) {
+
+    private val local = LocalIntentEngine { name -> InstalledApps.find(c.app, name) != null }
+
+    private data class Pending(val call: ToolCall, val rest: List<ToolCall>, val argName: String? = null, val options: List<String> = emptyList())
+    @Volatile private var pendingConfirm: Pending? = null
+    @Volatile private var pendingClarify: Pending? = null
+    @Volatile private var previousUserText: String? = null
+
+    /** Basit cihaz komutları: yapay zekâya gitmeden anında yerelde yapılır. */
+    private val fastLocal = setOf(
+        "flashlight", "volume", "brightness", "media_control", "battery_info", "storage_info", "system_info", "time_date",
+        "timer", "alarm", "bluetooth", "wifi", "mobile_data", "airplane_mode", "open_settings", "assistant_control",
+        "calculator", "unit_convert", "phone_call", "open_app", "notes", "whatsapp_read", "call_log", "contact_lookup",
+        "currency", "weather", "navigation", "say", "news", "youtube",
+    )
+
+    private val summarizeTools = setOf("web_search", "news")
+
+    fun hasPending(): Boolean = pendingConfirm != null || pendingClarify != null
+    fun cancelPending() { pendingConfirm = null; pendingClarify = null }
+
+    suspend fun handle(input: String, allowRoutines: Boolean = true): AgentReply {
+        val text = input.trim()
+        if (text.isBlank()) return AgentReply("Seni duyamadım.", success = false)
+        val started = System.currentTimeMillis()
+        val reply = try { route(text, allowRoutines) } catch (e: Exception) {
+            AgentReply("Bir hata oluştu: ${e.message ?: "bilinmeyen hata"}", success = false)
+        }
+        if (allowRoutines) {
+            previousUserText = text
+            try {
+                c.db.commands().insert(
+                    CommandLogEntity(
+                        input = text, tools = reply.tools.joinToString(", "), success = reply.success,
+                        response = reply.speech.take(500), engine = reply.engine, durationMs = System.currentTimeMillis() - started
+                    )
+                )
+            } catch (_: Exception) { }
+        }
+        return reply
+    }
+
+    private suspend fun route(text: String, allowRoutines: Boolean): AgentReply {
+        // 1) Bekleyen onay
+        val pc = pendingConfirm
+        if (pc != null) {
+            pendingConfirm = null
+            val yn = TurkishText.yesNo(text)
+            if (yn == true) return execute(listOf(pc.call.copy(args = pc.call.args + ("_confirmed" to true))) + pc.rest, "onay")
+            if (yn == false) return AgentReply("Tamam, iptal ettim.", tools = listOf(pc.call.tool))
+            if (text.split(' ').size <= 2) {
+                pendingConfirm = pc
+                return AgentReply("Evet ya da hayır der misin?", expectReply = true)
+            }
+        }
+        // 2) Bekleyen soru (hangi Ahmet? / ne yazayım?)
+        val pq = pendingClarify
+        if (pq != null) {
+            pendingClarify = null
+            if (TurkishText.yesNo(text) == false && text.split(' ').size <= 2) return AgentReply("Tamam, vazgeçtim.")
+            val norm = TurkishText.asciiFold(TurkishText.normalize(text))
+            val choice: String? = pq.options.firstOrNull { o -> TurkishText.asciiFold(TurkishText.normalize(o)) == norm }
+                ?: pq.options.firstOrNull { o ->
+                    val on = TurkishText.asciiFold(TurkishText.normalize(o))
+                    norm.split(' ').any { w -> w.length >= 3 && on.contains(w) }
+                }
+                ?: ordinal(norm)?.let { pq.options.getOrNull(it) }
+                ?: (if (pq.options.isEmpty()) text else null)
+            val arg = pq.argName
+            if (choice != null && arg != null) {
+                return execute(listOf(pq.call.copy(args = pq.call.args + (arg to choice))) + pq.rest, "soru")
+            }
+            // Cevap seçeneklere uymuyor: yeni komut olarak değerlendir
+        }
+        // 3) Kullanıcı rutinleri
+        if (allowRoutines) {
+            val norm = TurkishText.normalize(text)
+            c.db.routines().enabledOnce().firstOrNull { r -> r.trigger.isNotBlank() && norm.contains(TurkishText.normalize(r.trigger)) }?.let { r ->
+                val lines = r.commands.lines().map { it.trim() }.filter { it.isNotBlank() }
+                val outs = lines.map { handle(it, allowRoutines = false) }
+                return AgentReply(
+                    "${r.name} rutini: " + outs.joinToString(" ") { it.speech },
+                    success = outs.all { it.success }, engine = "rutin", tools = outs.flatMap { it.tools }
+                )
+            }
+        }
+        // 4) Niyet anlama
+        val parsed = local.parse(text)
+        val settings = c.settings.state.value
+        val llm = c.llm()
+        val online = Net.isOnline(c.app)
+        val simple = parsed.confident && parsed.calls.all { it.tool in fastLocal } &&
+            !(parsed.calls.size == 1 && parsed.calls[0].tool == "youtube" && llm != null && online)
+        if (simple && (settings.localFirst || llm == null || !online)) {
+            return execute(parsed.calls, "yerel")
+        }
+        if (llm != null && online) {
+            try {
+                return planWithLlm(text)
+            } catch (e: Exception) {
+                if (parsed.calls.isNotEmpty()) {
+                    val r = execute(parsed.calls, "yerel")
+                    return r.copy(speech = r.speech + " (Yapay zekâ servisine ulaşılamadı, yerel motorla yaptım.)")
+                }
+                return AgentReply("Yapay zekâ servisine ulaşılamadı: ${shortErr(e)}", success = false, engine = "yapay zekâ")
+            }
+        }
+        if (parsed.calls.isNotEmpty()) return execute(parsed.calls, "yerel")
+        val hint = when {
+            llm == null -> " Daha serbest konuşmayı anlayabilmem için Ayarlar > Yapay zekâ bölümünden bir sağlayıcı ekleyebilirsin."
+            !online -> " İnternet olmadığı için yapay zekâya soramadım."
+            else -> ""
+        }
+        return AgentReply("Bunu tam anlayamadım.$hint", success = false)
+    }
+
+    private fun ordinal(norm: String): Int? = when {
+        norm.contains("ilk") || norm.contains("birinci") || norm == "1" -> 0
+        norm.contains("ikinci") || norm == "2" -> 1
+        norm.contains("ucuncu") || norm == "3" -> 2
+        norm.contains("dorduncu") || norm == "4" -> 3
+        else -> null
+    }
+
+    private fun shortErr(e: Exception): String {
+        val m = e.message ?: return "bilinmeyen hata"
+        return when {
+            m.contains("HTTP 401") || m.contains("HTTP 403") -> "API anahtarı geçersiz ya da yetkisiz."
+            m.contains("HTTP 429") -> "istek sınırı doldu, biraz sonra tekrar dene."
+            m.contains("HTTP 404") -> "model adı bulunamadı, ayarlardan modeli kontrol et."
+            else -> m.take(120)
+        }
+    }
+
+    private suspend fun systemPrompt(): String {
+        val now = LocalDateTime.now()
+        val tr = Locale("tr", "TR")
+        val facts = try {
+            if (c.settings.state.value.memoryEnabled) c.db.memory().allOnce().take(25).joinToString("\n") { "- ${it.text}" } else ""
+        } catch (_: Exception) { "" }
+        val langNote = when (c.settings.state.value.language) { "en" -> "Cevapları İngilizce ver."; "ru" -> "Cevapları Rusça ver."; else -> "Cevapları Türkçe ver." }
+        return """
+Sen RASTO'sun: Android telefonda çalışan kişisel sesli yapay zekâ asistanı. Kullanıcıyı anla, gerekirse telefon araçlarını çağır.
+Şu an: ${now.format(DateTimeFormatter.ofPattern("d MMMM yyyy EEEE HH:mm", tr))}. Cihaz: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}. $langNote
+${if (facts.isNotBlank()) "Kullanıcının kaydettiği bilgiler:\n$facts" else ""}
+${c.convo.referenceHints()}
+
+ARAÇLAR:
+${c.registry.schema()}
+
+ÇIKTI: Yalnızca tek bir JSON nesnesi döndür, öncesinde/sonrasında metin yazma:
+{"say": "kısa sözlü cevap", "actions": [{"tool": "araç_adı", "args": {...}}], "expect_reply": false}
+
+KURALLAR:
+- Birden fazla istek varsa hepsini sırayla actions içine yaz ("annemi ara sonra alarm kur" → 2 action).
+- Araç çağırıyorsan "say" alanında işlemin yapıldığını İDDİA ETME (sonucu araçlar bildirir); say boş kalabilir.
+- Belirsiz veya riskli istekte tahmin yürütme: say ile kısa bir soru sor, actions boş, expect_reply true. Örn. "Tarkan aç" → hangi şarkı belli değilse doğrudan sanatçıyı ara ya da sor.
+- Kullanıcı önceki soruna cevap veriyorsa (örn. "en sevilenini") önceki konuşmayı kullanarak işlemi tamamla.
+- WhatsApp mesajını kullanıcının ağzından düzgün yaz: "anneme eve geç geleceğimi söyle" → contact "annem", message "Eve geç geleceğim."
+- Güncel bilgi gerektiren her şeyde (haber, fiyat, kur, maç, kişiler, ürün yorumları, son gelişmeler) web_search/news/weather/currency kullan; kendi bilginden güncel bilgi uydurma.
+- Sohbet/genel kültür sorularında say alanında en fazla 3 cümlelik doğal konuşma dili kullan. Markdown, emoji, madde işareti yok; metin sesli okunacak.
+- Kişi adlarını kullanıcının söylediği gibi geçir (ek alabilir); rehber eşleştirmesini araç yapar.
+- Ses ve parlaklık seviyesi yüzde 0-100.
+- Shell komutu, kod ya da listede olmayan araç üretme.
+""".trim()
+    }
+
+    private suspend fun planWithLlm(text: String): AgentReply {
+        val llm = c.llm() ?: throw IllegalStateException("Yapay zekâ yapılandırılmamış")
+        val history = c.convo.recent() + ("user" to text)
+        val raw = llm.complete(systemPrompt(), history, json = true)
+        val obj = extractJson(raw) ?: return AgentReply(raw.trim().ifBlank { "Bir cevap üretemedim." }, engine = "yapay zekâ")
+        val say = obj.optString("say", "").trim()
+        val expect = obj.optBoolean("expect_reply", false)
+        val actions = obj.optJSONArray("actions") ?: JSONArray()
+        val calls = ArrayList<ToolCall>()
+        for (i in 0 until minOf(actions.length(), 6)) {
+            val a = actions.optJSONObject(i) ?: continue
+            val tool = a.optString("tool")
+            if (tool.isBlank()) continue
+            calls.add(ToolCall(tool, jsonToMap(a.optJSONObject("args") ?: JSONObject())))
+        }
+        if (calls.isEmpty()) {
+            return AgentReply(say.ifBlank { "Anlaşıldı." }, expectReply = expect, engine = "yapay zekâ")
+        }
+        val r = execute(calls, "yapay zekâ", userText = text)
+        // Sohbet cümlesi + araç sonuçları
+        val prefix = if (say.isNotBlank() && calls.none { it.tool in summarizeTools } && say.length < 160 && !r.expectReply &&
+            calls.all { it.tool in setOf("say") }) "$say " else ""
+        return r.copy(speech = (prefix + r.speech).trim(), expectReply = r.expectReply || expect)
+    }
+
+    private fun extractJson(raw: String): JSONObject? {
+        val s = raw.indexOf('{'); val e = raw.lastIndexOf('}')
+        if (s < 0 || e <= s) return null
+        return try { JSONObject(raw.substring(s, e + 1)) } catch (_: Exception) { null }
+    }
+
+    private fun jsonToMap(o: JSONObject): Map<String, Any?> {
+        val m = HashMap<String, Any?>()
+        val it = o.keys()
+        while (it.hasNext()) {
+            val k = it.next()
+            val v = o.opt(k)
+            m[k] = when (v) {
+                JSONObject.NULL -> null
+                is Long -> v.toInt()
+                is JSONArray, is JSONObject -> v.toString()
+                else -> v
+            }
+        }
+        return m
+    }
+
+    /** Planı sırayla çalıştırır; onay/soru gerekirse durur ve kalan adımları saklar. */
+    private suspend fun execute(calls: List<ToolCall>, engine: String, userText: String? = null): AgentReply {
+        val ctx = ToolContext(c.app, c, previousUserText)
+        val spoken = ArrayList<String>()
+        val sources = ArrayList<Source>()
+        val used = ArrayList<String>()
+        val infos = ArrayList<Pair<ToolCall, ToolResult>>()
+        var ok = true
+        for ((i, call) in calls.withIndex()) {
+            used.add(call.tool)
+            when (val v = c.registry.validate(call)) {
+                is ToolRegistry.Validation.Bad -> { spoken.add("Bir adımı yapamadım: ${v.message}."); ok = false }
+                is ToolRegistry.Validation.Ok -> {
+                    if (v.tool.needsConfirmation(v.args) && !v.args.confirmed) {
+                        pendingConfirm = Pending(call, calls.drop(i + 1))
+                        spoken.add(v.tool.confirmationPrompt(v.args))
+                        return AgentReply(spoken.joinToString(" "), expectReply = true, sources = sources, success = ok, engine = engine, tools = used)
+                    }
+                    val r = try { v.tool.run(ctx, v.args) } catch (e: SecurityException) {
+                        ToolResult.fail("Bu işlem için gerekli izin verilmemiş.")
+                    } catch (e: Exception) {
+                        ToolResult.fail("Bu işlem sırasında hata oluştu: ${e.message ?: e.javaClass.simpleName}")
+                    }
+                    val cl = r.clarification
+                    if (cl != null) {
+                        pendingClarify = Pending(call, calls.drop(i + 1), cl.argName, cl.options)
+                        spoken.add(r.speech)
+                        return AgentReply(spoken.joinToString(" "), expectReply = true, sources = sources, success = ok, engine = engine, tools = used)
+                    }
+                    if (r.speech.isNotBlank()) spoken.add(r.speech)
+                    sources.addAll(r.sources)
+                    if (!r.ok) ok = false
+                    if (r.ok && r.informational && call.tool in summarizeTools) infos.add(call to r)
+                }
+            }
+        }
+        // Araştırma sonuçlarını yapay zekâ ile özetle (varsa)
+        if (infos.isNotEmpty()) {
+            val llm = c.llm()
+            if (llm != null) {
+                try {
+                    val question = userText ?: previousUserText ?: infos.first().first.args["query"]?.toString() ?: ""
+                    val data = infos.joinToString("\n\n") { it.second.data ?: "" }
+                    val summary = llm.complete(
+                        "Sen RASTO'sun. Aşağıdaki güncel arama sonuçlarına dayanarak kullanıcının sorusunu sesli okunacak şekilde, en fazla 4 cümleyle, " +
+                            "düz metinle yanıtla. Tarihlere dikkat et, sonuçlarda olmayan bilgiyi uydurma, kaynaklar çelişiyorsa belirt, sonda kaynak adlarını kısaca an. " +
+                            "Markdown ve emoji kullanma. ${if (c.settings.state.value.language == "tr") "Türkçe yaz." else ""}",
+                        listOf("user" to "Soru: $question\n\nSonuçlar:\n$data")
+                    ).trim()
+                    if (summary.isNotBlank()) {
+                        infos.forEach { (_, r) -> spoken.remove(r.speech) }
+                        spoken.add(summary)
+                    }
+                } catch (_: Exception) { /* özet yoksa ham sonuç okunur */ }
+            }
+        }
+        val speech = spoken.filter { it.isNotBlank() }.joinToString(" ").ifBlank { if (ok) "Tamam." else "Bunu yapamadım." }
+        return AgentReply(speech, sources = sources.distinctBy { it.url }, success = ok, engine = engine, tools = used)
+    }
+}

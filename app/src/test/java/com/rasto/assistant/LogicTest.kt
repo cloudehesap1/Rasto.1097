@@ -1,0 +1,102 @@
+package com.rasto.assistant
+
+import com.rasto.assistant.ai.local.LocalIntentEngine
+import com.rasto.assistant.ai.local.TimeParser
+import com.rasto.assistant.core.text.TurkishText
+import com.rasto.assistant.tools.ContactMatcher
+import com.rasto.assistant.tools.calc.Calculator
+import com.rasto.assistant.tools.calc.UnitConverter
+import com.rasto.assistant.wake.WakeMatcher
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDateTime
+
+class LogicTest {
+    private val apps = setOf("whatsapp", "instagram", "youtube", "ayarlar")
+    private val engine = LocalIntentEngine { apps.contains(it) }
+
+    private fun tools(t: String) = engine.parse(t).calls.map { it.tool }
+
+    @Test fun flashlightSynonyms() {
+        for (t in listOf("Feneri aç", "El fenerini çalıştır", "Işığı yak", "Telefonun ışığını aç")) {
+            val p = engine.parse(t)
+            assertEquals(t, listOf("flashlight"), p.calls.map { it.tool })
+            assertEquals("on", p.calls[0].args["state"])
+        }
+        assertEquals("off", engine.parse("feneri kapat").calls[0].args["state"])
+    }
+
+    @Test fun volumeSynonyms() {
+        assertEquals("down", engine.parse("Sesini kıs").calls[0].args["action"])
+        assertEquals("down", engine.parse("Biraz daha az duyulsun").calls[0].args["action"])
+        val p = engine.parse("Ses seviyesini yüzde 30 yap").calls[0]
+        assertEquals("set", p.args["action"]); assertEquals(30, p.args["level"])
+    }
+
+    @Test fun multiStep() {
+        val p = engine.parse("Rasto, birazdan dışarı çıkacağım. Annemi ara, sonra da bana yarım saat sonrasına alarm kur.")
+        assertEquals(listOf("phone_call", "alarm"), p.calls.map { it.tool })
+        assertEquals(30, p.calls[1].args["in_minutes"])
+        val q = engine.parse("anneme eve geç geleceğimi söyle, sonra da YouTube'dan müzik aç")
+        assertEquals(listOf("whatsapp_send", "youtube"), q.calls.map { it.tool })
+        assertEquals("Eve geç geleceğim", q.calls[0].args["message"])
+    }
+
+    @Test fun whatsapp() {
+        val s = engine.parse("Angelica'ya seni özledim yaz").calls[0]
+        assertEquals("whatsapp_send", s.tool); assertEquals("angelica", s.args["contact"]); assertEquals("Seni özledim", s.args["message"])
+        assertEquals("angelica", engine.parse("Angelica'dan mesaj var mı?").calls[0].args["contact"])
+        assertEquals(listOf("whatsapp_read"), tools("son WhatsApp mesajımı oku"))
+    }
+
+    @Test fun misc() {
+        assertEquals(listOf("open_app"), tools("instagram'ı aç"))
+        assertEquals(listOf("youtube"), tools("Tarkan aç"))
+        assertEquals(listOf("contact_lookup"), tools("Ahmet'in numarası ne?"))
+        assertEquals(listOf("call_log"), tools("son aradığım kişiyi göster"))
+        assertEquals(listOf("currency"), tools("100 dolar kaç TL"))
+        assertEquals(listOf("weather"), tools("yarın Ankara'da hava nasıl"))
+        assertEquals(listOf("news"), tools("bugün dünyada neler oldu"))
+        assertEquals(listOf("bluetooth"), tools("Rasto, Bluetooth'u aç."))
+        assertEquals(listOf("calculator"), tools("150'nin yüzde 20'si kaç"))
+    }
+
+    @Test fun time() {
+        val now = LocalDateTime.of(2026, 12, 7, 22, 15)
+        assertEquals(LocalDateTime.of(2026, 12, 8, 8, 0), TimeParser.parse("yarın sabah sekize", now)!!.resolve(now))
+        assertEquals(LocalDateTime.of(2026, 12, 8, 19, 30), TimeParser.parse("akşam 7 buçukta", now)!!.resolve(now))
+        assertEquals(30, TimeParser.parse("yarım saat sonrasına", now)!!.inMinutes)
+    }
+
+    @Test fun wake() {
+        val w = WakeMatcher()
+        assertEquals("feneri aç", w.find("rasto feneri aç")!!.trailing)
+        assertNotNull(w.find("ras to sesi kıs"))
+        assertNull(w.find("rastladım onu"))
+        assertNull(w.find("pasta yedim"))
+    }
+
+    @Test fun calc() {
+        assertEquals("24", Calculator.format(Calculator.evaluate(Calculator.toExpression("on iki artı üç çarpı dört"))))
+        assertEquals("3", Calculator.format(Calculator.evaluate(Calculator.toExpression("dokuzun karekökü"))))
+        val (v, f, t) = UnitConverter.parse("5 km kaç mil")!!
+        assertTrue(kotlin.math.abs(UnitConverter.convert(v, f, t)!!.output - 3.107) < 0.01)
+    }
+
+    @Test fun contacts() {
+        val list = listOf(
+            ContactMatcher.Candidate("1", "Annem", "0532"),
+            ContactMatcher.Candidate("2", "Ahmet Yılmaz", "0533"),
+            ContactMatcher.Candidate("3", "Ahmet Kaya", "0534"),
+            ContactMatcher.Candidate("4", "Ayşe Demir", "0535"),
+        )
+        assertEquals("Annem", ContactMatcher.resolve("annemi", list).first?.name)
+        assertEquals("Ayşe Demir", ContactMatcher.resolve("ayşe'yi", list).first?.name)
+        val (one, many) = ContactMatcher.resolve("ahmet", list)
+        assertNull(one); assertEquals(2, many.size)
+        assertEquals(true, TurkishText.yesNo("evet gönder"))
+    }
+}

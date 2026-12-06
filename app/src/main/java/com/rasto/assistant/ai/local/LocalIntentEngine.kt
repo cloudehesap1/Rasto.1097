@@ -1,0 +1,513 @@
+package com.rasto.assistant.ai.local
+
+import com.rasto.assistant.ai.model.ToolCall
+import com.rasto.assistant.core.text.TurkishNumbers
+import com.rasto.assistant.core.text.TurkishText
+import com.rasto.assistant.tools.calc.Calculator
+import com.rasto.assistant.tools.calc.UnitConverter
+
+/**
+ * İnternet ve yapay zekâ anahtarı olmadan çalışan Türkçe niyet anlama motoru.
+ * Sabit cümle listesi değil: anahtar kavram + eylem + parametre çıkarımı yapar,
+ * "sonra / ardından" ile bağlanmış çok adımlı komutları ayırır.
+ */
+class LocalIntentEngine(
+    /** Cihazda bu isimde bir uygulama var mı? (Android tarafından sağlanır) */
+    private val isAppName: (String) -> Boolean = { false },
+) {
+    data class Parse(val calls: List<ToolCall>, val confident: Boolean, val unparsed: List<String>)
+
+    fun parse(input: String): Parse {
+        val clauses = splitClauses(input)
+        val calls = ArrayList<ToolCall>()
+        val unparsed = ArrayList<String>()
+        for (c in clauses) {
+            val call = parseClause(c)
+            if (call != null) calls.add(call) else if (!isFiller(c)) unparsed.add(c)
+        }
+        // "X ve Y" gibi bağlaçlı ama ayrılmamış cümleleri dene
+        if (calls.isEmpty() && clauses.size == 1 && clauses[0].contains(" ve ")) {
+            val parts = clauses[0].split(" ve ")
+            val sub = parts.mapNotNull { parseClause(it) }
+            if (sub.size == parts.size) return Parse(sub, true, emptyList())
+        }
+        val confident = calls.isNotEmpty() && unparsed.isEmpty() && calls.none { it.args["_fallback"] == true }
+        return Parse(calls, confident, unparsed)
+    }
+
+    private val timeUnits = setOf("dakika", "saat", "saniye", "gün", "hafta", "dk")
+
+    fun splitClauses(input: String): List<String> =
+        input.split(Regex("[.!?;]+(?=\\s|$)|\\n")).filter { it.isNotBlank() }.flatMap { splitSentence(it) }
+
+    private fun splitSentence(input: String): List<String> {
+        val t = stripPrefix(TurkishText.normalize(input))
+        val tokens = t.split(' ').filter { it.isNotBlank() }
+        val out = ArrayList<String>()
+        val cur = ArrayList<String>()
+        var i = 0
+        while (i < tokens.size) {
+            val tk = tokens[i]
+            val prev = tokens.getOrNull(i - 1)
+            val isBoundary = (tk == "sonra" || tk == "ardından" || tk == "akabinde") &&
+                (prev == null || prev !in timeUnits && TurkishNumbers.wordValue(prev) == null && prev != "yarım") &&
+                cur.isNotEmpty()
+            if (isBoundary) {
+                if (cur.lastOrNull() == "ve" || cur.lastOrNull() == "daha") cur.removeAt(cur.size - 1)
+                if (cur.isNotEmpty()) out.add(cur.joinToString(" "))
+                cur.clear()
+                i++
+                while (i < tokens.size && tokens[i] in setOf("da", "de", "ise", "bir", "ayrıca")) {
+                    if (tokens[i] == "bir" && tokens.getOrNull(i + 1) != "de") break
+                    i++
+                }
+                continue
+            }
+            cur.add(tk); i++
+        }
+        if (cur.isNotEmpty()) out.add(cur.joinToString(" "))
+        return out.map { stripPrefix(it) }.filter { it.isNotBlank() }
+    }
+
+    private fun stripPrefix(s: String): String {
+        var t = s.trim()
+        val prefixes = listOf("rasto", "hey rasto", "lütfen", "acaba", "şimdi", "hemen", "bir de", "bi de", "bi", "ayrıca", "tamam")
+        var changed = true
+        while (changed) {
+            changed = false
+            for (p in prefixes) {
+                if (t == p) return ""
+                if (t.startsWith("$p ")) { t = t.removePrefix("$p ").trim(); changed = true }
+            }
+        }
+        return t.removeSuffix(" lütfen").removeSuffix(" rasto").trim()
+    }
+
+    private fun isFiller(c: String): Boolean {
+        val fillers = listOf("dışarı çıkacağım", "birazdan", "geldim", "evdeyim", "yorgunum", "işteyim", "şey", "hmm", "eee")
+        return fillers.any { c.contains(it) } && c.split(' ').size <= 6
+    }
+
+    private fun has(c: String, vararg words: String) = words.any { c.contains(it) }
+    private fun word(c: String, vararg words: String): Boolean {
+        val ws = c.split(' ')
+        return words.any { w -> if (w.contains(' ')) c.contains(w) else ws.contains(w) }
+    }
+
+    private fun percent(c: String): Int? {
+        Regex("(?:yüzde|%) ?(\\d{1,3})").find(c)?.let { return it.groupValues[1].toInt().coerceIn(0, 100) }
+        val tokens = c.split(' ')
+        val yi = tokens.indexOf("yüzde")
+        if (yi >= 0) TurkishNumbers.parseAt(tokens, yi + 1)?.let { return it.first.toInt().coerceIn(0, 100) }
+        Regex("(\\d{1,3})'?(?:e|a|ye|ya)? (?:ayarla|getir|yap|çek|indir|çıkar)").find(c)?.let { return it.groupValues[1].toInt().coerceIn(0, 100) }
+        return null
+    }
+
+    fun parseClause(raw: String): ToolCall? {
+        val c = stripPrefix(TurkishText.normalize(raw))
+        if (c.isBlank()) return null
+
+        // 1) Asistan kontrolü
+        if (Regex("^(sus|dur|yeter|kes|sessiz ol|konuşmayı kes|tamam yeter|sus artık)$").matches(c)) return ToolCall("assistant_control", mapOf("action" to "stop_speaking"))
+        if (has(c, "dinlemeyi bırak", "dinlemeyi kapat", "dinlemeyi durdur", "kendini kapat", "rastoyu kapat", "rasto kapan", "uykuya geç", "dinlemeyi sonlandır"))
+            return ToolCall("assistant_control", mapOf("action" to "disable"))
+        if (has(c, "tekrarla", "tekrar söyle", "ne dedin", "bir daha söyle")) return ToolCall("assistant_control", mapOf("action" to "repeat"))
+
+        // 2) Saat / tarih
+        if (Regex("^(saat kaç|şu an saat kaç|saati söyle|saat ne)").containsMatchIn(c) || c == "saat") return ToolCall("time_date", mapOf("what" to "time"))
+        if (has(c, "günlerden ne", "bugün hangi gün", "bugünün tarihi", "tarih ne", "ayın kaçı", "bugün ayın", "hangi gündeyiz", "tarihi söyle"))
+            return ToolCall("time_date", mapOf("what" to "date"))
+
+        // 3) Notlar ve hafıza (alarm/hatırlatıcıdan önce kontrol edilir)
+        if (Regex("(notlarımı|notları|kayıtlı notlar|notlarım)").containsMatchIn(c) && has(c, "göster", "oku", "listele", "neler", "ne var", "aç")) {
+            return ToolCall("notes", mapOf("action" to "list"))
+        }
+        if (has(c, "notları sil", "notlarımı sil", "tüm notları sil")) return ToolCall("notes", mapOf("action" to "clear"))
+        Regex("^(?:not al|not et|nota ekle|not yaz)[: ]+(.+)$").find(c)?.let { return ToolCall("notes", mapOf("action" to "add", "text" to it.groupValues[1])) }
+        Regex("^(.+?) (?:diye |şeklinde )?(?:not al|not et|nota ekle|not olarak kaydet)$").find(c)?.let { return ToolCall("notes", mapOf("action" to "add", "text" to it.groupValues[1])) }
+
+        if (has(c, "hakkımda ne biliyorsun", "neleri hatırlıyorsun", "hafızanda ne var", "ne hatırlıyorsun", "kayıtlı bilgilerim"))
+            return ToolCall("memory", mapOf("action" to "list"))
+        if (has(c, "her şeyi unut", "tüm hafızayı sil", "hafızanı sil", "hafızayı temizle")) return ToolCall("memory", mapOf("action" to "forget_all"))
+        if (c == "bunu hatırla" || c == "bunu unutma" || c == "bunu kaydet") return ToolCall("memory", mapOf("action" to "remember", "text" to "__previous__"))
+        Regex("^(.+?) (?:unut|hafızandan sil)$").find(c)?.let { return ToolCall("memory", mapOf("action" to "forget", "text" to it.groupValues[1])) }
+        if (!has(c, "hatırlat")) {
+            Regex("^(.+?) (?:hatırla|unutma|aklında tut|kaydet)$").find(c)?.let {
+                if (!has(it.groupValues[1], "not")) return ToolCall("memory", mapOf("action" to "remember", "text" to it.groupValues[1].removeSuffix(" bunu").removeSuffix(" diye")))
+            }
+            if (c.startsWith("benim ") && c.split(' ').size >= 4 && !has(c, "numaram", "mesaj", "telefonum kaç"))
+                return ToolCall("memory", mapOf("action" to "remember", "text" to raw.trim()))
+        }
+
+        // 4) Fener
+        if (has(c, "fener", "flaş", "flash", "ışığı yak", "ışığını yak", "telefonun ışığı", "telefonun ışığını", "lambayı", "lamba")) {
+            val state = when {
+                has(c, "açık mı", "durum", "yanıyor mu") -> "status"
+                has(c, "kapat", "söndür", "kapa") -> "off"
+                else -> "on"
+            }
+            return ToolCall("flashlight", mapOf("state" to state))
+        }
+
+        // 5) Alarm / zamanlayıcı / hatırlatıcı
+        if (word(c, "alarm", "alarmı", "alarmını", "alarma") || c.contains("alarm kur") || c.contains("beni uyandır")) {
+            if (has(c, "alarm sesi")) return volumeCall(c, "alarm")
+            val ts = TimeParser.parse(c)
+            val args = HashMap<String, Any?>()
+            if (ts?.inMinutes != null) args["in_minutes"] = ts.inMinutes
+            else if (ts?.hour != null) { args["hour"] = ts.hour; args["minute"] = ts.minute ?: 0; if (ts.dayOffset == 1) args["day"] = "tomorrow" }
+            return ToolCall("alarm", args)
+        }
+        if (has(c, "zamanlayıcı", "geri sayım", "sayaç", "kronometre", "timer")) {
+            val ts = TimeParser.parse(c.replace("lık", " sonra").replace("lik", " sonra"))
+            val secs = ts?.inMinutes?.let { it * 60 } ?: Regex("(\\d+) ?saniye").find(c)?.groupValues?.get(1)?.toIntOrNull()
+            return ToolCall("timer", mapOf("seconds" to secs))
+        }
+        if (has(c, "hatırlat")) {
+            val ts = TimeParser.parse(c)
+            var text = c
+            ts?.matchedText?.takeIf { it.isNotBlank() }?.let { text = text.replace(it, " ") }
+            text = text.replace(Regex("(?U)\\b(bana|beni|hatırlat|hatırlatır mısın|hatırlatsana|diye|yarın|bugün|sabah|akşam|öğlen|gece|saat|sonra|lütfen)\\b"), " ")
+                .replace(Regex("\\s+"), " ").trim()
+            val args = HashMap<String, Any?>()
+            args["text"] = text.ifBlank { "Hatırlatma" }
+            if (ts?.inMinutes != null) args["in_minutes"] = ts.inMinutes
+            else if (ts?.hour != null) { args["hour"] = ts.hour; args["minute"] = ts.minute ?: 0; args["day"] = if (ts.dayOffset == 1) "tomorrow" else "today" }
+            return ToolCall("reminder", args)
+        }
+
+        // 6) Ses
+        if (isVolume(c)) {
+            val stream = when {
+                has(c, "zil", "arama sesi", "telefon sesi") -> "ring"
+                has(c, "alarm") -> "alarm"
+                has(c, "bildirim") -> "notification"
+                has(c, "görüşme") -> "call"
+                else -> "media"
+            }
+            return volumeCall(c, stream)
+        }
+
+        // 7) Parlaklık
+        if (has(c, "parlaklık", "parlaklığı", "ekran ışığı", "ekranı karart", "ekranı aydınlat", "ekran parlak", "ekranı parlat")) {
+            val action = when {
+                has(c, "otomatik") -> "auto"
+                percent(c) != null -> "set"
+                has(c, "sonuna kadar", "en yükse", "maksimum", "tam parlak") -> "max"
+                has(c, "en düşü", "en aza", "minimum") -> "min"
+                has(c, "kıs", "azalt", "düşür", "karart", "daha az", "kapat") -> "down"
+                has(c, "artır", "yükselt", "aç", "aydınlat", "parlat", "daha çok") -> "up"
+                else -> "status"
+            }
+            return ToolCall("brightness", mapOf("action" to action, "level" to percent(c)))
+        }
+
+        // 8) Medya kontrolü
+        if (Regex("(sonraki (şarkı|parça|video)|sonrakine geç|şarkıyı geç|parçayı geç|diğer şarkı|sıradaki şarkı)").containsMatchIn(c)) return ToolCall("media_control", mapOf("action" to "next"))
+        if (Regex("(önceki (şarkı|parça|video)|öncekine dön|bir önceki)").containsMatchIn(c)) return ToolCall("media_control", mapOf("action" to "previous"))
+        if (Regex("^(müziği|şarkıyı|videoyu|medyayı|çalanı|oynatmayı)? ?(durdur|duraklat|beklet)$").matches(c) || has(c, "müziği durdur", "müziği kapat", "şarkıyı durdur", "videoyu durdur", "müziği duraklat"))
+            return ToolCall("media_control", mapOf("action" to "pause"))
+        if (has(c, "müziğe devam", "devam ettir", "kaldığı yerden", "müziği devam", "şarkıya devam", "oynatmaya devam") || c == "devam et" || c == "oynat")
+            return ToolCall("media_control", mapOf("action" to "play"))
+
+        // 9) Bağlantılar
+        if (has(c, "bluetooth", "blutut", "blutus", "bluetut", "bluetoot")) {
+            val action = when {
+                has(c, "eşleş", "bağlı cihaz", "kayıtlı cihaz", "hangi cihaz") -> "paired"
+                has(c, "açık mı", "durum", "bağlı mı", "bağlı mıyım") -> "status"
+                has(c, "kapat", "kapa") -> "off"
+                has(c, "ayar") -> "settings"
+                has(c, "aç", "etkinleştir", "çalıştır") -> "on"
+                else -> "status"
+            }
+            return ToolCall("bluetooth", mapOf("action" to action))
+        }
+        if (has(c, "wifi", "wi fi", "wi-fi", "vayfay", "kablosuz ağ", "kablosuz internet", "kablosuz")) {
+            val action = when {
+                has(c, "bağlı mı", "açık mı", "durum", "bağlı mıyım", "hangi ağ") -> "status"
+                has(c, "kapat", "kapa") -> "off"
+                has(c, "ayar") -> "settings"
+                has(c, "aç", "bağlan", "etkinleştir") -> "on"
+                else -> "status"
+            }
+            return ToolCall("wifi", mapOf("action" to action))
+        }
+        if (has(c, "mobil veri", "hücresel veri", "mobil internet", "mobil ağ")) {
+            return ToolCall("mobile_data", mapOf("action" to if (has(c, "durum", "açık mı", "bağlı mı")) "status" else "settings"))
+        }
+        if (has(c, "internet var mı", "internete bağlı mı", "internet bağlantısı", "internetim var mı", "bağlantı durumu"))
+            return ToolCall("system_info", mapOf("topic" to "network"))
+        if (has(c, "uçak mod")) {
+            return ToolCall("airplane_mode", mapOf("action" to if (has(c, "açık mı", "durum")) "status" else "settings"))
+        }
+
+        // 10) Pil / depolama / sistem
+        if (has(c, "pil tasarruf", "güç tasarruf")) return ToolCall("open_settings", mapOf("page" to "battery_saver"))
+        if (has(c, "pil tüketimi", "pil kullanımı", "pili ne", "pili kim", "şarjı ne bitiriyor", "pil neden")) return ToolCall("battery_info", mapOf("detail" to "usage"))
+        if (has(c, "pil", "şarj", "batarya")) return ToolCall("battery_info", mapOf("detail" to if (has(c, "sağlı", "sıcaklı")) "health" else "level"))
+        if (has(c, "önbellek", "cache")) return ToolCall("open_settings", mapOf("page" to "storage"))
+        if (has(c, "depolama", "boş alan", "kaç gb", "ne kadar yer", "telefonun hafızası", "hafızada ne kadar", "dolu alan", "kullanılan alan"))
+            return ToolCall("storage_info", emptyMap())
+        if (has(c, "android sürüm", "hangi android", "android versiyon", "sürümüm")) return ToolCall("system_info", mapOf("topic" to "android"))
+        if (has(c, "cihaz model", "telefonun model", "hangi telefon", "telefonun markası", "modelim")) return ToolCall("system_info", mapOf("topic" to "model"))
+        if (Regex("(?U)\\b(ram|ram'i|ramim|ramım|ram'im)\\b").containsMatchIn(c) || has(c, "bellek kullan")) return ToolCall("system_info", mapOf("topic" to "ram"))
+        if (has(c, "sistem bilgi", "telefon bilgi", "cihaz bilgi")) return ToolCall("system_info", mapOf("topic" to "all"))
+
+        // 11) Ayar kısayolları
+        settingsPage(c)?.let { return ToolCall("open_settings", mapOf("page" to it)) }
+
+        // 12) WhatsApp okuma
+        if (has(c, "whatsapp", "vatsap", "watsap", "wotsap", "mesaj")) {
+            val from = Regex("^(.+?)'?(?:dan|den|tan|ten|nden|ndan) (?:mesaj|whatsapp|yeni mesaj|ne yazmış|ne gelmiş|bir şey gelmiş)").find(c)?.groupValues?.get(1)
+            val isRead = has(c, "oku", "var mı", "göster", "kimden", "son mesaj", "ne yazmış", "gelmiş mi", "geldi mi", "mesajlarım")
+            if (isRead && !has(c, " yaz", "gönder", "at ")) {
+                return ToolCall("whatsapp_read", mapOf("contact" to from?.let { cleanName(it) }, "count" to if (has(c, "mesajları", "mesajlarım", "tüm")) 5 else 1))
+            }
+        }
+
+        // 13) Rehber ve arama
+        if (Regex("(son ara(dığım|yan|nan)|beni kim aradı|kim aradı|cevapsız arama|arama geçmiş|son aramalar)").containsMatchIn(c))
+            return ToolCall("call_log", mapOf("count" to if (has(c, "kişi", "kimdi")) 1 else 3))
+        Regex("^(.+?)(?:'?n[ıiuü]n|'?[ıiuü]n|'?y[ıiuü]n) (?:numarası|numarasını|telefon numarası|telefonu|numarası ne|numarası kaç)").find(c)?.let {
+            return ToolCall("contact_lookup", mapOf("name" to cleanName(it.groupValues[1])))
+        }
+        if (!has(c, "youtube", "internet", "google", "web", "harita", "rehberde ara", "dosya", "araştır")) {
+            Regex("^(.+?) (?:ara|arar mısın|arasana|arayalım|arayın|aramak istiyorum|çaldır|telefonla ara|ile görüş|ile görüşmek istiyorum)$").find(c)?.let {
+                val name = it.groupValues[1].removePrefix("telefonla ").removeSuffix(" telefonla")
+                if (name.isNotBlank() && !name.startsWith("bir şey") && name.split(' ').size <= 4) {
+                    val num = Regex("^[+\\d ]{5,}$").matches(name)
+                    return ToolCall("phone_call", if (num) mapOf("number" to name.replace(" ", "")) else mapOf("contact" to cleanName(name)))
+                }
+            }
+        }
+
+        // 14) WhatsApp gönderme
+        sendMessage(c)?.let { return it }
+
+        // 15) Çeviri
+        translate(c)?.let { return it }
+
+        // 16) Döviz
+        currency(c)?.let { return it }
+
+        // 17) Birim / hesap
+        UnitConverter.parse(c)?.let { (v, f, t) -> return ToolCall("unit_convert", mapOf("value" to v, "from" to f, "to" to t)) }
+        if (Calculator.looksLikeMath(c) || has(c, "hesapla", "kaç eder")) {
+            return ToolCall("calculator", mapOf("expression" to Calculator.toExpression(c)))
+        }
+
+        // 18) Hava durumu
+        if (has(c, "hava durumu", "hava nasıl", "havalar nasıl", "yağmur yağacak", "yağmur var mı", "kar yağacak", "şemsiye", "kaç derece", "hava sıcak", "hava soğuk", "sıcaklık kaç", "hava ne") ||
+            (word(c, "hava", "havası") && !has(c, "hava yolu", "havalimanı", "hava kuvvet"))) {
+            val city = Regex("^(?:.*? )?([a-zçğıöşü]+)'?(?:da|de|ta|te|daki|deki|nda|nde) (?:hava|yarın hava|bugün hava|yağmur)").find(c)?.groupValues?.get(1)
+                ?: Regex("hava durumu ([a-zçğıöşü]+)$").find(c)?.groupValues?.get(1)
+            val cityClean = city?.takeIf { it !in setOf("bugün", "yarın", "şu", "burada", "dışarı", "dışarıda", "evde", "akşam", "sabah", "hafta", "sonu") }
+            return ToolCall("weather", mapOf("city" to cityClean, "day" to if (has(c, "yarın")) "tomorrow" else if (has(c, "hafta")) "week" else "today"))
+        }
+
+        // 19) Haberler
+        if (has(c, "haber", "gündem", "neler oldu", "son dakika", "ne olmuş", "ne var ne yok")) {
+            val topic = when {
+                has(c, "teknoloji") -> "teknoloji"; has(c, "spor", "maç", "futbol") -> "spor"; has(c, "ekonomi", "borsa", "piyasa") -> "ekonomi"
+                has(c, "dünya") -> "dünya"; has(c, "bilim") -> "bilim"; has(c, "sağlık") -> "sağlık"; has(c, "yapay zeka", "yapay zekâ") -> "yapay zeka"
+                else -> null
+            }
+            return ToolCall("news", mapOf("topic" to topic))
+        }
+
+        // 20) Navigasyon
+        Regex("^(.+?)'?(?:y[ae]|[ae]|n[ae]) (?:yol tarifi|git|gidelim|götür|nasıl giderim|nasıl gidilir|navigasyon|rota)").find(c)?.let {
+            return ToolCall("navigation", mapOf("destination" to it.groupValues[1], "mode" to "navigate"))
+        }
+        Regex("(?:yol tarifi|navigasyon|rota)(?: başlat| aç| ver)? (.+)$").find(c)?.let {
+            return ToolCall("navigation", mapOf("destination" to it.groupValues[1].removeSuffix(" için"), "mode" to "navigate"))
+        }
+        Regex("(?:en yakın|yakındaki|yakınımdaki|yakınlardaki|civardaki) (.+?)(?: nerede| göster| bul| hangisi| var mı)?$").find(c)?.let {
+            return ToolCall("navigation", mapOf("destination" to it.groupValues[1], "mode" to "nearby"))
+        }
+        Regex("^(?:haritada|haritalarda) (.+?)(?: göster| aç| bul)?$").find(c)?.let { return ToolCall("navigation", mapOf("destination" to it.groupValues[1], "mode" to "show")) }
+        Regex("^(.+?)'?(?:y[ıi]|[ıi]) haritada (?:göster|aç|bul)$").find(c)?.let { return ToolCall("navigation", mapOf("destination" to it.groupValues[1], "mode" to "show")) }
+
+        // 21) Dosyalar
+        if (has(c, "pdf", "dosya", "indirilen", "belge", "büyük dosya", "indirdiğim")) {
+            val type = when {
+                has(c, "pdf") -> "pdf"; has(c, "indiri", "indirdiğim") -> "download"; has(c, "büyük") -> "large"
+                has(c, "fotoğraf", "resim", "görsel") -> "image"; has(c, "video") -> "video"; has(c, "ses kaydı", "müzik dosya") -> "audio"
+                has(c, "belge", "word", "excel") -> "document"; else -> "any"
+            }
+            val q = Regex("(.+?) (?:adlı|isimli|diye) (?:dosya|pdf|belge)").find(c)?.groupValues?.get(1)
+                ?: Regex("^(.+?) (?:dosyasını|pdfini|pdf'ini|belgesini) (?:bul|aç|göster)").find(c)?.groupValues?.get(1)
+            val action = when { has(c, "sil") -> "delete"; has(c, "paylaş", "gönder") -> "share"; has(c, " aç") && q != null -> "open"; else -> "find" }
+            return ToolCall("file_search", mapOf("type" to type, "query" to q?.takeIf { it !in setOf("son", "tüm", "bütün", "benim") }, "action" to action))
+        }
+
+        // 22) YouTube
+        if (has(c, "youtube", "yutup", "yutub", "you tube", "yotube")) {
+            var q = c.replace(Regex("(youtube|yutup|yutub|you tube|yotube)('?[a-zçğıöşü]*)?"), " ")
+            val mode = if (has(c, " ara", "bul", "listele") && !has(c, " aç", "çal", "oynat", "dinlet", "izlet")) "search" else "play"
+            q = q.replace(Regex("(?U)\\b(aç|çal|oynat|dinlet|izlet|ara|bul|başlat|bana|bir|şu|şunu|üzerinden|uygulamasını|uygulaması|bak)\\b"), " ").replace(Regex("\\s+"), " ").trim()
+            if (q.isBlank() && has(c, "aç")) return ToolCall("open_app", mapOf("name" to "youtube"))
+            return ToolCall("youtube", mapOf("query" to cleanSongQuery(q), "mode" to mode))
+        }
+
+        // 23) Uygulama açma
+        Regex("^(.+?)(?:'?y[ıiuü]|'?[ıiuü]|'?n[ıiuü])? ?(?:aç|açar mısın|açsana|başlat|çalıştır)$").find(c)?.let {
+            val name = it.groupValues[1].trim().removeSuffix(" uygulamasını").removeSuffix(" uygulaması")
+            val candidates = listOf(name, TurkishText.stripName(name)) + TurkishText.stemCandidates(name)
+            candidates.firstOrNull { n -> n.isNotBlank() && isAppName(n) }?.let { n -> return ToolCall("open_app", mapOf("name" to n)) }
+        }
+
+        // 24) Müzik isteği (YouTube)
+        if (Regex("(şarkı|şarkısı|şarkısını|müzik|müziği|klip|türkü|parça|albüm)").containsMatchIn(c) && has(c, "aç", "çal", "oynat", "dinlet", "dinlemek istiyorum", "koy")) {
+            val q = c.replace(Regex("(?U)\\b(aç|çal|oynat|dinlet|dinlemek istiyorum|koy|bana|bir|biraz|şu)\\b"), " ").replace(Regex("\\s+"), " ").trim()
+            return ToolCall("youtube", mapOf("query" to cleanSongQuery(q), "mode" to "play"))
+        }
+        Regex("^(.+?) (?:çal|dinlet|oynat)$").find(c)?.let { return ToolCall("youtube", mapOf("query" to cleanSongQuery(it.groupValues[1]), "mode" to "play")) }
+        Regex("^(.+?)(?:'?y[ıiuü]|'?[ıiuü])? aç$").find(c)?.let {
+            // Uygulama değilse büyük ihtimalle sanatçı/şarkı: "Tarkan aç"
+            val q = it.groupValues[1]
+            if (q.split(' ').size <= 5 && !has(q, "ekran", "kapı", "ışık", "ayar")) return ToolCall("youtube", mapOf("query" to cleanSongQuery(q), "mode" to "play"))
+        }
+
+        Regex("^(?:rehberde |kişilerde )?(.+?)'?(?:y[ıiuü]|[ıiuü]) (?:rehberde )?bul$").find(c)?.let {
+            if (!has(c, "dosya", "pdf", "belge", "şarkı", "video", "fotoğraf", "resim", "kur", "fiyat", "bilgi", "haber"))
+                return ToolCall("contact_lookup", mapOf("name" to cleanName(it.groupValues[1])))
+        }
+
+        // 25) Sohbet
+        smallTalk(c)?.let { return ToolCall("say", mapOf("text" to it)) }
+
+        // 26) Araştırma / soru
+        if (has(c, "araştır", "internette ara", "internetten bak", "google", "webde ara", "hakkında bilgi", "bilgi ver", "nedir", "kimdir", "ne demek", "nerede", "ne zaman", "neden", "niçin", "nasıl yapılır", "alınır mı", "kaç yaşında", "kimin", "hangisi", "anlat")) {
+            val deep = has(c, "araştır", "detaylı", "ayrıntılı")
+            val q = c.replace(Regex("(?U)\\b(araştır|araştırır mısın|internette ara|internetten bak|google'da ara|googleda ara|webde ara|detaylı|ayrıntılı|bana|lütfen|bilgi ver|hakkında bilgi|anlat)\\b"), " ").replace(Regex("\\s+"), " ").trim()
+            return ToolCall("web_search", mapOf("query" to q.ifBlank { c }, "deep" to deep))
+        }
+        if (c.endsWith(" mi") || c.endsWith(" mı") || c.endsWith(" mu") || c.endsWith(" mü") || c.endsWith("?") || c.startsWith("ne ") || c.startsWith("kim ") || c.startsWith("nasıl ")) {
+            return ToolCall("web_search", mapOf("query" to c, "deep" to false, "_fallback" to true))
+        }
+        return null
+    }
+
+    private fun isVolume(c: String): Boolean {
+        if (has(c, "sesli oku", "ses kaydı", "sesli mesaj", "sesini duy", "ses tonu")) return false
+        return Regex("(?U)\\b(ses|sesi|sesini|sesin|sesler|sesleri|volume|sessize|sesli|sesiz)\\b").containsMatchIn(c) ||
+            has(c, "duyulsun", "duyulmasın", "kıs", "kısar mısın", "sustur", "titreşim")
+    }
+
+    private fun volumeCall(c: String, stream: String): ToolCall {
+        val p = percent(c)
+        val action = when {
+            has(c, "sessize al", "sesi kapat", "sesini kapat", "sustur", "tamamen kapat", "sessiz mod", "titreşime al", "sesi tamamen") -> "mute"
+            has(c, "sesi geri aç", "sessizden çıkar", "sessizi kapat", "sessiz modu kapat") -> "unmute"
+            p != null -> "set"
+            has(c, "sonuna kadar", "en yükse", "maksimum", "full", "fulle") -> "max"
+            has(c, "en aza", "en düşü", "minimum") -> "min"
+            has(c, "kıs", "azalt", "düşür", "daha az", "alçalt", "duyulmasın", "çok yüksek", "biraz in") -> "down"
+            has(c, "aç", "artır", "yükselt", "daha çok", "daha yüksek", "fazla", "duyulsun") -> "up"
+            has(c, "kaç", "ne kadar", "seviye", "durum") -> "status"
+            else -> "up"
+        }
+        return ToolCall("volume", mapOf("action" to action, "level" to p, "stream" to stream))
+    }
+
+    private fun settingsPage(c: String): String? = when {
+        has(c, "zaman aşımı", "kapanma süresi", "ekran ne zaman kapan") -> "timeout"
+        has(c, "döndürme", "otomatik döndür", "ekran yönü") -> "rotation"
+        has(c, "konum ayar", "konumu aç", "gps aç", "konum servis") -> "location"
+        has(c, "ses ayar") -> "sound"
+        has(c, "bildirim ayar") -> "notifications"
+        has(c, "rahatsız etme") -> "dnd"
+        has(c, "hotspot", "erişim noktası", "internet paylaşımı") -> "hotspot"
+        has(c, "nfc") -> "nfc"
+        has(c, "ekran ayar", "görüntü ayar") -> "display"
+        has(c, "uygulama ayar", "uygulamaları yönet") -> "apps"
+        has(c, "varsayılan uygulama", "varsayılan asistan") -> "default_apps"
+        has(c, "erişilebilirlik") -> "accessibility"
+        Regex("^(ayarları|ayarlar|telefon ayarlarını|sistem ayarlarını) ?(aç|göster)?$").matches(c) -> "main"
+        else -> null
+    }
+
+    private val langs = mapOf(
+        "ingilizce" to "en", "rusça" to "ru", "almanca" to "de", "fransızca" to "fr", "arapça" to "ar",
+        "türkçe" to "tr", "ispanyolca" to "es", "italyanca" to "it", "japonca" to "ja", "çince" to "zh",
+        "korece" to "ko", "farsça" to "fa", "yunanca" to "el", "ukraynaca" to "uk", "azerice" to "az", "portekizce" to "pt"
+    )
+
+    private fun translate(c: String): ToolCall? {
+        val langAlt = langs.keys.joinToString("|")
+        Regex("^(.+?) ($langAlt)(?:'?(?:ye|ya|e|a)|ye|ya)? (?:çevir|tercüme et|nasıl denir|nasıl söylenir)").find(c)?.let {
+            return ToolCall("translate", mapOf("text" to it.groupValues[1].removeSuffix(" cümlesini").removeSuffix(" kelimesini").removeSuffix(" sözünü"), "target" to langs[it.groupValues[2]]))
+        }
+        Regex("^($langAlt)(?:'?(?:de|da|te|ta)|de|da) (.+?) (?:ne demek|nasıl denir|nasıl söylenir|demek)").find(c)?.let {
+            return ToolCall("translate", mapOf("text" to it.groupValues[2], "target" to langs[it.groupValues[1]]))
+        }
+        Regex("^(.+?) (?:ne demek|anlamı ne)$").find(c)?.let {
+            if (it.groupValues[1].split(' ').size <= 3 && it.groupValues[1].all { ch -> ch in 'a'..'z' || ch == ' ' }) return ToolCall("translate", mapOf("text" to it.groupValues[1], "target" to "tr"))
+        }
+        return null
+    }
+
+    private val currencies = linkedMapOf(
+        "dolar" to "USD", "dolardan" to "USD", "usd" to "USD", "euro" to "EUR", "avro" to "EUR", "yuro" to "EUR", "eur" to "EUR",
+        "sterlin" to "GBP", "pound" to "GBP", "ruble" to "RUB", "rubleyi" to "RUB", "yen" to "JPY", "frank" to "CHF",
+        "lira" to "TRY", "tl" to "TRY", "türk lirası" to "TRY", "manat" to "AZN", "yuan" to "CNY", "riyal" to "SAR", "dinar" to "KWD"
+    )
+
+    private fun currency(c: String): ToolCall? {
+        val found = ArrayList<String>()
+        val tokens = c.split(' ')
+        for (t in tokens) {
+            val stem = TurkishText.stripApostrophe(t)
+            val code = currencies[stem] ?: currencies.entries.firstOrNull { (k, _) -> k.length >= 4 && stem.startsWith(k) }?.value
+            if (code != null && found.lastOrNull() != code) found.add(code)
+        }
+        if (has(c, "türk lirası")) found.add("TRY")
+        if (found.isEmpty() && !has(c, "döviz", "kurları", "kurlar", "kuru ", "kurunu", "kur ne")) return null
+        if (found.isEmpty()) return ToolCall("currency", mapOf("amount" to 1.0, "from" to "USD,EUR,GBP", "to" to "TRY"))
+        if (!has(c, "kaç", "ne kadar", "kur", "değer", "çevir", "eder", "döviz", "fiyat", "oldu")) return null
+        val amount = Regex("(\\d+(?:[.,]\\d+)?)").find(c)?.groupValues?.get(1)?.replace(',', '.')?.toDoubleOrNull()
+            ?: tokens.indices.firstNotNullOfOrNull { i -> TurkishNumbers.parseAt(tokens, i)?.takeIf { tokens[i] != "bir" }?.first } ?: 1.0
+        val from = found.first()
+        val to = found.getOrNull(1) ?: if (from == "TRY") "USD" else "TRY"
+        return ToolCall("currency", mapOf("amount" to amount, "from" to from, "to" to to))
+    }
+
+    private fun sendMessage(c: String): ToolCall? {
+        val viaWa = has(c, "whatsapp", "vatsap", "watsap")
+        val cc = c.replace(Regex("(whatsapp|vatsap|watsap)('?(tan|dan|den|ten|ta|da|tan|dan))?"), " ").replace(Regex("\\s+"), " ").trim()
+        val m = Regex("^(.+?)'?(?:y[ae]|n[ae]|[ae]) (.+?) (?:diye )?(?:yaz|yazar mısın|yazsana|de|söyle|ilet|mesaj at|mesajı gönder|mesaj gönder|gönder)$").find(cc)
+            ?: return null
+        val to = m.groupValues[1].trim()
+        if (to in setOf("bana", "ban", "sana", "kendime", "ona", "buna", "şuna") || to.split(' ').size > 3) return null
+        var msg = m.groupValues[2].trim()
+            .removePrefix("şunu ").removePrefix("şöyle ").removeSuffix(" diye").removeSuffix(" mesajını").removeSuffix(" mesajı")
+        if (msg.isBlank()) return null
+        // "eve geç geleceğimi" -> "eve geç geleceğim"
+        msg = msg.replace(Regex("(ceğim|cağım|diğim|dığım|tiğim|tığım|duğum|düğüm|tuğum|tüğüm)[iıuü]$"), "$1")
+        if (!viaWa && !has(c, "mesaj", "yaz", "söyle", "ilet", "de")) return null
+        return ToolCall("whatsapp_send", mapOf("contact" to cleanName(to), "message" to msg.replaceFirstChar { it.uppercase() }))
+    }
+
+    private fun cleanName(s: String): String = TurkishText.stripName(s.trim().removePrefix("rehberdeki ").removePrefix("kişisi ").trim())
+
+    private fun cleanSongQuery(q: String): String = q
+        .replace(Regex("(?U)\\b(şarkısını|şarkısı|şarkıyı|şarkı|müziğini|müziği|müzik|klibini|klip|videosunu|videosu|parçasını|parça|dan|den)\\b"), " ")
+        .replace(Regex("'(dan|den|tan|ten|ın|in|un|ün|nın|nin)"), "")
+        .replace(Regex("\\s+"), " ").trim()
+        .ifBlank { "" }
+
+    private fun smallTalk(c: String): String? = when {
+        Regex("^(merhaba|selam|selamlar|hey|günaydın|iyi akşamlar|iyi geceler|naber|alo)( rasto)?$").matches(c) -> when {
+            c.startsWith("günaydın") -> "Günaydın! Nasıl yardımcı olabilirim?"
+            c.startsWith("iyi geceler") -> "İyi geceler. Bir şeye ihtiyacın olursa seslenmen yeterli."
+            else -> "Merhaba! Seni dinliyorum."
+        }
+        has(c, "nasılsın", "naber", "ne haber") -> "İyiyim, teşekkür ederim. Sen nasılsın? Ne yapmamı istersin?"
+        has(c, "teşekkür", "sağ ol", "sağol", "eyvallah", "eline sağlık", "çok iyisin") -> "Rica ederim, her zaman."
+        has(c, "kimsin", "adın ne", "sen nesin", "kendini tanıt") -> "Ben RASTO, telefonunu sesle yönetmene ve bilgiye ulaşmana yardım eden kişisel asistanınım."
+        has(c, "neler yapabilirsin", "ne yapabilirsin", "yeteneklerin") ->
+            "Feneri, sesi ve parlaklığı ayarlayabilirim; kişilerini arayabilir, WhatsApp mesajlarını okuyup yanıt hazırlayabilirim; YouTube'da müzik açar, alarm ve hatırlatıcı kurar, hava durumu, haber, döviz ve internet araştırması yaparım."
+        else -> null
+    }
+}
