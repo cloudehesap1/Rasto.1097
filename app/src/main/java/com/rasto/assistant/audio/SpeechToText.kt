@@ -36,7 +36,7 @@ class AndroidSpeechToText(private val context: Context, private val localeTag: (
 
     override suspend fun listen(maxMs: Long, onPartial: (String) -> Unit): SttResult = withContext(Dispatchers.Main) {
         if (!available()) return@withContext SttResult.Error("Cihazda ses tanıma servisi bulunamadı", true)
-        suspendCancellableCoroutine { cont ->
+        suspendCancellableCoroutine<SttResult> { cont ->
             val done = AtomicBoolean(false)
             val handler = Handler(Looper.getMainLooper())
             val sr = try { SpeechRecognizer.createSpeechRecognizer(context) } catch (e: Exception) {

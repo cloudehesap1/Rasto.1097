@@ -86,7 +86,7 @@ class TtsEngine(private val context: Context) : Speaker {
         val focus = AudioFocus(context)
         focus.request(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
         try {
-            return suspendCancellableCoroutine { cont ->
+            return suspendCancellableCoroutine<Boolean> { cont ->
                 val id = UUID.randomUUID().toString()
                 waiting[id] = cont
                 val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, config.volume) }
