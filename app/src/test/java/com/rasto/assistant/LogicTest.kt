@@ -67,6 +67,9 @@ class LogicTest {
         assertEquals(listOf("youtube"), tools("Tarkan'ın Kuzu Kuzu şarkısını çal"))
         assertEquals(listOf("volume"), tools("şarkının sesini kıs"))
         assertEquals(listOf("youtube"), tools("kısa bir şarkı aç"))
+        assertEquals("dark", engine.parse("gece modunu aç").calls[0].args["mode"])
+        assertEquals(false, engine.parse("karanlık modu kapat").calls[0].args["on"])
+        assertEquals("vibrate", engine.parse("telefonu titreşime al").calls[0].args["mode"])
     }
 
     @Test fun time() {

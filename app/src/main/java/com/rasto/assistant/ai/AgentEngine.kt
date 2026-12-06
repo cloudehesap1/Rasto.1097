@@ -46,7 +46,7 @@ class AgentEngine(private val c: AppContainer) {
         "flashlight", "volume", "brightness", "media_control", "battery_info", "storage_info", "system_info", "time_date",
         "timer", "alarm", "bluetooth", "wifi", "mobile_data", "airplane_mode", "open_settings", "assistant_control",
         "calculator", "unit_convert", "phone_call", "open_app", "notes", "whatsapp_read", "call_log", "contact_lookup",
-        "currency", "weather", "navigation", "say", "news", "youtube",
+        "currency", "weather", "navigation", "say", "news", "youtube", "phone_mode",
     )
 
     private val summarizeTools = setOf("web_search", "news")

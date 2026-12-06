@@ -139,6 +139,9 @@ class LocalIntentEngine(
                 return ToolCall("memory", mapOf("action" to "remember", "text" to raw.trim()))
         }
 
+        // 3b) Telefon modları (gece modu, sessiz, titreşim, rahatsız etmeyin)
+        modeCall(c)?.let { return it }
+
         // 4) Fener
         if (has(c, "fener", "flaş", "flash", "ışığı yak", "ışığını yak", "telefonun ışığı", "telefonun ışığını", "lambayı", "lamba")) {
             val state = when {
@@ -375,7 +378,7 @@ class LocalIntentEngine(
         Regex("^(.+?) aç$").find(c)?.let {
             // Uygulama değilse büyük ihtimalle sanatçı/şarkı: "Tarkan aç", "Kallavi aç"
             val q = TurkishText.stripName(it.groupValues[1])
-            if (q.split(' ').size <= 5 && !has(q, "ekran", "kapı", "ışık", "ayar")) return ToolCall("youtube", mapOf("query" to cleanSongQuery(q), "mode" to "play"))
+            if (q.split(' ').size <= 5 && !has(q, "ekran", "kapı", "ışık", "ayar", "mod", "tema", "kilit", "konum", "gps", "bildirim", "internet", "veri")) return ToolCall("youtube", mapOf("query" to cleanSongQuery(q), "mode" to "play"))
         }
 
         Regex("^(?:rehberde |kişilerde )?(.+?)'?(?:y[ıiuü]|[ıiuü]) (?:rehberde )?bul$").find(c)?.let {
@@ -400,6 +403,23 @@ class LocalIntentEngine(
 
     private val KIS = Regex("(?<![\\p{L}])kıs(ar|ın|abilir|alım|sana|ıver|ar mısın)?(?![\\p{L}])")
     private val PIL = Regex("(?<![\\p{L}])pil(i|in|im|imi|ini|de|e|ler)?(?![\\p{L}])")
+
+    private fun modeCall(c: String): ToolCall? {
+        val off = has(c, "kapat", "kapa", "devre dışı", "çıkar", "çık", "iptal")
+        fun m(mode: String, on: Boolean = !off) = ToolCall("phone_mode", mapOf("mode" to mode, "on" to on))
+        return when {
+            Regex("(gece|karanlık|koyu|siyah|dark) ?(mod|tema|görünüm)").containsMatchIn(c) || has(c, "dark mode") -> m("dark")
+            Regex("(aydınlık|açık|beyaz|gündüz) ?(mod|tema)").containsMatchIn(c) && !has(c, "mod açık mı") -> m("dark", false)
+            has(c, "okuma mod", "göz koruma", "mavi ışık", "gece ışığı") -> m("night_light")
+            has(c, "rahatsız etmeyin", "rahatsız etme mod") -> m("dnd")
+            has(c, "titreşime al", "titreşim mod", "titreşimde olsun", "titreşime geç") -> m("vibrate", true)
+            has(c, "sessiz mod", "sessize al", "telefonu sessize", "sessize geç") && !has(c, "medya", "müzik") -> m("silent", !off)
+            has(c, "sesli mod", "normal mod", "zil modu", "sessizden çıkar", "sessiz modu kapat") -> m("normal", true)
+            else -> Regex("^(.+?) mod(?:u|unu|una|da)? ?(aç|kapat|aktif et|etkinleştir|başlat)").find(c)?.let {
+                if (has(it.groupValues[1], "uçak")) null else ToolCall("phone_mode", mapOf("mode" to "unknown", "name" to it.groupValues[1] + " modu"))
+            }
+        }
+    }
 
     private fun isVolume(c: String): Boolean {
         if (has(c, "sesli oku", "ses kaydı", "sesli mesaj", "sesini duy", "ses tonu", "parlaklı", "ekran ışığı", "ekranı karart")) return false

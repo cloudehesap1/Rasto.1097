@@ -473,3 +473,50 @@ class SayTool : Tool() {
     override val params = listOf(Param("text", ParamType.STRING, "söylenecek metin", true))
     override suspend fun run(ctx: ToolContext, args: ToolArgs): ToolResult = ToolResult.ok(args.str("text") ?: "")
 }
+
+/** Telefon modları: koyu tema, gece ışığı, sessiz, titreşim, normal, rahatsız etmeyin. */
+class PhoneModeTool : Tool() {
+    override val name = "phone_mode"
+    override val description = "Telefon modunu değiştirir: dark (koyu/gece teması), night_light (göz koruma/okuma modu), silent, vibrate, normal, dnd (rahatsız etmeyin)"
+    override val params = listOf(
+        Param("mode", ParamType.STRING, "mod", true, listOf("dark", "night_light", "silent", "vibrate", "normal", "dnd", "unknown")),
+        Param("on", ParamType.BOOL, "aç (true) / kapat (false)"),
+        Param("name", ParamType.STRING, "bilinmeyen modun adı"),
+    )
+
+    override suspend fun run(ctx: ToolContext, args: ToolArgs): ToolResult {
+        val on = args.values["on"] as? Boolean ?: true
+        val app = ctx.app
+        return when (args.str("mode")) {
+            "dark" -> {
+                val um = app.getSystemService(android.app.UiModeManager::class.java)
+                val want = if (on) android.app.UiModeManager.MODE_NIGHT_YES else android.app.UiModeManager.MODE_NIGHT_NO
+                try { um?.nightMode = want } catch (_: Exception) { }
+                if (um?.nightMode == want) ToolResult.ok(if (on) "Koyu temayı açtım." else "Koyu temayı kapattım.")
+                else openScreen(ctx, Intent(Settings.ACTION_DISPLAY_SETTINGS), "Android, uygulamaların koyu temayı doğrudan değiştirmesine izin vermiyor; ekran ayarlarını açtım, \"Koyu mod\" anahtarına dokunman yeterli.")
+            }
+            "night_light" -> openScreen(ctx, Intent(Settings.ACTION_DISPLAY_SETTINGS), "Göz koruma / okuma modu için ekran ayarlarını açtım.")
+            "silent", "vibrate", "normal" -> {
+                val am = app.getSystemService(AudioManager::class.java) ?: return ToolResult.fail("Ses servisine ulaşılamadı.")
+                val mode = when (args.str("mode")) { "silent" -> AudioManager.RINGER_MODE_SILENT; "vibrate" -> AudioManager.RINGER_MODE_VIBRATE; else -> AudioManager.RINGER_MODE_NORMAL }
+                try {
+                    am.ringerMode = if (!on && args.str("mode") != "normal") AudioManager.RINGER_MODE_NORMAL else mode
+                    ToolResult.ok(when (am.ringerMode) { AudioManager.RINGER_MODE_SILENT -> "Telefon sessize alındı."; AudioManager.RINGER_MODE_VIBRATE -> "Telefon titreşime alındı."; else -> "Telefon normal (sesli) moda alındı." })
+                } catch (e: SecurityException) {
+                    ActivityLauncher.launch(app, Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+                    ToolResult.fail("Bunun için RASTO'ya Rahatsız Etmeyin erişimi vermelisin; izin ekranını açtım.")
+                }
+            }
+            "dnd" -> {
+                val nm = app.getSystemService(NotificationManager::class.java)
+                if (nm?.isNotificationPolicyAccessGranted != true) {
+                    ActivityLauncher.launch(app, Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+                    return ToolResult.fail("Rahatsız Etmeyin modunu değiştirmem için erişim izni gerekiyor; izin ekranını açtım.")
+                }
+                nm.setInterruptionFilter(if (on) NotificationManager.INTERRUPTION_FILTER_PRIORITY else NotificationManager.INTERRUPTION_FILTER_ALL)
+                ToolResult.ok(if (on) "Rahatsız Etmeyin modunu açtım." else "Rahatsız Etmeyin modunu kapattım.")
+            }
+            else -> openScreen(ctx, Intent(Settings.ACTION_SETTINGS), "\"${args.str("name") ?: "Bu"}\" modunu doğrudan açamıyorum; ayarları açtım.")
+        }
+    }
+}

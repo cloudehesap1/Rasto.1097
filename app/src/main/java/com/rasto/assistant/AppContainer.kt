@@ -35,6 +35,7 @@ import com.rasto.assistant.tools.NewsTool
 import com.rasto.assistant.tools.NotesTool
 import com.rasto.assistant.tools.OpenSettingsTool
 import com.rasto.assistant.tools.PhoneCallTool
+import com.rasto.assistant.tools.PhoneModeTool
 import com.rasto.assistant.tools.ReminderTool
 import com.rasto.assistant.tools.SayTool
 import com.rasto.assistant.tools.StorageTool
@@ -76,7 +77,7 @@ class AppContainer(val app: Application) {
             WhatsAppReadTool(), WhatsAppSendTool(), YouTubeTool(), AlarmTool(), TimerTool(), ReminderTool(),
             NotesTool(), MemoryTool(), CalculatorTool(), UnitConvertTool(), WebSearchTool(), NewsTool(),
             WeatherTool(), CurrencyTool(), TranslateTool(), NavigationTool(), FileSearchTool(),
-            AssistantControlTool(), SayTool(),
+            AssistantControlTool(), SayTool(), PhoneModeTool(),
         )
     )
 
