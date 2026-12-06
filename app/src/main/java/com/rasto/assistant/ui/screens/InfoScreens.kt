@@ -178,7 +178,7 @@ fun AboutScreen(nav: NavController) {
             Text(
                 "• Android, üçüncü taraf uygulamaların Wi-Fi, Bluetooth (Android 13+), mobil veri ve uçak modunu doğrudan açıp kapatmasına izin vermez; RASTO ilgili paneli açar.\n" +
                     "• WhatsApp'ta, bildirimden yanıtlanabilen sohbetlere mesaj doğrudan gönderilir. Diğerlerinde sohbet mesaj yazılmış olarak açılır, gönder tuşuna senin basman gerekir.\n" +
-                    "• YouTube'da ilk sonucu otomatik oynatmak için kendi YouTube API anahtarın gerekir; yoksa arama sonuçları açılır.\n" +
+                    "• YouTube'da istenen şarkının ilk videosu doğrudan açılır. YouTube sayfa yapısını değiştirirse geçici olarak arama sonuçları açılabilir.\n" +
                     "• Arka plandan ekran açmak için 'Diğer uygulamaların üzerinde göster' izni gerekir; yoksa RASTO dokunarak açma bildirimi gönderir.\n" +
                     "• Türkçe küçük çevrimdışı modelin doğruluğu Google ses tanımadan düşüktür; internet varken komutlar Android tanıyıcıyla çözülür.",
                 style = MaterialTheme.typography.bodyMedium

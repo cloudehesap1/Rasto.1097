@@ -85,6 +85,49 @@ class YouTubeTool : Tool() {
 
     private val yt = "com.google.android.youtube"
 
+    /**
+     * İlk uygun videoyu bulur. Anahtar gerekmez: YouTube'un herkese açık arama sayfasından ilk video okunur.
+     * Kullanıcı kendi YouTube Data API anahtarını eklediyse önce o kullanılır.
+     */
+    private suspend fun findFirstVideo(ctx: ToolContext, query: String): Pair<String, String>? {
+        ctx.c.secure.get(SecureStore.YOUTUBE_KEY)?.let { key ->
+            try {
+                val json = Net.get("https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=1&regionCode=TR&q=${Net.enc(query)}&key=${Net.enc(key)}")
+                val item = JSONObject(json).getJSONArray("items").optJSONObject(0)
+                val id = item?.getJSONObject("id")?.optString("videoId")
+                if (!id.isNullOrBlank()) return id to android.text.Html.fromHtml(item.getJSONObject("snippet").optString("title", query), 0).toString()
+            } catch (_: Exception) { }
+        }
+        if (!Net.isOnline(ctx.app)) return null
+        return try {
+            val html = Net.get(
+                "https://www.youtube.com/results?search_query=${Net.enc(query)}&hl=tr&gl=TR",
+                mapOf(
+                    "User-Agent" to "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36",
+                    "Accept-Language" to "tr-TR,tr;q=0.9",
+                    "Cookie" to "CONSENT=YES+1; SOCS=CAI",
+                ),
+                timeoutMs = 10000,
+            )
+            parseFirstVideo(html, query)
+        } catch (_: Exception) { null }
+    }
+
+    private fun parseFirstVideo(html: String, fallbackTitle: String): Pair<String, String>? {
+        // Reklamlar "videoRenderer" değil farklı bir yapı kullanır; ilk gerçek videoyu al
+        val m = Regex("\"videoRenderer\":\\{\"videoId\":\"([A-Za-z0-9_-]{11})\"").find(html)
+            ?: Regex("\"videoId\":\"([A-Za-z0-9_-]{11})\"").find(html)
+            ?: Regex("/watch\\?v=([A-Za-z0-9_-]{11})").find(html)
+            ?: return null
+        val id = m.groupValues[1]
+        val after = html.substring(m.range.last, minOf(html.length, m.range.last + 4000))
+        val title = Regex("\"title\":\\{\"runs\":\\[\\{\"text\":\"((?:[^\"\\\\]|\\\\.)*)\"").find(after)?.groupValues?.get(1)
+            ?.let { unescape(it) } ?: fallbackTitle
+        return id to title
+    }
+
+    private fun unescape(s: String): String = try { org.json.JSONObject("{\"t\":\"$s\"}").getString("t") } catch (_: Exception) { s }
+
     override suspend fun run(ctx: ToolContext, args: ToolArgs): ToolResult {
         var query = args.str("query") ?: ""
         if (query.isBlank() || query in setOf("müzik", "şarkı", "bir şarkı", "music")) {
@@ -97,26 +140,20 @@ class YouTubeTool : Tool() {
         ctx.c.convo.lastQuery = query
         val mode = args.str("mode") ?: "play"
         val installed = InstalledApps.isInstalled(ctx.app, yt)
-        // Doğrudan oynatma yalnızca kullanıcının kendi YouTube Data API anahtarı varsa mümkündür
-        val key = ctx.c.secure.get(SecureStore.YOUTUBE_KEY)
-        if (mode == "play" && key != null) {
-            try {
-                val json = Net.get("https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=1&regionCode=TR&q=${Net.enc(query)}&key=${Net.enc(key)}")
-                val item = JSONObject(json).getJSONArray("items").optJSONObject(0)
-                val id = item?.getJSONObject("id")?.optString("videoId")
-                val title = item?.getJSONObject("snippet")?.optString("title") ?: query
-                if (!id.isNullOrBlank()) {
-                    val intent = if (installed) Intent(Intent.ACTION_VIEW, Uri.parse("vnd.youtube:$id")).setPackage(yt)
-                    else Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=$id"))
-                    val o = ActivityLauncher.launch(ctx.app, intent, "YouTube: $title")
-                    return ToolResult.ok("YouTube'da \"${android.text.Html.fromHtml(title, 0)}\" açılıyor." + ActivityLauncher.suffix(o))
-                }
-            } catch (_: Exception) { /* aramaya düş */ }
+        if (mode == "play") {
+            val found = findFirstVideo(ctx, query)
+            if (found != null) {
+                val (id, title) = found
+                val intent = if (installed) Intent(Intent.ACTION_VIEW, Uri.parse("vnd.youtube:$id")).setPackage(yt)
+                else Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=$id"))
+                val o = ActivityLauncher.launch(ctx.app, intent, "YouTube: $title")
+                return ToolResult.ok("YouTube'da \"$title\" açılıyor." + ActivityLauncher.suffix(o))
+            }
         }
         val intent = if (installed) Intent(Intent.ACTION_SEARCH).setPackage(yt).putExtra(SearchManager.QUERY, query)
         else Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=${Uri.encode(query)}"))
         val o = ActivityLauncher.launch(ctx.app, intent, "YouTube: $query")
-        val note = if (mode == "play" && key == null) " İlk sonucu otomatik oynatabilmem için ayarlara YouTube API anahtarı ekleyebilirsin; şimdilik sonuçlardan seçmen gerekiyor." else ""
+        val note = if (mode == "play") " İlk videoyu bulamadığım için arama sonuçlarını gösteriyorum." else ""
         val where = if (installed) "YouTube'da" else "YouTube yüklü olmadığı için tarayıcıda"
         return ToolResult.ok("$where \"$query\" için sonuçları açtım.$note" + ActivityLauncher.suffix(o))
     }

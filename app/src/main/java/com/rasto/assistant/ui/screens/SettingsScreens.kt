@@ -161,7 +161,7 @@ fun AiSettingsScreen(vm: MainViewModel, nav: NavController) {
                 Text("Anahtarsız: Google Haberler, Vikipedi, DuckDuckGo, Open-Meteo, Frankfurter. Daha iyi web sonuçları için isteğe bağlı:", style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim)
                 KeyField(vm, SecureStore.BRAVE_KEY, "Brave Search API anahtarı", "api.search.brave.com (ücretsiz katman var)")
                 KeyField(vm, SecureStore.TAVILY_KEY, "Tavily API anahtarı", "tavily.com (ücretsiz katman var)")
-                KeyField(vm, SecureStore.YOUTUBE_KEY, "YouTube Data API anahtarı", "Şarkıyı doğrudan oynatmak için (yoksa arama sonuçları açılır)")
+                KeyField(vm, SecureStore.YOUTUBE_KEY, "YouTube Data API anahtarı", "İsteğe bağlı. Anahtarsız da şarkılar doğrudan açılır; anahtar yalnızca yedek yöntemdir.")
                 var city by remember { mutableStateOf(s.defaultCity) }
                 OutlinedTextField(city, { city = it }, label = { Text("Varsayılan şehir (hava durumu)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 TextButton(onClick = { vm.update { it.copy(defaultCity = city.trim()) } }) { Text("Şehri kaydet") }
