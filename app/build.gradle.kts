@@ -53,9 +53,6 @@ android {
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
-    androidResources {
-        noCompress += listOf("mdl", "fst", "int", "conf", "txt", "mat", "dubm", "ie", "stats", "raw")
-    }
     lint {
         abortOnError = false
         checkReleaseBuilds = false

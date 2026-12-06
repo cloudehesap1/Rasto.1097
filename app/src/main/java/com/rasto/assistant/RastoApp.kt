@@ -19,6 +19,8 @@ class RastoApp : Application() {
         registerActivityLifecycleCallbacks(AppVisibility)
         Notifications.createChannels(this)
         try { TorchState.register(this) } catch (_: Exception) { }
+        // TTS motoru ana iş parçacığında bağlanır
+        try { container.tts } catch (_: Exception) { }
         WhatsAppStore.onNewMessage = { m -> container.controller.onWhatsAppMessage(m) }
         container.scope.launch {
             try {
