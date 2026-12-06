@@ -62,6 +62,11 @@ class LogicTest {
         assertEquals(listOf("news"), tools("bugün dünyada neler oldu"))
         assertEquals(listOf("bluetooth"), tools("Rasto, Bluetooth'u aç."))
         assertEquals(listOf("calculator"), tools("150'nin yüzde 20'si kaç"))
+        val y = engine.parse("rasto kallavi şarkısını aç").calls
+        assertEquals(listOf("youtube"), y.map { it.tool }); assertEquals("kallavi", y[0].args["query"])
+        assertEquals(listOf("youtube"), tools("Tarkan'ın Kuzu Kuzu şarkısını çal"))
+        assertEquals(listOf("volume"), tools("şarkının sesini kıs"))
+        assertEquals(listOf("youtube"), tools("kısa bir şarkı aç"))
     }
 
     @Test fun time() {

@@ -176,6 +176,15 @@ class LocalIntentEngine(
             return ToolCall("reminder", args)
         }
 
+        // 5b) Açıkça şarkı/müzik isteniyorsa (ses komutu değil) doğrudan YouTube
+        val songWord = Regex("(?<![\\p{L}])(şarkı|şarkısı|şarkısını|şarkıyı|şarkılar|şarkıları|türkü|türküsü|türküsünü|klip|klibi|klibini|albüm|albümü|albümünü|parçası|parçasını)(?![\\p{L}])").containsMatchIn(c)
+        val playVerb = Regex("(?<![\\p{L}])(aç|açar mısın|çal|çalar mısın|oynat|dinlet|koy|aç bakalım|dinlemek istiyorum)(?![\\p{L}])").containsMatchIn(c)
+        val volumeWord = Regex("(?<![\\p{L}])(ses|sesi|sesini|sesin|volume)(?![\\p{L}])").containsMatchIn(c)
+        if (songWord && playVerb && !volumeWord && !has(c, "youtube", "yutup")) {
+            val q = c.replace(Regex("(?<![\\p{L}\\d])(aç|açar mısın|çal|çalar mısın|oynat|dinlet|koy|bakalım|dinlemek istiyorum|bana|bir|biraz|şu)(?![\\p{L}\\d])"), " ").replace(Regex("\\s+"), " ").trim()
+            return ToolCall("youtube", mapOf("query" to cleanSongQuery(q), "mode" to "play"))
+        }
+
         // 6) Ses
         if (isVolume(c)) {
             val stream = when {
@@ -195,7 +204,7 @@ class LocalIntentEngine(
                 percent(c) != null -> "set"
                 has(c, "sonuna kadar", "en yükse", "maksimum", "tam parlak") -> "max"
                 has(c, "en düşü", "en aza", "minimum") -> "min"
-                has(c, "kıs", "azalt", "düşür", "karart", "daha az", "kapat") -> "down"
+                KIS.containsMatchIn(c) || has(c, "azalt", "düşür", "karart", "daha az", "kapat") -> "down"
                 has(c, "artır", "yükselt", "aç", "aydınlat", "parlat", "daha çok") -> "up"
                 else -> "status"
             }
@@ -244,7 +253,7 @@ class LocalIntentEngine(
         // 10) Pil / depolama / sistem
         if (has(c, "pil tasarruf", "güç tasarruf")) return ToolCall("open_settings", mapOf("page" to "battery_saver"))
         if (has(c, "pil tüketimi", "pil kullanımı", "pili ne", "pili kim", "şarjı ne bitiriyor", "pil neden")) return ToolCall("battery_info", mapOf("detail" to "usage"))
-        if (has(c, "pil", "şarj", "batarya")) return ToolCall("battery_info", mapOf("detail" to if (has(c, "sağlı", "sıcaklı")) "health" else "level"))
+        if (PIL.containsMatchIn(c) || has(c, "şarj", "batarya")) return ToolCall("battery_info", mapOf("detail" to if (has(c, "sağlı", "sıcaklı")) "health" else "level"))
         if (has(c, "önbellek", "cache")) return ToolCall("open_settings", mapOf("page" to "storage"))
         if (has(c, "depolama", "boş alan", "kaç gb", "ne kadar yer", "telefonun hafızası", "hafızada ne kadar", "dolu alan", "kullanılan alan"))
             return ToolCall("storage_info", emptyMap())
@@ -363,9 +372,9 @@ class LocalIntentEngine(
             return ToolCall("youtube", mapOf("query" to cleanSongQuery(q), "mode" to "play"))
         }
         Regex("^(.+?) (?:çal|dinlet|oynat)$").find(c)?.let { return ToolCall("youtube", mapOf("query" to cleanSongQuery(it.groupValues[1]), "mode" to "play")) }
-        Regex("^(.+?)(?:'?y[ıiuü]|'?[ıiuü])? aç$").find(c)?.let {
-            // Uygulama değilse büyük ihtimalle sanatçı/şarkı: "Tarkan aç"
-            val q = it.groupValues[1]
+        Regex("^(.+?) aç$").find(c)?.let {
+            // Uygulama değilse büyük ihtimalle sanatçı/şarkı: "Tarkan aç", "Kallavi aç"
+            val q = TurkishText.stripName(it.groupValues[1])
             if (q.split(' ').size <= 5 && !has(q, "ekran", "kapı", "ışık", "ayar")) return ToolCall("youtube", mapOf("query" to cleanSongQuery(q), "mode" to "play"))
         }
 
@@ -389,10 +398,13 @@ class LocalIntentEngine(
         return null
     }
 
+    private val KIS = Regex("(?<![\\p{L}])kıs(ar|ın|abilir|alım|sana|ıver|ar mısın)?(?![\\p{L}])")
+    private val PIL = Regex("(?<![\\p{L}])pil(i|in|im|imi|ini|de|e|ler)?(?![\\p{L}])")
+
     private fun isVolume(c: String): Boolean {
-        if (has(c, "sesli oku", "ses kaydı", "sesli mesaj", "sesini duy", "ses tonu")) return false
+        if (has(c, "sesli oku", "ses kaydı", "sesli mesaj", "sesini duy", "ses tonu", "parlaklı", "ekran ışığı", "ekranı karart")) return false
         return Regex("(?<![\\p{L}\\d])(ses|sesi|sesini|sesin|sesler|sesleri|volume|sessize|sesli|sesiz)(?![\\p{L}\\d])").containsMatchIn(c) ||
-            has(c, "duyulsun", "duyulmasın", "kıs", "kısar mısın", "sustur", "titreşim")
+            has(c, "duyulsun", "duyulmasın", "sustur", "titreşim") || KIS.containsMatchIn(c)
     }
 
     private fun volumeCall(c: String, stream: String): ToolCall {
@@ -403,7 +415,7 @@ class LocalIntentEngine(
             p != null -> "set"
             has(c, "sonuna kadar", "en yükse", "maksimum", "full", "fulle") -> "max"
             has(c, "en aza", "en düşü", "minimum") -> "min"
-            has(c, "kıs", "azalt", "düşür", "daha az", "alçalt", "duyulmasın", "çok yüksek", "biraz in") -> "down"
+            KIS.containsMatchIn(c) || has(c, "azalt", "düşür", "daha az", "alçalt", "duyulmasın", "çok yüksek", "biraz in") -> "down"
             has(c, "aç", "artır", "yükselt", "daha çok", "daha yüksek", "fazla", "duyulsun") -> "up"
             has(c, "kaç", "ne kadar", "seviye", "durum") -> "status"
             else -> "up"
