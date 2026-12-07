@@ -75,6 +75,22 @@ class AgentEngine(private val c: AppContainer) {
         }
     }
 
+    /**
+     * Alıcı listesi: "Hakan'a hem de Kadir'e gönder" → ([hakan, kadir], false); "Kadir'e de gönder" → ([kadir], true)
+     * Mesaj metni içermeyen, yalnızca kişi + gönder fiili olan cümleler.
+     */
+    private fun recipients(text: String): Pair<List<String>, Boolean>? {
+        val t = TurkishText.normalize(text).trim()
+        val m = Regex("^(.+?) (gönder|yolla|at|ilet|yaz)$").find(t) ?: return null
+        val body = m.groupValues[1]
+        val also = Regex("(^| )(de|da)$").containsMatchIn(body) && !body.contains("hem de")
+        val parts = body.replace(Regex(" (de|da)$"), "").split(Regex(",| ve | hem de | hem | ile ")).map { it.trim() }.filter { it.isNotBlank() }
+        val names = parts.map { p -> Regex("^([\\p{L}\\d]+(?: \\d+)?)'?(?:y[ae]|n[ae]|[ae])?( de| da)?$").find(p)?.groupValues?.get(1) ?: return null }
+        if (names.isEmpty() || names.size > 5) return null
+        if (names.any { it in setOf("bana", "sana", "ona", "buna", "mesaj", "bunu", "şunu") }) return null
+        return names to also
+    }
+
     /** Ses tanımanın birden çok tahmininden RASTO'nun anlayabildiği komuta en uygun olanı seçer. */
     fun pickBest(alternatives: List<String>): String {
         if (alternatives.size <= 1) return alternatives.firstOrNull() ?: ""
@@ -146,6 +162,17 @@ class AgentEngine(private val c: AppContainer) {
                 val v = c.registry.validate(pc.call)
                 val prompt = if (v is ToolRegistry.Validation.Ok) v.tool.confirmationPrompt(v.args) else "Bu işlemi"
                 return AgentReply("$prompt Evet ya da hayır de.", expectReply = true, tools = listOf(pc.call.tool))
+            }
+            // Aynı mesajı başka kişilere de: "Hakan'a hem de Kadir'e gönder", "Kadir'e de gönder", "ikisine de yolla"
+            if (pc.call.tool in setOf("whatsapp_send", "sms_send") && pc.call.args["message"] != null && TurkishText.yesNo(text) == null) {
+                recipients(text)?.takeIf { (names, _) -> names.all { isKnownContact(it) } }?.let { (names, also) ->
+                    val current = pc.call.args["contact"]?.toString()
+                    val all = (if (also && current != null) listOf(current) + names else names).distinctBy { TurkishText.asciiFold(TurkishText.normalize(it)) }
+                    val calls = all.map { n -> pc.call.copy(args = pc.call.args + ("contact" to n)) }
+                    pendingConfirm = Pending(calls.first(), calls.drop(1).map { it.copy(args = it.args + ("_confirmed" to true)) } + pc.rest)
+                    val shown = all.map { TurkishText.stripName(it).replaceFirstChar { ch -> ch.uppercase(TurkishText.TR) } }
+                    return AgentReply("${shown.joinToString(" ve ")} kişilerine \"${pc.call.args["message"]}\" mesajını göndereyim mi?", expectReply = true, tools = listOf(pc.call.tool))
+                }
             }
             // Onay beklerken bambaşka bir komut geldiyse ("Anjelika'ya günaydın mesajı yazalım", "feneri aç"):
             // eski işlemi bırak, yeni komutu çalıştır
@@ -315,7 +342,8 @@ class AgentEngine(private val c: AppContainer) {
         }
         if (parsed.calls.isNotEmpty()) return execute(parsed.calls, "yerel")
         val hint = when {
-            llm == null -> " Daha serbest konuşmayı anlayabilmem için Ayarlar > Yapay zekâ bölümünden bir sağlayıcı ekleyebilirsin."
+            llm == null && c.onDevice.readyModels().none { it.id == "gemma4-e2b" } -> " Daha serbest konuşmayı anlamam için Ayarlar > Telefondaki yapay zekâ bölümünden Gemma 4 modelini indirebilirsin."
+            llm == null -> " Biraz farklı söyler misin?"
             !online -> " İnternet olmadığı için yapay zekâya soramadım."
             else -> ""
         }
@@ -498,6 +526,18 @@ web_search {"query"}  (bilgi sorusu)
 flashlight {"state":"on|off"}
 volume {"action":"up|down|set|mute","level"}
 notes {"action":"add","text"}
+brightness {"action":"up|down|max|min|set|auto","level"}  (ekran ışığı/parlaklık)
+media_control {"action":"play|pause|next|previous"}
+screen_action {"action":"back|home|recents|lock|screenshot|notifications|quick_settings"}
+wifi {"action":"on|off|settings|status"}
+bluetooth {"action":"on|off|settings|status"}
+navigation {"destination","mode":"navigate|nearby"}
+call_log {"count"}
+todo {"action":"add|list|done","text"}
+agenda {"day":"today|tomorrow"}
+calendar_add {"title","day":"today|tomorrow","hour","minute"}
+translate {"text","target":"en|de|ru|fr|ar|es"}
+currency {"from","to","amount"}
 none {"say": kısa Türkçe cevap}  (sohbet, hiçbiri değilse)
 Kurallar: Kişi adını yalın yaz (Hakan'a -> Hakan). Dosya göndermek için önce media_find ya da camera, sonra share_file.
 Örnek: "galerideki son fotoğrafı Angelica'ya at sonra müzik aç" -> {"steps":[{"tool":"media_find","args":{"kind":"photo","count":1}},{"tool":"share_file","args":{"app":"whatsapp","contact":"Angelica"}},{"tool":"youtube","args":{"query":""}}]}
@@ -591,6 +631,14 @@ Kurallar: Kişi adını yalın yaz (Hakan'a -> Hakan). Dosya göndermek için ö
                 is ToolRegistry.Validation.Bad -> { spoken.add("Bir adımı yapamadım: ${v.message}."); ok = false }
                 is ToolRegistry.Validation.Ok -> {
                     if (v.tool.needsConfirmation(v.args) && !v.args.confirmed) {
+                        // Aynı mesaj birden çok kişiye: tek onay sor
+                        val same = calls.drop(i + 1).takeWhile { it.tool == call.tool && it.args["message"] == call.args["message"] && it.args["contact"] != null }
+                        if (call.tool in setOf("whatsapp_send", "sms_send") && same.isNotEmpty()) {
+                            val names = (listOf(call) + same).map { TurkishText.stripName(it.args["contact"].toString()).replaceFirstChar { ch -> ch.uppercase(TurkishText.TR) } }
+                            pendingConfirm = Pending(call, same.map { it.copy(args = it.args + ("_confirmed" to true)) } + calls.drop(i + 1 + same.size))
+                            spoken.add("${names.joinToString(" ve ")} kişilerine \"${call.args["message"]}\" mesajını göndereyim mi?")
+                            return AgentReply(spoken.joinToString(" "), expectReply = true, sources = sources, success = ok, engine = engine, tools = used)
+                        }
                         pendingConfirm = Pending(call, calls.drop(i + 1))
                         spoken.add(v.tool.confirmationPrompt(v.args))
                         return AgentReply(spoken.joinToString(" "), expectReply = true, sources = sources, success = ok, engine = engine, tools = used)

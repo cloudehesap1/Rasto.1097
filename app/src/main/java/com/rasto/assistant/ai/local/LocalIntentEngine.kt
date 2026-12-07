@@ -45,6 +45,16 @@ class LocalIntentEngine(
             val sub = parts.mapNotNull { parseClause(it) }
             if (sub.size == parts.size) return Parse(sub, true, emptyList())
         }
+        // Birden çok alıcı: "Hakan'a ve Kadir'e günaydın yaz" → iki ayrı mesaj
+        val expanded = ArrayList<ToolCall>()
+        for (call in calls) {
+            val who = call.args["contact"] as? String
+            if (call.tool in setOf("whatsapp_send", "sms_send") && who != null && Regex(" (ve|hem de|ile) |, ").containsMatchIn(who)) {
+                who.split(Regex(",| ve | hem de | hem | ile ")).map { it.trim().replace(Regex("'?(y[ae]|n[ae]|[ae])$"), "") }.filter { it.isNotBlank() }
+                    .forEach { n -> expanded.add(call.copy(args = call.args + ("contact" to cleanName(n)))) }
+            } else expanded.add(call)
+        }
+        calls.clear(); calls.addAll(expanded)
         // "YouTube'u aç, sonra şarkıyı oynat" → yalnızca oynat (uygulama zaten açılacak)
         if (calls.any { it.tool == "youtube" && it.args["mode"] == "play" }) calls.removeAll { it.tool == "open_app" && (it.args["name"] as? String)?.contains("youtube") == true }
         val confident = calls.isNotEmpty() && unparsed.isEmpty() && calls.none { it.args["_fallback"] == true }
@@ -284,8 +294,8 @@ class LocalIntentEngine(
             return ToolCall("youtube", mapOf("query" to cleanSongQuery(q), "mode" to "play", "random" to has(c, "rastgele", "herhangi", "rasgele", "karışık")))
         }
 
-        // 6) Ses
-        if (isVolume(c)) {
+        // 6) Ses (ekran ışığı/parlaklık cümleleri sese gitmez)
+        if (isVolume(c) && !has(c, "ekran", "parlak")) {
             val stream = when {
                 has(c, "zil", "arama sesi", "telefon sesi") -> "ring"
                 has(c, "alarm") -> "alarm"
@@ -297,12 +307,12 @@ class LocalIntentEngine(
         }
 
         // 7) Parlaklık
-        if (has(c, "parlaklık", "parlaklığı", "ekran ışığı", "ekranı karart", "ekranı aydınlat", "ekran parlak", "ekranı parlat") || Regex("ekranı (biraz |daha )?(karart|aydınlat|parlat)").containsMatchIn(c)) {
+        if (has(c, "parlaklık", "parlaklığı", "ekran ışığı", "ekranın ışığı", "ekranın parlaklığı", "ekranı karart", "ekranı aydınlat", "ekran parlak", "ekranı parlat") || Regex("ekranı (biraz |daha |tamamen |full |sonuna kadar )?(karart|aydınlat|parlat)").containsMatchIn(c)) {
             val action = when {
                 has(c, "otomatik") -> "auto"
                 percent(c) != null -> "set"
-                has(c, "sonuna kadar", "en yükse", "maksimum", "tam parlak") -> "max"
-                has(c, "en düşü", "en aza", "minimum") -> "min"
+                has(c, "en düşü", "en aza", "minimum") || (has(c, "tamamen", "full", "sonuna kadar") && (KIS.containsMatchIn(c) || has(c, "karart", "azalt", "düşür"))) -> "min"
+                has(c, "sonuna kadar", "en yükse", "maksimum", "tam parlak", "tamamen", "full", "fulle", "son ses", "en parlak", "tam aç", "yüzde yüz") -> "max"
                 KIS.containsMatchIn(c) || has(c, "azalt", "düşür", "karart", "daha az", "kapat") -> "down"
                 has(c, "artır", "yükselt", "aç", "aydınlat", "parlat", "daha çok") -> "up"
                 else -> "status"
@@ -661,6 +671,17 @@ class LocalIntentEngine(
     }
 
     private fun sendMessage(c: String): ToolCall? {
+        // Birden çok alıcı: "hakan'a ve kadir'e günaydın yaz" → tek komut, sonra kişi başına çoğaltılır
+        Regex("^((?:[\\p{L}\\d]+(?: \\d+)?'?(?:y[ae]|n[ae]|[ae]),? (?:ve|hem de|ile|hem) )+)([\\p{L}\\d]+(?: \\d+)?)('?(?:y[ae]|n[ae]|[ae]) .+)$").find(c)?.let { mm ->
+            val firsts = mm.groupValues[1].split(Regex(",? (?:ve|hem de|ile|hem) ")).map { it.trim().replace(Regex("'?(y[ae]|n[ae]|[ae])$"), "") }.filter { it.isNotBlank() }
+            val last = mm.groupValues[2]
+            val one = sendMessageSingle(last + mm.groupValues[3])
+            if (one != null) return one.copy(args = one.args + ("contact" to (firsts + cleanName(last)).joinToString(" ve ")))
+        }
+        return sendMessageSingle(c)
+    }
+
+    private fun sendMessageSingle(c: String): ToolCall? {
         val viaWa = has(c, "whatsapp", "vatsap", "watsap")
         var cc = c.replace(Regex("(whatsapp|vatsap|watsap)('?(tan|dan|den|ten|ta|da|tan|dan|ın|in|ı|i))?( (üzerinden|aracılığıyla|ile|yoluyla))?"), " ").replace(Regex("\\s+"), " ").trim()
         // Fiil çekimlerini sadeleştir: yazalım/yazar mısın/yazsana → yaz, gönderelim → gönder, atalım → at

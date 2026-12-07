@@ -60,6 +60,7 @@ class CommandMatrixTest {
   "ışığı kapat" to "flashlight", "el fenerini yak" to "flashlight",
   "sesi biraz aç" to "volume", "sesi sonuna kadar aç" to "volume", "sessiz moda al" to "phone_mode", "titreşime al" to "phone_mode",
   "ekranı biraz karart" to "brightness", "internetimi aç" to "mobile_data",
+  "tamamen ekranın ışığını aç full aç" to "brightness", "Ekran ışığını tamamen ekranı şeyini aç" to "brightness", "ekranın ışığını kıs" to "brightness",
   "sabah sekize alarm kur" to "alarm", "yarın 6 buçukta uyandır beni" to "alarm", "sıradaki alarmım ne zaman" to "agenda",
   "5 dakika say" to "timer", "15 dakika sonra ilacımı hatırlat" to "reminder", "akşam 8'de çöpü çıkarmayı hatırlat" to "reminder",
   "dışarısı soğuk mu" to "weather", "hava yağmurlu mu" to "weather", "Ankara'da hava kaç derece" to "weather",
@@ -96,6 +97,12 @@ class CommandMatrixTest {
         val a = engine.parse("Hakan'a yazsana yarın görüşelim").calls[0]
         assertEquals("hakan", a.args["contact"]); assertEquals("Yarın görüşelim", a.args["message"])
         assertEquals(300, engine.parse("5 dakika say").calls[0].args["seconds"])
+        assertEquals("max", engine.parse("tamamen ekranın ışığını aç full aç").calls[0].args["action"])
+        assertEquals("min", engine.parse("ekranı tamamen karart").calls[0].args["action"])
+        val multi = engine.parse("Hakan'a ve Kadir'e günaydın yaz").calls
+        assertEquals(listOf("hakan", "kadir"), multi.map { it.args["contact"] })
+        assertEquals(listOf("Günaydın", "Günaydın"), multi.map { it.args["message"] })
+        assertEquals(2, engine.parse("Hakan'a hem de Kadir'e merhaba yaz").calls.size)
         assertEquals("hakan", engine.parse("Hakan ne yazmış").calls[0].args["contact"])
         assertEquals("anjelika", engine.parse("Anjelika için güzel Rusça bir günaydın mesajı yaz").calls[0].args["contact"])
         assertEquals("off", engine.parse("ışığı kapat").calls[0].args["state"])
