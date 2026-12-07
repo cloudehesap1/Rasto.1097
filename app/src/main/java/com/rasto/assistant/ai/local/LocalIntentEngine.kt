@@ -153,6 +153,7 @@ class LocalIntentEngine(
     fun parseClause(raw: String): ToolCall? {
         val c = stripPrefix(TurkishText.normalize(raw))
         socialCall(c)?.let { return it }
+        studioCall(c)?.let { return it }
         if (c.isBlank()) return null
 
         // 1) Asistan kontrolü
@@ -575,6 +576,27 @@ class LocalIntentEngine(
             else -> return null
         }
         return ToolCall("social_stats", mapOf("app" to app, "what" to what))
+    }
+
+    /** YouTube Studio: "son 48 saatte kaç izlenme", "bugün kaç dolar kazandım", "bugün kaç abone geldi", "kanalım nasıl" */
+    private fun studioCall(c: String): ToolCall? {
+        if (has(c, "abone ol", "abone olayım")) return null
+        val studio = has(c, "studio", "stüdyo", "stüdio")
+        val channel = has(c, "kanalım", "kanalımın", "kanalımda", "kanalıma", "kanalımı", "youtube kanal")
+        val money = has(c, "kaç dolar", "ne kadar kazandım", "kazancım", "kazancımı", "gelirim", "gelirimi", "kaç para kazandım", "kaç lira kazandım", "kaç tl kazandım", "kazandım mı", "para kazandım")
+        val subs = has(c, "abone")
+        val views = has(c, "izlenme", "görüntüleme", "izlendi", "48 saat")
+        if (!studio && !channel && !money && !(subs && has(c, "kaç", "geldi", "oldu", "kazandım", "arttı", "yeni"))) return null
+        if (!studio && !channel && !money && !subs) return null
+        val what = when {
+            money -> "revenue"
+            subs && has(c, "bugün", "geldi", "kazandım", "yeni", "arttı", "bu gün") -> "subs_today"
+            subs -> "subs"
+            has(c, "48 saat") || (views && !has(c, "son video", "videom")) -> "views48"
+            has(c, "son video", "videom", "yorum", "oynatma süresi", "izlenme süresi", "en çok") -> "ask"
+            else -> if (has(c, "nasıl", "durum", "özet", "rapor", "analiz")) "summary" else "ask"
+        }
+        return ToolCall("youtube_studio", mapOf("what" to what, "question" to c))
     }
 
     private fun smsCall(c: String): ToolCall? {

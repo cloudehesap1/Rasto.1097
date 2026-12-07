@@ -131,6 +131,31 @@ object SocialReader {
 
     suspend fun screen(pkg: String): List<String> = texts(rootOf(pkg, 3000))
 
+    /** Ekranda verilen etiketlerden birine (sekme, düğme) dokunur. */
+    suspend fun clickLabel(pkg: String, labels: Collection<String>, tries: Int = 10): Boolean {
+        val want = labels.map { it.lowercase() }.toSet()
+        repeat(tries) {
+            val root = rootOf(pkg, 1500)
+            val n = find(root) { _, t -> t.lowercase() in want }
+            if (n != null && clickable(n).performAction(AccessibilityNodeInfo.ACTION_CLICK)) { delay(2000); return true }
+            delay(400)
+        }
+        return false
+    }
+
+    /** Ekranı birkaç kez aşağı kaydırarak görünen bütün metinleri toplar (sıra korunur). */
+    suspend fun collect(pkg: String, scrolls: Int): List<String> {
+        val out = LinkedHashSet<String>()
+        out.addAll(screen(pkg))
+        repeat(scrolls) {
+            val root = rootOf(pkg, 1500) ?: return out.toList()
+            if (!scrollForward(root)) return out.toList()
+            delay(1200)
+            out.addAll(screen(pkg))
+        }
+        return out.toList()
+    }
+
     fun back() { RastoAccessibilityService.instance?.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK) }
 
     // ---------- Sayı çıkarma (saf, test edilebilir) ----------

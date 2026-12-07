@@ -123,6 +123,14 @@ class CommandMatrixTest {
         assertEquals(124L, sr.extract(listOf("ahmet ve diğer 123 kişi beğendi"))["likes"])
         assertEquals(mapOf("posts" to 12L, "followers" to 1234L, "following" to 321L), sr.extract(listOf("12", "gönderi", "1.234", "takipçi", "321", "takip")))
         assertEquals(null, sr.extract(listOf("View all 7 comments"))["views"])
+        // YouTube Studio
+        assertEquals("views48", engine.parse("YouTube studioda son 48 saatlik izlenme kaç").calls[0].args["what"])
+        assertEquals("revenue", engine.parse("bugün kaç dolar kazandım").calls[0].args["what"])
+        assertEquals("subs_today", engine.parse("bugün kaç abone geldi").calls[0].args["what"])
+        assertEquals("youtube", engine.parse("youtube'da tarkan şarkısı aç").calls[0].tool)
+        val st = com.rasto.assistant.tools.StudioParser.parse(listOf("Mevcut abone sayısı", "1.234", "+56 son 28 gün içinde", "Son 28 gün", "Görüntüleme", "12,5 B", "Gerçek zamanlı", "Son 48 saat", "3.456", "Görüntüleme"))
+        assertEquals(3456L, st.views48h); assertEquals(1234L, st.subscribers); assertEquals("+56", st.subsChange); assertEquals(12500L, st.views28)
+        assertEquals("US$12,34", com.rasto.assistant.tools.StudioParser.parse(listOf("Gelir", "Son 28 gün", "Tahmini gelir", "US$12,34")).revenue)
         // WhatsApp grubu ve mesajın içindeki nokta
         val g = engine.parse("WhatsApp'tan üçşebeke grubuna biz öyle şeylerle ilgilenmiyoruz. Koçum yazar mısın?").calls
         assertEquals(1, g.size); assertEquals("üçşebeke grubu", g[0].args["contact"]); assertEquals(true, g[0].args["group"])
