@@ -178,7 +178,7 @@ class UniversalAppControlEngine(private val ctx: Context, private val c: AppCont
                 return finish(false, "$label'da \"${goal.query ?: goal.raw}\" için doğru yolu bulamadım.$why Yaptığım adımlar: ${log.joinToString(", ").ifBlank { "yok" }}.")
             }
             if (byLlm) planner.afterLlmAction(action)
-            when (val a = action) {
+            when (val a: UiAction = action) {
                 is UiAction.Done -> {
                     val playing = if (goal.kind == AppGoal.Kind.PLAY) AppStateVerifier.isPlaying(ctx, pkg) ?: planner.looksPlaying(snap) else null
                     val what = listOfNotNull(goal.query, goal.season?.let { "$it. sezon" }, goal.episode?.let { "$it. bölüm" }).joinToString(", ")
