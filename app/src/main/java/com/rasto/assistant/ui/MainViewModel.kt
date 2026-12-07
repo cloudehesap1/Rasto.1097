@@ -179,6 +179,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val localTest: StateFlow<String?> = _localTest
     fun downloadLocal(id: String) = c.onDevice.download(id)
     fun cancelLocal(id: String) = c.onDevice.cancel(id)
+    fun directLocal(id: String) = c.onDevice.downloadDirect(id)
     fun deleteLocal(id: String) = c.onDevice.delete(id)
     fun testLocal() = viewModelScope.launch {
         val client = c.onDevice.client(settings.value.localModel)

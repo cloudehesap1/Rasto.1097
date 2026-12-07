@@ -72,10 +72,14 @@ fun OnDeviceAiScreen(vm: MainViewModel, nav: NavController) {
                                 Text("İndiriliyor %${(st.progress * 100).toInt()}", modifier = Modifier.weight(1f))
                                 TextButton(onClick = { vm.cancelLocal(m.id) }) { Text("İptal") }
                             }
+                            if (st.note.isNotBlank()) Text(st.note, style = MaterialTheme.typography.bodyMedium, color = if (st.direct) RastoColors.TextDim else RastoColors.Warning)
+                            if (!st.direct) OutlinedButton(onClick = { vm.directLocal(m.id) }, modifier = Modifier.padding(top = 4.dp)) {
+                                Text("Takıldıysa: RASTO kendisi indirsin (mobil veri de olur)")
+                            }
                         }
                         is OnDeviceAi.State.Error -> Column {
                             Text(st.message, color = RastoColors.Error)
-                            Button(onClick = { vm.downloadLocal(m.id) }) { Text("Tekrar dene") }
+                            Button(onClick = { vm.directLocal(m.id) }) { Text("Tekrar dene") }
                         }
                         OnDeviceAi.State.NotDownloaded -> Button(onClick = { vm.downloadLocal(m.id) }, enabled = freeGb * 1000 > m.sizeMb * 1.2) { Text("İndir (${m.sizeMb} MB)") }
                     }
