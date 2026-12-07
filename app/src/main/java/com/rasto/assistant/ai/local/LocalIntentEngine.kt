@@ -632,6 +632,15 @@ class LocalIntentEngine(
     private fun sendMessage(c: String): ToolCall? {
         val viaWa = has(c, "whatsapp", "vatsap", "watsap")
         val cc = c.replace(Regex("(whatsapp|vatsap|watsap)('?(tan|dan|den|ten|ta|da|tan|dan))?"), " ").replace(Regex("\\s+"), " ").trim()
+        // "Kadir 2 kişisine mesaj yaz burada kar yağıyor", "Ahmet'e mesaj at: geliyorum"
+        Regex("^(.+?)(?: kişisine|'?(?:y[ae]|n[ae]|[ae])) (?:bir )?mesaj (?:yaz|at|gönder|yolla)(?:ar mısın|sana|ın)?:? (.+)$").find(cc)?.let { mm ->
+            val to = mm.groupValues[1].trim()
+            var body = mm.groupValues[2].trim().removePrefix("şunu ").removePrefix("şöyle ").removeSuffix(" diye")
+            if (to.split(' ').size <= 3 && body.isNotBlank() && to !in setOf("bana", "sana", "ona", "kendime")) {
+                body = body.replace(Regex("(?<![\\p{L}\\d])rasta(?![\\p{L}\\d])"), "Rasto")
+                return ToolCall("whatsapp_send", mapOf("contact" to contactName(to), "message" to body.replaceFirstChar { it.uppercase() }))
+            }
+        }
         val m = Regex("^(.+?)'?(?:y[ae]|n[ae]|[ae]) (.+?) (?:diye )?(?:yaz|yazar mısın|yazsana|de|söyle|ilet|mesaj at|mesajı gönder|mesaj gönder|gönder)$").find(cc)
             ?: return null
         val to = m.groupValues[1].trim()
@@ -641,8 +650,17 @@ class LocalIntentEngine(
         if (msg.isBlank()) return null
         // "eve geç geleceğimi" -> "eve geç geleceğim"
         msg = msg.replace(Regex("(ceğim|cağım|diğim|dığım|tiğim|tığım|duğum|düğüm|tuğum|tüğüm)[iıuü]$"), "$1")
+            .replace(Regex("(?<![\\p{L}\\d])rasta(?![\\p{L}\\d])"), "Rasto")
         if (!viaWa && !has(c, "mesaj", "yaz", "söyle", "ilet", "de")) return null
-        return ToolCall("whatsapp_send", mapOf("contact" to cleanName(to), "message" to msg.replaceFirstChar { it.uppercase() }))
+        return ToolCall("whatsapp_send", mapOf("contact" to contactName(to), "message" to msg.replaceFirstChar { it.uppercase() }))
+    }
+
+    /** "kadir iki" → "kadir 2" (rehberde "Kadir 2" gibi kayıtlar için) */
+    private fun contactName(s: String): String {
+        val nums = mapOf("iki" to "2", "üç" to "3", "dört" to "4", "beş" to "5", "altı" to "6", "yedi" to "7", "sekiz" to "8", "dokuz" to "9", "on" to "10")
+        val w = cleanName(s).split(' ').toMutableList()
+        if (w.size >= 2) nums[w.last().lowercase()]?.let { w[w.size - 1] = it }
+        return w.joinToString(" ")
     }
 
     private fun cleanName(s: String): String = TurkishText.stripName(s.trim().removePrefix("rehberdeki ").removePrefix("kişisi ").trim())

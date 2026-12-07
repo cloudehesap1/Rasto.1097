@@ -265,7 +265,18 @@ class WhatsAppSendTool : Tool() {
         val intent = Intent(Intent.ACTION_VIEW, uri).apply { if (pkg != null) setPackage(pkg) }
         val o = ActivityLauncher.launch(ctx.app, intent, "WhatsApp mesajı hazır")
         if (o == ActivityLauncher.Outcome.NOT_FOUND) return ToolResult.fail("WhatsApp yüklü görünmüyor.")
-        return launchedResult(o, "${c.name} sohbetini mesaj yazılmış halde açtım. Android, WhatsApp'ta gönder tuşuna benim basmama izin vermiyor; göndermek için gönder tuşuna dokun.")
+        // 3) Kullanıcı onayladı: erişilebilirlik servisi açıksa gönder tuşuna RASTO basar ve sonucu doğrular
+        if (o == ActivityLauncher.Outcome.OPENED && pkg != null && com.rasto.assistant.access.RastoAccessibilityService.instance != null) {
+            when (com.rasto.assistant.access.WhatsAppSender.pressSend(ctx.app, pkg, msg)) {
+                com.rasto.assistant.access.WhatsAppSender.Result.SENT -> return ToolResult.ok("Gönderdim. ${c.name} kişisine WhatsApp'tan \"$msg\" yazdım.")
+                com.rasto.assistant.access.WhatsAppSender.Result.LOCKED -> return ToolResult.ok("${c.name} sohbetini mesaj yazılmış halde açtım ama ekran kilitli olduğu için gönder tuşuna basamadım. Kilidi açıp gönder tuşuna dokun.")
+                com.rasto.assistant.access.WhatsAppSender.Result.NOT_VERIFIED -> return ToolResult.ok("${c.name} sohbetinde gönder tuşuna bastım ama mesajın gittiğini doğrulayamadım. WhatsApp'a bir bakar mısın?")
+                else -> return ToolResult.ok("${c.name} sohbetini mesaj yazılmış halde açtım ama gönder tuşunu bulamadım; göndermek için gönder tuşuna dokun.")
+            }
+        }
+        val hint = if (!com.rasto.assistant.access.RastoAccessibilityService.isEnabled(ctx.app))
+            " Benim göndermemi istersen Ayarlar > İzin yönetimi'nden 'WhatsApp okuyucu (erişilebilirlik)' iznini aç." else ""
+        return launchedResult(o, "${c.name} sohbetini mesaj yazılmış halde açtım; göndermek için gönder tuşuna dokun.$hint")
     }
 }
 

@@ -49,6 +49,59 @@ class RastoAccessibilityService : AccessibilityService() {
     override fun onInterrupt() {}
 }
 
+/**
+ * Kullanıcı ONAYLADIKTAN sonra, hazır mesajla açılmış WhatsApp sohbetinde gönder tuşuna basar.
+ * Yalnızca whatsapp_send aracının onaylı çağrısından kullanılır.
+ */
+object WhatsAppSender {
+    enum class Result { SENT, NO_SERVICE, LOCKED, NOT_FOUND, NOT_VERIFIED }
+
+    private fun findSend(root: AccessibilityNodeInfo, pkg: String): AccessibilityNodeInfo? {
+        root.findAccessibilityNodeInfosByViewId("$pkg:id/send")?.firstOrNull { it.isVisibleToUser }?.let { return it }
+        val byDesc = ArrayList<AccessibilityNodeInfo>()
+        for (d in listOf("Gönder", "Send")) root.findAccessibilityNodeInfosByText(d)?.let { byDesc.addAll(it) }
+        return byDesc.firstOrNull { it.isVisibleToUser && it.contentDescription?.toString()?.trim()?.let { c -> c.equals("Gönder", true) || c.equals("Send", true) } == true }
+    }
+
+    private fun entryText(root: AccessibilityNodeInfo, pkg: String): String? =
+        root.findAccessibilityNodeInfosByViewId("$pkg:id/entry")?.firstOrNull()?.text?.toString()
+
+    suspend fun pressSend(context: Context, pkg: String, expected: String): Result {
+        val svc = RastoAccessibilityService.instance ?: return Result.NO_SERVICE
+        val km = context.getSystemService(KeyguardManager::class.java)
+        if (km?.isKeyguardLocked == true) return Result.LOCKED
+        var clicked = false
+        var sawEntry = false
+        for (i in 0 until 40) {
+            delay(200)
+            val root = svc.rootInActiveWindow ?: continue
+            if (root.packageName?.toString() != pkg) continue
+            val entry = entryText(root, pkg)
+            if (!entry.isNullOrBlank()) sawEntry = true
+            if (!clicked) {
+                // Mesaj kutusu dolana kadar bekle (sohbet ekranı yükleniyor)
+                if (entry.isNullOrBlank() && i < 25) continue
+                val btn = findSend(root, pkg) ?: continue
+                var n: AccessibilityNodeInfo? = btn
+                while (n != null && !n.isClickable) n = n.parent
+                clicked = (n ?: btn).performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                continue
+            }
+            // Doğrulama: mesaj kutusu boşaldıysa gönderildi
+            if (sawEntry && (entry.isNullOrBlank() || entry.trim() != expected.trim())) {
+                delay(400)
+                // Sohbetten çık (açık kalırsa yeni mesajlar "okundu" görünür)
+                svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+                delay(350)
+                if (svc.rootInActiveWindow?.packageName?.toString() == pkg) svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+                return Result.SENT
+            }
+            if (i > 35) return Result.NOT_VERIFIED
+        }
+        return if (clicked) Result.NOT_VERIFIED else Result.NOT_FOUND
+    }
+}
+
 object WhatsAppScreenReader {
     data class Row(val name: String, val preview: String, val time: String, val unread: Int, val mine: Boolean)
 

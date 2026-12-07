@@ -85,6 +85,10 @@ class LogicTest {
         assertEquals(listOf("youtube"), tools("YouTube'u aç, sonra son dinlediğim şarkıyı bul ve oynat"))
         assertEquals(listOf("calendar_add"), tools("yarın saat 3'te toplantı ekle"))
         assertEquals(listOf("whatsapp_draft"), tools("Angelica'ya cevap yaz"))
+        val k = engine.parse("Kadir iki kişisine WhatsApp'tan mesaj yaz burada da kar yağıyor bu mesajı Rasta tarafından yazılmıştır").calls[0]
+        assertEquals("whatsapp_send", k.tool); assertEquals("kadir 2", k.args["contact"])
+        assertEquals("Burada da kar yağıyor bu mesajı Rasto tarafından yazılmıştır", k.args["message"])
+        assertEquals("kadir 2", engine.parse("WhatsApp'tan Kadir 2 kişisine mesaj yaz yoldayım").calls[0].args["contact"])
         assertEquals("vibrate", engine.parse("telefonu titreşime al").calls[0].args["mode"])
     }
 
