@@ -14,6 +14,16 @@
 | Hafıza | Room: mesajlar, komut geçmişi, hafıza (kategori `görev` = yapılacaklar), not, hatırlatıcı, rutin; `ConversationContext` kısa süreli bağlam | Üç katman: kısa süreli (son konuşma, son kişi/şarkı/taslak), uzun süreli (hafıza), görevler. |
 | Arayüz | `ui/screens/*`, `ui/components/JarvisCore` | JARVIS HUD çekirdeği (durum başına animasyon), 5 sekme: Ana, Hafıza, Yetenekler, Rutinler, Ayarlar; kurulum sihirbazı. |
 
+## 1b. Cihaz operatörü (RASTO Ultimate)
+
+| Modül | Dosya | Ne yapar | Doğrulama |
+|---|---|---|---|
+| DeviceControl (karar + yürütme) | `ai/AgentEngine`, `tools/ToolRegistry` | Kurallar → emin değilse Gemma 4 JSON plan (çok adım) → kayıt defteri doğrulaması → onay → yürütme. Bir adım başarısız olursa bağımsız adımlar sürer. | Her araç gerçek sonuç döndürür |
+| MediaControl | `tools/DeviceOperatorTools.MediaFindTool`, `MediaLibrary` | MediaStore: son foto/video/ekran görüntüsü, şarkı (ad/sanatçı/albüm), ses kaydı, PDF; tarih ve kaynak (kamera, WhatsApp, Telegram, indirilenler) filtresi; göster/bilgi | Sonuç yoksa "bulamadım" |
+| MessagingIntegration | `ShareFileTool`, `access/MessengerSender` | WhatsApp: `ACTION_SEND` + `jid` ile doğrudan kişiye, erişilebilirlikle gönder ve ekran kapanışıyla doğrula. Telegram: paylaşım penceresinde kişiyi seç + gönder. Her gönderim onaylı. | Doğrulanamazsa açıkça söylenir |
+| CameraControl | `camera/CameraCaptureActivity`, `CameraBridge`, `CameraTool` | CameraX; geri sayım (ekranda + sesli), ön/arka, fotoğraf/video, `DCIM/RASTO`ya kayıt; kilit ekranı üstünde açılır | Dosya boyutu > 0 kontrolü |
+| MultiStep | `LocalIntentEngine` + `DeviceIntents` + Gemma planı | "son fotoğrafı bul ve Angelica'ya gönder, ardından müzik aç" → 3 adım | Onay gereken adımda durur, kalanı saklar |
+
 ## 2. Aşamalar
 
 | Faz | İçerik | Durum |
@@ -44,6 +54,7 @@ Geliştirme ortamında Android cihaz yok; aşağıdakiler derleniyor ve mantık 
 7. **Uyandırma kelimesinin son ayarı** – yanlış uyanma azaltıldı; kaçırma oranı cihazda ölçülmeli.
 8. **Açılışta "RASTO hazır" bildirimi** – Android 14, mikrofon servisinin açılışta kendiliğinden başlamasına izin vermez; bu yüzden dokunmak gerekir.
 
+10. **Cihaz operatörü** – galeri/müzik bulma, WhatsApp `jid` ile dosya gönderme, Telegram kişi seçimi, CameraX geri sayımlı çekim, sesli video kaydı (kayıt sırasında uyandırma duraklar), Gemma çok adımlı plan: hiçbiri gerçek cihazda denenmedi.
 9. **Bluetooth kulaklık mikrofonu** (`audio/HeadsetMic`) – yalnızca komut dinlenirken SCO/LE Audio açılır, sonra kapanır; kulaklık modeline göre davranış değişebilir.
 
 ## 5. Android'in izin vermediği şeyler (dürüst sınırlar)
