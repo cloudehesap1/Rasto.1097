@@ -205,7 +205,7 @@ class UniversalAppControlEngine(private val ctx: Context, private val c: AppCont
             // Aynı düğmeye üst üste basıp duruyorsak (ör. "Diziler") o öğe işe yaramıyor: bir daha seçme
             if (action is UiAction.Click) {
                 val el = snap.elements.firstOrNull { it.id == action.id }
-                if (el != null && log.takeLast(2).count { it == "dokun: ${el.label.take(40)}" } >= 2) {
+                if (el != null && log.takeLast(3).count { it == "dokun: ${planner.stable(el).take(40)}" } >= 2) {
                     planner.markNoEffect(el); action = null
                     if (llmCalls < 8) { action = llmNext(goal, label, snap, log, planner); llmCalls++; byLlm = true }
                     if (action is UiAction.Click && snap.elements.firstOrNull { it.id == action.id }?.let { planner.isFailed(it) } == true) action = null
@@ -246,7 +246,7 @@ class UniversalAppControlEngine(private val ctx: Context, private val c: AppCont
                         return Outcome(false, "$label'da \"${el.label}\" düğmesine basmam gerekiyor. Bu hassas bir işlem; basayım mı?", approvalLabel = el.label)
                     }
                     val node = an.nodes[a.id] ?: continue
-                    log += "dokun: ${el.label.take(40)}"
+                    log += "dokun: ${planner.stable(el).take(40)}"
                     AccessibilityActionEngine.click(node)
                     if (AppStateVerifier.waitForChange(an, snap.signature, 3500, capPkg) == null) {
                         // Erişilebilirlik tıklaması etkisizse öğenin ortasına dokun

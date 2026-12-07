@@ -16,7 +16,12 @@ class HeuristicPlanner(val goal: AppGoal, private val learnedSearchLabel: String
     private val failed = HashSet<String>()   // işe yaramayan öğeler (etiket ya da yazısız simgede konum)
     /** Yazısız simge deneniyor (arama olabilir): sonraki ekranda yazı kutusu çıkmazsa geri dönülür */
     private var probing: String? = null
-    fun keyOf(e: UiElement) = e.norm.ifBlank { "@${e.left / 20}x${e.top / 20}" }
+    fun keyOf(e: UiElement) = stable(e).ifBlank { "@${e.left / 20}x${e.top / 20}" }
+    /** Süre gibi sürekli değişen kısımlar atılmış etiket ("Prens 1 sezon bolum 1 00:05 / 38:07" → saat yok) */
+    fun stable(e: UiElement) = e.norm.replace(TIME, " ").replace(Regex("\\s+"), " ").trim()
+    private val TIME = Regex("\\d{1,2}\\s?:\\s?\\d{2}(\\s?:\\s?\\d{2})?")
+    /** Oynatıcı/mini oynatıcı ya da "izlemeye devam" kartı: üzerinde süre yazar */
+    private fun playerish(e: UiElement) = TIME.containsMatchIn("${e.text} ${e.desc}")
     fun isFailed(e: UiElement) = keyOf(e) in failed
     private var scrolls = 0
     private var waits = 0
@@ -81,7 +86,9 @@ class HeuristicPlanner(val goal: AppGoal, private val learnedSearchLabel: String
             .filter { it.clickable && !it.editable && usable(it) && it.id != field?.id }
             .filter { field == null || it.top >= field.bottom - 4 }
             .filter { !SEARCH.containsMatchIn(it.norm) || UiText.match(q, it.label) >= 0.99 }
-            .map { it to UiText.match(q, it.label) + (if (it.norm == qn) 0.3 else 0.0) + (if (it.area > 40_000) 0.05 else 0.0) }
+            .filter { !playerish(it) }
+            .map { e -> e to UiText.match(q, e.label) + (if (e.norm == qn) 0.3 else 0.0) + (if (e.area > 40_000) 0.05 else 0.0) -
+                (if ((goal.season != null || goal.episode != null) && Regex("(bolum|episode|sezon|season)").containsMatchIn(e.norm)) 0.4 else 0.0) }
             .filter { it.second >= 0.5 }
             .maxByOrNull { it.second }?.first
     }
@@ -147,6 +154,8 @@ class HeuristicPlanner(val goal: AppGoal, private val learnedSearchLabel: String
                 if (goal.kind == AppGoal.Kind.SEARCH) { phase = Phase.DONE; return UiAction.Done("\"${goal.query}\" için sonuçlar açıldı") }
                 val q = goal.query ?: ""
                 val r = if (q.isNotBlank()) bestResult(s, q) else null
+                // Tam eşleşme yoksa sonuçların yüklenmesi için bir kez bekle
+                if (r != null && r.norm != UiText.norm(q) && waits == 0) { waits++; return UiAction.Wait(1500) }
                 if (r != null && resultClicks < 3) {
                     resultClicks++
                     phase = when {
@@ -164,9 +173,12 @@ class HeuristicPlanner(val goal: AppGoal, private val learnedSearchLabel: String
             }
             Phase.SEASON -> {
                 val want = goal.season!!
-                val seasons = s.elements.filter { (it.clickable || it.role == UiElement.Role.TAB) && seasonOf(it) != null }
+                // Oynatıcı kartları ("Prens - 1. Sezon Bölüm 1 00:05 / 38:07") ve bölüm satırları sezon seçici değildir
+                val seasons = s.elements.filter { (it.clickable || it.role == UiElement.Role.TAB) && seasonOf(it) != null && !playerish(it) && !Regex("(bolum|episode)").containsMatchIn(it.norm) && usable(it) }
                 val exact = seasons.firstOrNull { seasonOf(it) == want }
+                val selector = seasons.firstOrNull { Regex("(sec|select|sezonlar|seasons)").containsMatchIn(it.norm) }
                 when {
+                    exact == null && selector != null -> return UiAction.Click(selector.id, "sezon seçici")
                     seasons.size == 1 && exact != null && (exact.selected || !exact.clickable) -> { phase = Phase.EPISODE; scrolls = 0; return next(s) }
                     seasons.size >= 2 && exact != null -> { phase = Phase.EPISODE; scrolls = 0; seasonJustPicked = true; return UiAction.Click(exact.id, "sezon $want") }
                     seasons.size == 1 && exact != null -> { // tek görünen sezon istenen: zaten seçili say, ama listeyse aç
@@ -181,10 +193,16 @@ class HeuristicPlanner(val goal: AppGoal, private val learnedSearchLabel: String
             Phase.EPISODE -> {
                 if (seasonJustPicked) { seasonJustPicked = false; return UiAction.Wait(1800) }
                 val want = goal.episode ?: run { phase = Phase.PLAY; return next(s) }
-                s.elements.firstOrNull { it.clickable && usable(it) && episodeMatch(it, want) }
+                // Başka sezona ait satırlar ve oynatıcı kartları atlanır
+                fun okSeason(e: UiElement): Boolean {
+                    // Sezon seçicinin kendisi ("2.Sezon · Sezon Seçin") bölüm değildir
+                    if (seasonOf(e) != null && !Regex("(bolum|episode)").containsMatchIn(e.norm)) return false
+                    return goal.season == null || seasonOf(e)?.let { it == goal.season } ?: true
+                }
+                s.elements.firstOrNull { it.clickable && usable(it) && !playerish(it) && okSeason(it) && episodeMatch(it, want) }
                     ?.let { phase = Phase.VERIFY; waits = 0; return UiAction.Click(it.id, "bölüm $want") }
                 // Bölüm metni tıklanamaz bir satırdaysa en yakın tıklanabilir üst öğe yürütücüde bulunur
-                s.elements.firstOrNull { usable(it) && episodeMatch(it, want) }
+                s.elements.firstOrNull { usable(it) && !playerish(it) && okSeason(it) && episodeMatch(it, want) }
                     ?.let { phase = Phase.VERIFY; waits = 0; return UiAction.Click(it.id, "bölüm $want") }
                 if (scrolls < 8) { scrolls++; return UiAction.Scroll(true) }
                 return UiAction.Fail("${goal.season?.let { "$it. sezonda " } ?: ""}$want. bölümü listede bulamadım.")

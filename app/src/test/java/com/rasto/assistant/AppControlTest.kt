@@ -88,6 +88,21 @@ class AppControlTest {
         assertEquals(53, (p.next(screen(el(51, "3.Sezon · Sezon Seçin", top = 1500), el(52, "Bölüm 1", top = 1700), el(53, "Bölüm 2", top = 1980))) as UiAction.Click).id)
     }
 
+    /** Gerçek cihaz bulgusu (REC TV, "Prens"): üstteki mini oynatıcı sezon seçici sanıldı, ROZA aşağı kayıp durdu */
+    @Test fun mini_oynatici_sezon_secici_degil() {
+        val p = HeuristicPlanner(goal("REC TV'de Prens dizisinin 2. sezon 2. bölümünü aç")!!)
+        val field = el(10, "prens", edit = true, top = 100)
+        p.next(screen(el(9, "Ara", edit = true, top = 100))); p.next(screen(field))   // yaz, gönder
+        val mini = el(5, "Prens - 1. Sezon Bölüm 1 00:05 / 38:07", top = 200)
+        // Sonuç listesinde mini oynatıcı değil dizinin kendisi seçilir
+        assertEquals(21, (p.next(screen(field, mini, el(21, "Prens", top = 500))) as UiAction.Click).id)
+        val detail = screen(mini, el(32, "1.Sezon · Sezon Seçin", top = 1500), el(33, "Bölüm 1", top = 1700), el(34, "Bölüm 2", top = 1980))
+        assertEquals(32, (p.next(detail) as UiAction.Click).id)                       // seçiciyi aç, aşağı kayma
+        assertEquals(42, (p.next(screen(mini, el(41, "1.Sezon"), el(42, "2.Sezon"))) as UiAction.Click).id)
+        assertTrue(p.next(detail) is UiAction.Wait)
+        assertEquals(54, (p.next(screen(mini, el(52, "2.Sezon · Sezon Seçin", top = 1500), el(53, "Bölüm 1", top = 1700), el(54, "Bölüm 2", top = 1980))) as UiAction.Click).id)
+    }
+
     @Test fun giris_ekrani_ve_hassas_islemler() {
         val p = HeuristicPlanner(goal("Netflix'te Dark aç")!!)
         assertTrue(p.next(screen(el(1, "E-posta", edit = true), el(2, "Şifre", edit = true, pwd = true), el(3, "Oturum Aç"))) is UiAction.Fail)
