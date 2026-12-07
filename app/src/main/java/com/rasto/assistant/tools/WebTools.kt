@@ -133,6 +133,15 @@ class TavilyProvider : SearchProvider {
     }
 }
 
+class FreeWebProvider : SearchProvider {
+    override val id = "Web"
+    override fun available(ctx: ToolContext) = true
+    override suspend fun search(ctx: ToolContext, query: String, limit: Int): List<SearchHit> =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            WebSnippets.search(query, limit + 2).map { SearchHit(it.title, it.snippet, it.url, it.source) }
+        }
+}
+
 class WebSearchTool : Tool() {
     override val name = "web_search"
     override val description = "İnternette güncel arama/araştırma yapar; birden fazla kaynaktan bilgi toplar ve kaynakları döner"
@@ -141,7 +150,7 @@ class WebSearchTool : Tool() {
         Param("deep", ParamType.BOOL, "detaylı araştırma (daha fazla kaynak)"),
     )
 
-    private val providers = listOf(BraveProvider(), TavilyProvider(), GoogleNewsProvider(), WikipediaProvider(), DuckDuckGoProvider())
+    private val providers = listOf(BraveProvider(), TavilyProvider(), FreeWebProvider(), GoogleNewsProvider(), WikipediaProvider(), DuckDuckGoProvider())
 
     override suspend fun run(ctx: ToolContext, args: ToolArgs): ToolResult {
         val q = args.str("query") ?: return ToolResult.ask("Neyi araştırayım?", "query", emptyList())
@@ -160,18 +169,26 @@ class WebSearchTool : Tool() {
         if (results.isEmpty()) {
             return ToolResult.fail("\"$q\" için internette sonuç bulamadım" + if (failed.isNotEmpty()) " (${failed.joinToString()} yanıt vermedi)." else ".")
         }
-        val top = results.distinctBy { it.url }.take(if (deep) 12 else 6)
+        // Soruyla en çok örtüşen sonuçlar öne
+        val ranked = WebSnippets.rank(q, results.distinctBy { it.url }.map { WebSnippets.Hit(it.title, it.snippet, it.url, it.source) })
+        val byUrl = results.associateBy { it.url }
+        val top = ranked.mapNotNull { byUrl[it.url] }.take(if (deep) 12 else 6).ifEmpty { results.take(6) }
         val data = buildString {
             append("Arama: $q\nTarih: ${SimpleDateFormat("d MMMM yyyy", Locale("tr", "TR")).format(Date())}\n")
             top.forEachIndexed { i, h -> append("[${i + 1}] (${h.source}${h.date?.let { ", $it" } ?: ""}) ${h.title}: ${h.snippet.take(600)}\n") }
         }
-        // Yapay zekâ yoksa: en iyi özeti doğrudan oku
-        val best = top.firstOrNull { it.source == "Vikipedi" || it.source == "DuckDuckGo" || it.source == "Brave Search" || it.source == "Tavily" }
-        val speech = if (best != null) "${best.snippet.take(400)} Kaynak: ${best.source}."
-        else "Bulduğum güncel başlıklar: " + top.take(3).joinToString(". ") { it.title } + "."
+        // Yapay zekâ yoksa: soruyla en iyi örtüşen özeti oku
+        val best = WebSnippets.answer(q, ranked)
+        val speech = if (best != null) "$best Kaynak: ${ranked.first().source}${hostOf(ranked.first().url)}."
+        else "Bulduğum başlıklar: " + top.take(3).joinToString(". ") { it.title } + "."
         return ToolResult(true, speech, data, top.map { Source(it.title.take(90), it.url) }, informational = true)
     }
 }
+
+private fun hostOf(url: String): String = try {
+    val h = java.net.URI(url).host?.removePrefix("www.") ?: ""
+    if (h.isBlank()) "" else ", $h"
+} catch (_: Exception) { "" }
 
 class NewsTool : Tool() {
     override val name = "news"
