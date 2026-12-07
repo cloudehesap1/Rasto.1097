@@ -122,7 +122,7 @@ object DeviceIntents {
                 put("action", "photo"); put("facing", if (front) "front" else "back"); delay?.let { put("delay", it) }
             })
         }
-        if (Regex("(ön |arka )?kamera(yı|y[ıi])? (aç|başlat|çalıştır)").containsMatchIn(c))
+        if (Regex("(ön |arka )?kamera(yı|y[ıi]| uygulamasını| uygulaması)? (aç|başlat|çalıştır)").containsMatchIn(c))
             return ToolCall("camera", mapOf("action" to "open", "facing" to if (has(c, "ön")) "front" else "back"))
         return null
     }

@@ -75,6 +75,12 @@ class AgentEngine(private val c: AppContainer) {
         }
     }
 
+    /** Rehberde gerçekten böyle biri var mı? ("Burad" gibi yanlış ayrıştırılmış adları yeni komut sanmamak için) */
+    private fun isKnownContact(name: String): Boolean = try {
+        val (one, many) = com.rasto.assistant.tools.ContactMatcher.resolve(name, com.rasto.assistant.tools.Contacts.load(c.app))
+        one != null || many.isNotEmpty()
+    } catch (_: Exception) { false }
+
     /** Sıradaki cevap uzun bir mesaj metni olabilir mi (dikte modu: kullanıcı durunca kesme) */
     fun wantsDictation(): Boolean =
         pendingClarify?.argName in setOf("message", "text", "hint") ||
@@ -127,6 +133,15 @@ class AgentEngine(private val c: AppContainer) {
                 val prompt = if (v is ToolRegistry.Validation.Ok) v.tool.confirmationPrompt(v.args) else "Bu işlemi"
                 return AgentReply("$prompt Evet ya da hayır de.", expectReply = true, tools = listOf(pc.call.tool))
             }
+            // Onay beklerken bambaşka bir komut geldiyse ("Anjelika'ya günaydın mesajı yazalım", "feneri aç"):
+            // eski işlemi bırak, yeni komutu çalıştır
+            val fresh = local.parse(text).calls.firstOrNull()
+            val editLike = MessageEditor.isStructural(text) || MessageEditor.isStyle(text) ||
+                (MessageComposer.isComposeRequest(text) && fresh?.args?.get("contact") == null)
+            val newCommand = fresh != null && fresh.args["_fallback"] != true && TurkishText.yesNo(text) != true && !editLike &&
+                ((fresh.args["contact"] != null && fresh.tool != "share_file" && isKnownContact(fresh.args["contact"].toString())) ||
+                    (fresh.tool !in setOf("whatsapp_send", "sms_send", "say") && looksLikeCommand(text) && TurkishText.yesNo(text) == null))
+            if (!newCommand) {
             // Mesaj onayı beklerken düzeltme: "Hayır, burada da kar yağıyor yaz" / mesajı yeniden söyleme
             if (pc.call.tool in setOf("whatsapp_send", "sms_send")) {
                 val tn = TurkishText.lower(text)
@@ -174,6 +189,7 @@ class AgentEngine(private val c: AppContainer) {
                 pendingConfirm = pc
                 return AgentReply("Evet ya da hayır der misin?", expectReply = true)
             }
+            }
         }
         // 2) Bekleyen soru (hangi Ahmet? / ne yazayım?)
         val pq = pendingClarify
@@ -182,9 +198,10 @@ class AgentEngine(private val c: AppContainer) {
             if (TurkishText.yesNo(text) == false && text.split(' ').size <= 2) return AgentReply("Tamam, vazgeçtim.")
             val norm = TurkishText.asciiFold(TurkishText.normalize(text))
             val choice: String? = pq.options.firstOrNull { o -> TurkishText.asciiFold(TurkishText.normalize(o)) == norm }
-                ?: pq.options.firstOrNull { o ->
+                // Kısa cevaplarda kelime eşleşmesi ("Ayşe Yılmaz" → "yılmaz olan"); uzun cümle seçim değil yeni komuttur
+                ?: pq.options.takeIf { text.split(' ').size <= 3 }?.firstOrNull { o ->
                     val on = TurkishText.asciiFold(TurkishText.normalize(o))
-                    norm.split(' ').any { w -> w.length >= 3 && on.contains(w) }
+                    norm.split(' ').any { w -> w.length >= 3 && on.split(' ').any { ow -> ow.startsWith(w) || w.startsWith(ow) && ow.length >= 3 } }
                 }
                 ?: ordinal(norm)?.let { pq.options.getOrNull(it) }
                 ?: (if (pq.options.isEmpty()) text else null)

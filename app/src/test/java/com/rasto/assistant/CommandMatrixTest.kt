@@ -1,0 +1,92 @@
+package com.rasto.assistant
+
+import com.rasto.assistant.ai.local.LocalIntentEngine
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** Gerçek konuşma dilinden yüzlerce komut: her biri doğru araca gitmeli. Her sürümde otomatik çalışır. */
+class CommandMatrixTest {
+    private val engine = LocalIntentEngine { it in setOf("youtube", "whatsapp", "telegram", "instagram", "kamera", "ayarlar", "spotify", "chrome", "haritalar") }
+
+    private fun check(cases: List<Pair<String, String>>) {
+        val bad = cases.mapNotNull { (t, exp) ->
+            val got = engine.parse(t).calls.firstOrNull()?.tool
+            if (got != exp) "\"$t\" -> $got (beklenen $exp)" else null
+        }
+        assertEquals("Hatalı komutlar:\n" + bad.joinToString("\n"), 0, bad.size)
+    }
+
+    @Test fun temel() = check(listOf(
+  "anjelika'ya güzel bir günaydın mesajı yazalım" to "whatsapp_send",
+  "Anjelika için güzel Rusça bir günaydın mesajı yaz" to "whatsapp_send",
+  "Hakan'a mesaj yazar mısın nasılsın diye" to "whatsapp_send",
+  "annemi ara" to "phone_call", "babamı arar mısın" to "phone_call", "Ahmet'i ara" to "phone_call",
+  "Mehmet'e geliyorum diye mesaj at" to "whatsapp_send",
+  "WhatsApp'tan Ayşe'ye yolda olduğumu söyle" to "whatsapp_send",
+  "Ayşe'ye SMS at geliyorum" to "sms_send",
+  "son WhatsApp mesajımı oku" to "whatsapp_read", "Angelica'dan mesaj var mı" to "whatsapp_read",
+  "bildirimlerimi oku" to "notifications", "bildirimleri özetle" to "notifications",
+  "feneri aç" to "flashlight", "feneri kapat" to "flashlight", "ışığı yak" to "flashlight",
+  "sesi kıs" to "volume", "sesi yüzde 50 yap" to "volume", "telefonu sessize al" to "phone_mode",
+  "parlaklığı artır" to "brightness", "wifi'yi aç" to "wifi", "bluetooth'u kapat" to "bluetooth",
+  "pil kaç" to "battery_info", "saat kaç" to "time_date", "bugün günlerden ne" to "time_date",
+  "yarın sabah 7'de alarm kur" to "alarm", "beni 20 dakika sonra uyandır" to "alarm",
+  "10 dakikalık zamanlayıcı kur" to "timer", "yarım saat sonra çamaşırı hatırlat" to "reminder",
+  "bugün hava nasıl" to "weather", "yarın İzmir'de yağmur yağacak mı" to "weather",
+  "dolar kaç TL" to "currency", "günün haberleri" to "news",
+  "Tarkan Şımarık aç" to "youtube", "Sezen Aksu'dan bir şarkı çal" to "youtube", "müziği durdur" to "media_control", "sonraki şarkı" to "media_control",
+  "instagram'ı aç" to "open_app", "spotify aç" to "open_app",
+  "Kadıköy'e yol tarifi" to "navigation", "en yakın eczane" to "navigation",
+  "süt almayı yapılacaklara ekle" to "todo", "yapılacaklarım neler" to "todo",
+  "bugün neler var" to "agenda", "yarın saat 3'te toplantı ekle" to "calendar_add",
+  "galerimdeki son fotoğrafı göster" to "media_find", "son çektiğim videoyu bul" to "media_find",
+  "telefonumdaki şarkıları listele" to "media_find", "son ekran görüntüsünü göster" to "media_find",
+  "son fotoğrafı WhatsApp'tan Angelica'ya gönder" to "media_find", "son çektiğim fotoğrafı telegram'dan Hakan'a gönder" to "media_find",
+  "10 saniye sonra selfie çek" to "camera", "fotoğraf çek" to "camera", "kamerayı aç" to "camera", "ön kamerayı aç" to "camera",
+  "beş saniye sonra video kaydına başla" to "camera", "video kaydını durdur" to "camera", "bir selfie çeksene" to "camera",
+  "önceki uygulamaya dön" to "screen_action", "ekran görüntüsü al" to "screen_action", "ana ekrana dön" to "screen_action",
+  "en sevdiğim renk mavi bunu hatırla" to "memory", "en sevdiğim rengi hatırlıyor musun" to "memory",
+  "merhaba nasıl denir ingilizce" to "translate", "100 dolar kaç euro" to "currency", "12 çarpı 7 kaç eder" to "calculator",
+  "son aradığım kişi kim" to "call_log", "Ahmet'in numarası ne" to "contact_lookup",
+  "dünyanın en büyük okyanusu hangisi" to "web_search",
+))
+
+    @Test fun gunlukKonusma() = check(listOf(
+  "rasto annemi bir arasana" to "phone_call", "babamı ara lütfen" to "phone_call", "Kadir 2'yi ara" to "phone_call",
+  "Ayşe'ye eve geç geleceğimi söyle" to "whatsapp_send", "anneme whatsapptan iyi geceler yaz" to "whatsapp_send",
+  "Hakan'a yazsana yarın görüşelim" to "whatsapp_send", "Mehmet'e bir mesaj gönder" to "whatsapp_send",
+  "anneme doğum günü mesajı yaz" to "whatsapp_send", "Hakan'a özür dileyen bir mesaj at" to "whatsapp_send",
+  "kim yazmış" to "whatsapp_read", "whatsapptan bana ne gelmiş" to "whatsapp_read", "Hakan ne yazmış" to "whatsapp_read",
+  "ışığı kapat" to "flashlight", "el fenerini yak" to "flashlight",
+  "sesi biraz aç" to "volume", "sesi sonuna kadar aç" to "volume", "sessiz moda al" to "phone_mode", "titreşime al" to "phone_mode",
+  "ekranı biraz karart" to "brightness", "internetimi aç" to "mobile_data",
+  "sabah sekize alarm kur" to "alarm", "yarın 6 buçukta uyandır beni" to "alarm", "sıradaki alarmım ne zaman" to "agenda",
+  "5 dakika say" to "timer", "15 dakika sonra ilacımı hatırlat" to "reminder", "akşam 8'de çöpü çıkarmayı hatırlat" to "reminder",
+  "dışarısı soğuk mu" to "weather", "hava yağmurlu mu" to "weather", "Ankara'da hava kaç derece" to "weather",
+  "euro ne kadar" to "currency", "altın kaç lira" to "currency",
+  "Kallavi şarkısını aç" to "youtube", "biraz müzik aç" to "youtube", "Duman çal" to "youtube", "son şarkıyı tekrar aç" to "youtube",
+  "şarkıyı durdur" to "media_control", "müziği devam ettir" to "media_control", "bir sonraki şarkıya geç" to "media_control",
+  "youtube'u aç" to "open_app", "kamera uygulamasını aç" to "camera", "ayarları aç" to "open_settings",
+  "eve nasıl giderim" to "navigation", "yakındaki benzinlik" to "navigation",
+  "ekmek almayı unutma diye not al" to "notes", "notlarımı oku" to "notes",
+  "bugün planım ne" to "agenda", "yarın akşam 7'de doktor randevusu ekle" to "calendar_add",
+  "galeriden son resmi bul" to "media_find", "bugün çektiğim fotoğrafları göster" to "media_find", "son indirdiğim pdf'i bul" to "media_find",
+  "whatsapp'tan gelen son fotoğrafı göster" to "media_find", "son videoyu Hakan'a at" to "media_find",
+  "selfie çek" to "camera", "3 saniye sonra fotoğraf çek" to "camera", "ön kamerayla 10 saniye sonra fotoğraf çek" to "camera", "15 saniyelik video çek" to "camera",
+  "geri dön" to "screen_action", "son uygulamalar" to "screen_action", "telefonu kilitle" to "screen_action",
+  "bunu hatırla annemin doğum günü 5 mayıs" to "memory", "neyi hatırlıyorsun" to "memory",
+  "teşekkür ederim ingilizce nasıl denir" to "translate", "bunu rusçaya çevir" to "translate",
+"50 kilometre kaç mil" to "unit_convert",
+  "kimler aradı" to "call_log", "cevapsız arama var mı" to "call_log",
+  "Türkiye'nin nüfusu kaç" to "web_search", "einstein kimdir" to "web_search",
+))
+
+    @Test fun argumanlar() {
+        val a = engine.parse("Hakan'a yazsana yarın görüşelim").calls[0]
+        assertEquals("hakan", a.args["contact"]); assertEquals("Yarın görüşelim", a.args["message"])
+        assertEquals(300, engine.parse("5 dakika say").calls[0].args["seconds"])
+        assertEquals("hakan", engine.parse("Hakan ne yazmış").calls[0].args["contact"])
+        assertEquals("anjelika", engine.parse("Anjelika için güzel Rusça bir günaydın mesajı yaz").calls[0].args["contact"])
+        assertEquals("off", engine.parse("ışığı kapat").calls[0].args["state"])
+    }
+}

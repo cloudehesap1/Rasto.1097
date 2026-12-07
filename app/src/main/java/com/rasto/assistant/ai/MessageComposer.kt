@@ -36,7 +36,7 @@ object MessageComposer {
             "ablam" -> "Ablacığım"
             "abim", "ağabeyim" -> "Abi"
             "eşim", "karım", "kocam", "sevgilim" -> "Canım"
-            else -> n.split(' ').firstOrNull()?.replaceFirstChar { it.uppercase() } ?: ""
+            else -> n.split(' ').firstOrNull()?.replaceFirstChar { it.uppercase(java.util.Locale("tr")) } ?: ""
         }
     }
 
@@ -54,7 +54,8 @@ object MessageComposer {
         val llm = c.answerLlm()?.takeIf { !it.onDevice || gemma }
         if (llm != null) {
             val sys = "Kullanıcının ağzından, ona yakın biri olan $who kişisine gönderilecek kısa bir WhatsApp mesajı yaz. " +
-                "Doğal, samimi, günlük Türkçe kullan; en fazla 2-3 cümle; en fazla 1 emoji. Yalnızca mesaj metnini yaz: tırnak, açıklama, başlık yazma. " +
+                "Doğal, samimi, günlük bir dil kullan; en fazla 2-3 cümle; en fazla 1 emoji. Yalnızca mesaj metnini yaz: tırnak, açıklama, başlık, çeviri yazma. " +
+                "İstekte bir dil belirtilmişse (Rusça, İngilizce, Almanca vb.) mesajı TAMAMEN o dilde ve o dilin alfabesiyle yaz; belirtilmemişse Türkçe yaz. " +
                 "Mesaja \"$who\" diye hitap ederek başlayabilirsin."
             val ask = buildString {
                 append("İstek: ").append(instruction)
@@ -63,6 +64,8 @@ object MessageComposer {
             val out = try { withTimeoutOrNull(30_000) { llm.complete(sys, listOf("user" to ask)) } } catch (_: Exception) { null }
             clean(out)?.takeIf { it != previous }?.let { return it }
         }
+        // Başka dilde istendiyse Türkçe hazır kalıp uygun değil
+        if (Regex("(rusça|ingilizce|almanca|fransızca|arapça|ispanyolca|italyanca|ukraynaca|azerice|kürtçe)").containsMatchIn(TurkishText.lower(instruction))) return null
         return template(who, instruction, previous)
     }
 

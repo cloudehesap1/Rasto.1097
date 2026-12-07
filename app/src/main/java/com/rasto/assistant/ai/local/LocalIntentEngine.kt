@@ -176,7 +176,7 @@ class LocalIntentEngine(
         }
 
         // 2h) Takvim
-        if (has(c, "takvime", "takvimime", "etkinlik ekle", "etkinlik oluştur", "randevu ekle", "toplantı ekle")) {
+        if (has(c, "takvime", "takvimime", "etkinlik ekle", "etkinlik oluştur", "randevu ekle", "toplantı ekle", "randevusu ekle", "toplantısı ekle", "randevusu oluştur")) {
             val ts = TimeParser.parse(c)
             var title = c
             ts?.matchedText?.takeIf { it.isNotBlank() }?.let { title = title.replace(it, " ") }
@@ -211,7 +211,9 @@ class LocalIntentEngine(
         Regex("^(?:not al|not et|nota ekle|not yaz)[: ]+(.+)$").find(c)?.let { return ToolCall("notes", mapOf("action" to "add", "text" to it.groupValues[1])) }
         Regex("^(.+?) (?:diye |şeklinde )?(?:not al|not et|nota ekle|not olarak kaydet)$").find(c)?.let { return ToolCall("notes", mapOf("action" to "add", "text" to it.groupValues[1])) }
 
-        if (has(c, "hakkımda ne biliyorsun", "neleri hatırlıyorsun", "hafızanda ne var", "ne hatırlıyorsun", "kayıtlı bilgilerim"))
+        // "bunu hatırla, annemin doğum günü 5 mayıs"
+        Regex("^(?:bunu |şunu )?(?:hatırla|unutma|kaydet|aklında tut)[,:]? (.{6,})$").find(c)?.let { if (!has(c, "hatırlat")) return ToolCall("memory", mapOf("action" to "remember", "text" to it.groupValues[1])) }
+        if (has(c, "hakkımda ne biliyorsun", "neyi hatırlıyorsun", "neleri hatırlıyorsun", "hafızanda ne var", "ne hatırlıyorsun", "kayıtlı bilgilerim"))
             return ToolCall("memory", mapOf("action" to "list"))
         if (has(c, "her şeyi unut", "tüm hafızayı sil", "hafızanı sil", "hafızayı temizle")) return ToolCall("memory", mapOf("action" to "forget_all"))
         if (c == "bunu hatırla" || c == "bunu unutma" || c == "bunu kaydet") return ToolCall("memory", mapOf("action" to "remember", "text" to "__previous__"))
@@ -228,7 +230,7 @@ class LocalIntentEngine(
         modeCall(c)?.let { return it }
 
         // 4) Fener
-        if (has(c, "fener", "flaş", "flash", "ışığı yak", "ışığını yak", "telefonun ışığı", "telefonun ışığını", "lambayı", "lamba")) {
+        if (has(c, "fener", "flaş", "flash", "ışığı yak", "ışığını yak", "ışığı kapat", "ışığı söndür", "ışığı aç", "telefonun ışığı", "telefonun ışığını", "lambayı", "lamba")) {
             val state = when {
                 has(c, "açık mı", "durum", "yanıyor mu") -> "status"
                 has(c, "kapat", "söndür", "kapa") -> "off"
@@ -238,7 +240,7 @@ class LocalIntentEngine(
         }
 
         // 5) Alarm / zamanlayıcı / hatırlatıcı
-        if (word(c, "alarm", "alarmı", "alarmını", "alarma") || c.contains("alarm kur") || c.contains("beni uyandır")) {
+        if (word(c, "alarm", "alarmı", "alarmını", "alarma") || c.contains("alarm kur") || c.contains("beni uyandır") || Regex("(^| )uyandır(ır mısın|sana)?( beni)?$").containsMatchIn(c)) {
             if (has(c, "alarm sesi")) return volumeCall(c, "alarm")
             val ts = TimeParser.parse(c)
             val args = HashMap<String, Any?>()
@@ -247,7 +249,7 @@ class LocalIntentEngine(
             else if (has(c, "yarın")) args["day"] = "tomorrow"
             return ToolCall("alarm", args)
         }
-        if (has(c, "zamanlayıcı", "geri sayım", "sayaç", "kronometre", "timer")) {
+        if (has(c, "zamanlayıcı", "geri sayım", "sayaç", "kronometre", "timer") || Regex("^\\S+ (dakika|saniye|dk|sn) (say|tut|kur)$").containsMatchIn(c)) {
             val ts = TimeParser.parse(c.replace("lık", " sonra").replace("lik", " sonra"))
             val secs = ts?.inMinutes?.let { it * 60 } ?: Regex("(\\d+) ?saniye").find(c)?.groupValues?.get(1)?.toIntOrNull()
             return ToolCall("timer", mapOf("seconds" to secs))
@@ -292,7 +294,7 @@ class LocalIntentEngine(
         }
 
         // 7) Parlaklık
-        if (has(c, "parlaklık", "parlaklığı", "ekran ışığı", "ekranı karart", "ekranı aydınlat", "ekran parlak", "ekranı parlat")) {
+        if (has(c, "parlaklık", "parlaklığı", "ekran ışığı", "ekranı karart", "ekranı aydınlat", "ekran parlak", "ekranı parlat") || Regex("ekranı (biraz |daha )?(karart|aydınlat|parlat)").containsMatchIn(c)) {
             val action = when {
                 has(c, "otomatik") -> "auto"
                 percent(c) != null -> "set"
@@ -335,7 +337,7 @@ class LocalIntentEngine(
             }
             return ToolCall("wifi", mapOf("action" to action))
         }
-        if (has(c, "mobil veri", "hücresel veri", "mobil internet", "mobil ağ")) {
+        if (has(c, "mobil veri", "hücresel veri", "mobil internet", "mobil ağ") || Regex("^interneti(mi)? (aç|kapat)$").containsMatchIn(c)) {
             return ToolCall("mobile_data", mapOf("action" to if (has(c, "durum", "açık mı", "bağlı mı")) "status" else "settings"))
         }
         if (has(c, "internet var mı", "internete bağlı mı", "internet bağlantısı", "internetim var mı", "bağlantı durumu"))
@@ -359,6 +361,13 @@ class LocalIntentEngine(
         // 11) Ayar kısayolları
         settingsPage(c)?.let { return ToolCall("open_settings", mapOf("page" to it)) }
 
+        // 12a) "Hakan ne yazmış", "kim yazmış", "bana ne gelmiş"
+        Regex("^(?:(.+?) )?(?:ne yazmış|neler yazmış|ne yazdı|ne demiş)$").find(c)?.let { m0 ->
+            val who = m0.groupValues[1].replace(Regex("(whatsapp|vatsap)'?(tan|dan|ta|da)?"), "").trim().takeIf { it.isNotBlank() && it !in setOf("bana", "en son", "son") }
+            return ToolCall("whatsapp_read", mapOf("contact" to who?.let { cleanName(it) }, "count" to 1))
+        }
+        if (Regex("^(kim yazmış|kim yazdı|bana ne gelmiş|bana kim yazmış|(whatsapp|vatsap)'?(tan|dan)? (bana )?ne gelmiş|yeni mesaj var mı|mesaj var mı)$").containsMatchIn(c))
+            return ToolCall("whatsapp_read", mapOf("count" to 1))
         // 12) WhatsApp okuma
         if (has(c, "whatsapp", "vatsap", "watsap", "wotsap", "mesaj")) {
             val from = Regex("^(.+?)'?(?:dan|den|tan|ten|nden|ndan) (?:mesaj|whatsapp|yeni mesaj|ne yazmış|ne gelmiş|bir şey gelmiş)").find(c)?.groupValues?.get(1)
@@ -369,7 +378,7 @@ class LocalIntentEngine(
         }
 
         // 13) Rehber ve arama
-        if (Regex("(son ara(dığım|yan|nan)|beni kim aradı|kim aradı|cevapsız arama|arama geçmiş|son aramalar)").containsMatchIn(c))
+        if (Regex("(son ara(dığım|yan|nan)|beni kim aradı|kim aradı|kimler aradı|beni arayan|cevapsız arama|arama geçmiş|son aramalar)").containsMatchIn(c))
             return ToolCall("call_log", mapOf("count" to if (has(c, "kişi", "kimdi")) 1 else 3))
         Regex("^(.+?)(?:'?n[ıiuü]n|'?[ıiuü]n|'?y[ıiuü]n) (?:numarası|numarasını|telefon numarası|telefonu|numarası ne|numarası kaç)").find(c)?.let {
             return ToolCall("contact_lookup", mapOf("name" to cleanName(it.groupValues[1])))
@@ -400,7 +409,7 @@ class LocalIntentEngine(
         }
 
         // 18) Hava durumu
-        if (has(c, "hava durumu", "hava nasıl", "havalar nasıl", "yağmur yağacak", "yağmur var mı", "kar yağacak", "şemsiye", "kaç derece", "hava sıcak", "hava soğuk", "sıcaklık kaç", "hava ne") ||
+        if (has(c, "dışarısı soğuk", "dışarısı sıcak", "dışarı soğuk", "dışarı sıcak", "mont giy", "şemsiye alayım", "hava durumu", "hava nasıl", "havalar nasıl", "yağmur yağacak", "yağmur var mı", "kar yağacak", "şemsiye", "kaç derece", "hava sıcak", "hava soğuk", "sıcaklık kaç", "hava ne") ||
             (word(c, "hava", "havası") && !has(c, "hava yolu", "havalimanı", "hava kuvvet"))) {
             val city = Regex("^(?:.*? )?([a-zçğıöşü]+)'?(?:da|de|ta|te|daki|deki|nda|nde) (?:hava|yarın hava|bugün hava|yağmur)").find(c)?.groupValues?.get(1)
                 ?: Regex("hava durumu ([a-zçğıöşü]+)$").find(c)?.groupValues?.get(1)
@@ -610,6 +619,10 @@ class LocalIntentEngine(
         Regex("^(.+?) ($langAlt)(?:'?(?:ye|ya|e|a)|ye|ya)? (?:çevir|tercüme et|nasıl denir|nasıl söylenir)").find(c)?.let {
             return ToolCall("translate", mapOf("text" to it.groupValues[1].removeSuffix(" cümlesini").removeSuffix(" kelimesini").removeSuffix(" sözünü"), "target" to langs[it.groupValues[2]]))
         }
+        // "merhaba nasıl denir ingilizce"
+        Regex("^(.+?) (?:nasıl denir|nasıl söylenir|ne demek) ($langAlt)(?:'?(?:de|da|te|ta|ce|ca))?$").find(c)?.let {
+            return ToolCall("translate", mapOf("text" to it.groupValues[1], "target" to langs[it.groupValues[2]]))
+        }
         Regex("^($langAlt)(?:'?(?:de|da|te|ta)|de|da) (.+?) (?:ne demek|nasıl denir|nasıl söylenir|demek)").find(c)?.let {
             return ToolCall("translate", mapOf("text" to it.groupValues[2], "target" to langs[it.groupValues[1]]))
         }
@@ -646,7 +659,21 @@ class LocalIntentEngine(
 
     private fun sendMessage(c: String): ToolCall? {
         val viaWa = has(c, "whatsapp", "vatsap", "watsap")
-        val cc = c.replace(Regex("(whatsapp|vatsap|watsap)('?(tan|dan|den|ten|ta|da|tan|dan|ın|in|ı|i))?( (üzerinden|aracılığıyla|ile|yoluyla))?"), " ").replace(Regex("\\s+"), " ").trim()
+        var cc = c.replace(Regex("(whatsapp|vatsap|watsap)('?(tan|dan|den|ten|ta|da|tan|dan|ın|in|ı|i))?( (üzerinden|aracılığıyla|ile|yoluyla))?"), " ").replace(Regex("\\s+"), " ").trim()
+        // Fiil çekimlerini sadeleştir: yazalım/yazar mısın/yazsana → yaz, gönderelim → gönder, atalım → at
+        cc = cc.replace(Regex("(yazalım|yazar mısın|yazabilir misin|yazsana|yazıver|yazın|yazarsın|yazmanı istiyorum)$"), "yaz")
+            .replace(Regex("(gönderelim|gönderir misin|gönderebilir misin|göndersene|gönderiver|gönderin)$"), "gönder")
+            .replace(Regex("(atalım|atar mısın|atabilir misin|atsana|atıver)$"), "at")
+        // "Anjelika için güzel bir mesaj yaz" → "anjelika'ya güzel bir mesaj yaz"
+        Regex("^([\\p{L}\\d]+(?: [\\p{L}\\d]+)?) için (.+ (?:yaz|gönder|at|yolla))$").find(cc)?.let { m0 ->
+            val name = m0.groupValues[1]
+            if (name.split(' ').size <= 2 && name !in setOf("bunun", "onun", "benim", "senin")) cc = "$name'a ${m0.groupValues[2]}"
+        }
+        // "Hakan'a yazsana yarın görüşelim" (fiil ortada)
+        Regex("^([\\p{L}\\d]+(?: [\\p{L}\\d]+)?)'(?:y[ae]|n[ae]|[ae]) (?:yazsana|yaz|yazar mısın|yazabilir misin|söyle|de ki) (.{3,})$").find(cc)?.let { m1 ->
+            val body = m1.groupValues[2].trim().removeSuffix(" diye")
+            if (!Regex(" (yaz|gönder)$").containsMatchIn(body)) return ToolCall("whatsapp_send", mapOf("contact" to contactName(m1.groupValues[1]), "message" to body.replaceFirstChar { it.uppercase() }))
+        }
         // "Kadir 2 kişisine mesaj yaz burada kar yağıyor", "Ahmet'e mesaj at: geliyorum"
         (Regex("^(.+?)(?: kişisine|'?(?:y[ae]|n[ae]|[ae])) (?:bir )?mesaj (?:yaz|at|gönder|yolla)(?:ar mısın|sana|ın)?:? (.+)$").find(cc)
             ?: if (viaWa || has(c, "kişisine")) Regex("^(.+?)(?: kişisine|'?(?:y[ae]|n[ae]|[ae])) (?:yaz|gönder|yolla)(?:ar mısın|sana|ın)?:? (.+)$").find(cc) else null)?.let { mm ->
