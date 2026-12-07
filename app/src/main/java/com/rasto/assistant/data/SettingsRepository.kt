@@ -20,7 +20,7 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 
 enum class AiProviderType(val label: String, val defaultBaseUrl: String, val defaultModel: String) {
     NONE("Kapalı (yalnızca yerel)", "", ""),
-    GEMINI("Google Gemini", "https://generativelanguage.googleapis.com/v1beta", "gemini-2.5-flash"),
+    GEMINI("Google Gemini", "https://generativelanguage.googleapis.com/v1beta", "gemini-flash-latest"),
     OPENAI("OpenAI", "https://api.openai.com/v1", "gpt-4o-mini"),
     GROQ("Groq (ücretsiz katman)", "https://api.groq.com/openai/v1", "llama-3.3-70b-versatile"),
     OPENROUTER("OpenRouter", "https://openrouter.ai/api/v1", "meta-llama/llama-3.3-70b-instruct:free"),

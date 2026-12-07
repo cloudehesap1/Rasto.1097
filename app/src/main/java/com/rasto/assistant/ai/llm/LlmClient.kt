@@ -45,8 +45,9 @@ class GeminiClient(private val baseUrl: String, private val model: String, priva
             .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))
             .put("contents", contents)
             .put("generationConfig", gen)
-        val url = baseUrl.trimEnd('/') + "/models/" + model + ":generateContent?key=" + Net.enc(apiKey)
-        val res = JSONObject(Net.postJson(url, body.toString()))
+        // Anahtar URL yerine başlıkta gönderilir (yeni AI Studio "auth key"leri de böyle çalışır)
+        val url = baseUrl.trimEnd('/') + "/models/" + model + ":generateContent"
+        val res = JSONObject(Net.postJson(url, body.toString(), mapOf("x-goog-api-key" to apiKey)))
         val parts = res.getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts")
         return (0 until parts.length()).joinToString("") { parts.getJSONObject(it).optString("text") }
     }
