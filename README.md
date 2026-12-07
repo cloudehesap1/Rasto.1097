@@ -1,32 +1,40 @@
-# RASTO — Android Kişisel Yapay Zekâ Asistanı
+# RASTO 2.0 — Android Kişisel Yapay Zekâ Asistanı
 
 > Telefonunu yönet. Bilgiye ulaş. Sadece RASTO'ya seslen.
 
 **APK indir (her zaman en son sürüm):** https://github.com/cloudehesap1/Rasto.1097/releases/latest/download/RASTO.apk
 
-Her `main` push'unda GitHub Actions APK'yı derler, birim testlerini çalıştırır ve yeni bir Release yayınlar. APK'lar sabit bir anahtarla imzalanır, yeni sürüm eskisinin üzerine güncelleme olarak kurulur.
+Her `main` push'unda GitHub Actions APK'yı derler, birim testlerini çalıştırır ve yeni bir Release yayınlar. APK'lar sabit bir anahtarla imzalanır; yeni sürüm eskisinin üzerine güncelleme olarak kurulur. Kaynak kodda **hiçbir API anahtarı yoktur**; kullanıcı kendi anahtarını girerse Android Keystore ile şifrelenip yalnızca telefonda saklanır.
 
-## Teknik mimari (özet)
+## Neler yapar
 
-```
-Mikrofon (AudioRecord 16 kHz) → Enerji VAD → Vosk TR (cihazda) → WakeMatcher("rasto")
-      → STT (Android SpeechRecognizer | Vosk çevrimdışı) → Bağlam → Niyet (yerel motor | LLM)
-      → Görev planı → Araç seçimi + parametre doğrulama → Onay/izin → Çalıştırma → Sonuç → TTS
-```
-
-| Katman | Seçim | Neden |
+| Alan | Örnek komutlar | İnternet |
 |---|---|---|
-| Wake word | **Vosk** + `vosk-model-small-tr-0.3` (Apache-2.0) | Türkçe model hazır, tamamen cihazda, ticari kullanıma açık. Porcupine "RASTO" için Türkçe özel model ve erişim anahtarı ister; sherpa-onnx KWS'nin hazır Türkçe modeli yok. |
-| Pil | Enerji tabanlı VAD | Sessizlikte tanıyıcı hiç çalışmaz; yalnızca konuşma olduğunda devreye girer. |
-| Arka plan | `foregroundServiceType="microphone"` + süreli `PARTIAL_WAKE_LOCK` | Android 14+ kuralları: yalnızca uygulama görünürken başlatılır (kutucuk → trampolin ekran). |
-| Hızlı ayar | `TileService` | Kutucuk gerçek servis durumunu gösterir; servis ölürse kapalı görünür. |
-| Komut tanıma | Android `SpeechRecognizer` (tr-TR), yoksa Vosk | İnternet yokken temel komutlar çevrimdışı çalışır. |
-| Niyet | `LocalIntentEngine` (kural + parametre çıkarımı) + isteğe bağlı LLM (Gemini/OpenAI/Groq/OpenRouter/DeepSeek/Claude/özel) | Basit komutlar anında ve çevrimdışı; serbest konuşma ve çok adımlı karmaşık istekler LLM ile. |
-| Araçlar | `Tool` arayüzü + `ToolRegistry` tip doğrulama | 36 araç; yapay zekâ çıktısı asla shell komutu olarak çalıştırılmaz. |
-| Veri | Room (mesaj, komut geçmişi, hafıza, not, hatırlatıcı, rutin) + DataStore + Keystore şifreli anahtarlar | |
-| Arayüz | Jetpack Compose, koyu tema, elektrik mavisi | |
+| Uyandırma | "Rasto" (ekran kapalıyken de, ön plan mikrofon servisi) | Hayır |
+| JARVIS diyaloğu | "Bir de yarın için alarm kur" → "Saat kaçta?" → "Sabah sekizde" | Hayır |
+| Telefon kontrolü | feneri aç, sesi yüzde 30 yap, parlaklığı artır, önceki uygulamaya dön, ekran görüntüsü al | Hayır |
+| Arama / SMS | annemi ara, Ahmet'e SMS at (her zaman onay ister) | Hayır |
+| WhatsApp | son mesajımı oku (okunmuş olsa bile), Ayşe'ye cevap yaz (taslak + onay) | Hayır |
+| Bildirimler | bildirimlerimi oku / özetle / temizle (onaylı) | Hayır |
+| Gündem | bugün neler var, sıradaki alarm ne zaman, yarın 3'te toplantı ekle | Hayır |
+| Hafıza ve görevler | bunu hatırla, neyi hatırlıyorsun, süt almayı yapılacaklara ekle | Hayır |
+| Rutinler | işe gidiyorum, iyi geceler, günaydın (düzenlenebilir, kapatılabilir) | Kısmen |
+| Müzik | Tarkan Kuzu Kuzu aç (seçtiğin YouTube uygulamasında, anahtarsız) | Evet |
+| Araştırma | X nedir, günün haberleri, hava, döviz, bu sayfayı özetle, çeviri | Evet |
+| Yapay zekâ | Telefonda açık kaynak Qwen 2.5 (ücretsiz, internetsiz) veya kendi bulut anahtarın | İsteğe bağlı |
 
-Modül yapısı: derleme riskini azaltmak için tek `app` modülü, paketlerle ayrılmış (`audio`, `wake`, `ai`, `tools`, `data`, `service`, `whatsapp`, `ui`). DI: elle yazılmış `AppContainer`.
+## Mimari (özet)
 
-## Durum
-Ayrıntılı, dürüst durum listesi uygulamadaki **Ayarlar → Hakkında → Bilinen sınırlar** bölümündedir.
+```
+Mikrofon (16 kHz) → Enerji VAD → Vosk TR → WakeMatcher("rasto") → STT
+   → AgentEngine: bekleyen soru/onay/taslak → rutin → LocalIntentEngine (kural) → [LLM planlayıcı]
+   → ToolRegistry (tip doğrulama) → Onay gereken araçlar → Çalıştırma → Doğrulama → TTS
+```
+
+Ayrıntılı teknik rapor, aşamalar ve test edilemeyen özellikler: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
+
+## Güvenlik ilkeleri
+- API anahtarı koda gömülmez, GitHub'a gönderilmez.
+- Mesaj, SMS, arama ve bildirim temizleme her zaman kullanıcı onayıyla yapılır.
+- Gizli mikrofon kullanımı yoktur: dinleme sırasında kalıcı bildirim ve Android mikrofon göstergesi görünür.
+- Android'in izin vermediği işlemlerde sahte "yaptım" cevabı verilmez; açılış gerçekten doğrulanır, olmadıysa nedeni söylenir.
