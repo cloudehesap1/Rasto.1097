@@ -95,7 +95,9 @@ class AppContainer(val app: Application) {
     fun answerLlm(): LlmClient? {
         llm()?.let { return it }
         val s = settings.state.value
-        return if (s.useOnDeviceAi) onDevice.client(s.localModel) else null
+        // Gemma 4 indirildiyse her zaman onu kullan (en iyi Türkçe anlayan model)
+        val gemmaReady = onDevice.readyModels().any { it.id == "gemma4-e2b" }
+        return if (s.useOnDeviceAi) onDevice.client(if (gemmaReady) "gemma4-e2b" else s.localModel) else null
     }
 
     /** Kullanıcının ayarladığı bulut yapay zekâ sağlayıcısı (yoksa null → yerel motor). */
