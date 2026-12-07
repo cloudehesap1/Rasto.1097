@@ -37,6 +37,20 @@ class RastoApp : Application() {
                     prefs.edit().putBoolean("routines_v1", true).apply()
                 }
             } catch (_: Exception) { }
+            // Erişilebilirlik izni (WhatsApp/Telegram'da gönder'e basmak için) daha önce açıkken kapandıysa haber ver
+            try {
+                val prefs = getSharedPreferences("rasto_seed", MODE_PRIVATE)
+                val on = com.rasto.assistant.access.RastoAccessibilityService.isEnabled(this@RastoApp)
+                if (on) prefs.edit().putBoolean("a11y_was_on", true).apply()
+                else if (prefs.getBoolean("a11y_was_on", false)) {
+                    prefs.edit().putBoolean("a11y_was_on", false).apply()
+                    val pi = android.app.PendingIntent.getActivity(this@RastoApp, 7,
+                        android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                        android.app.PendingIntent.FLAG_IMMUTABLE)
+                    Notifications.alert(this@RastoApp, "ROZA: mesaj gönderme izni kapandı",
+                        "Telefon erişilebilirlik iznini kapatmış. Açmak için dokun ya da ROZA > Ayarlar > Tanılama'daki aShell komutunu çalıştır.", pi)
+                }
+            } catch (_: Exception) { }
             // Uyandırma kelimesi RASTO → ROZA oldu: "Sesimi öğret" ile öğrenilmiş eski "rasto" biçimleri
             // yeni kelimeyi tanımaya yaramaz, yanlış tetiklemeye yol açar → bir kez temizlenir
             try {

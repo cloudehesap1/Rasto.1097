@@ -58,6 +58,21 @@ class AgentEngine(private val c: AppContainer) {
     fun hasPending(): Boolean = pendingConfirm != null || pendingClarify != null
 
     companion object {
+        /** Dikte edilen mesajın sonundaki talimat kısmını atar: "… yazalım ikisine de", "… diye gönder", "… herkese yaz" */
+        fun stripDictationTail(text: String): String {
+            var t = text.trim().trimEnd('.', '!', ' ')
+            val who = "(ikisine de|ikisine|ikimize de|her ikisine de|hepsine de|hepsine|herkese|onlara da|onlara|ona da|ona|ikisi için de)"
+            val verb = "(diye )?(yazalım|yazar mısın|yazsana|yazın|yaz|gönderelim|gönder|yollayalım|yolla|atalım|at|ilet|söyle)"
+            repeat(2) {
+                t = t.replace(Regex("\\s+$who\\s+$verb$", RegexOption.IGNORE_CASE), "")
+                    .replace(Regex("\\s+$verb\\s+$who$", RegexOption.IGNORE_CASE), "")
+                    .replace(Regex("\\s+$who$", RegexOption.IGNORE_CASE), "")
+                    .replace(Regex("\\s+(diye )?(yazalım|yazar mısın|yazsana|yazın|gönderelim|yollayalım|atalım)$", RegexOption.IGNORE_CASE), "")
+                    .trim()
+            }
+            return t
+        }
+
         private val FILLER = setOf("roza", "hadi", "tamam", "ben", "artık", "şimdi", "evet", "lütfen", "rutini", "rutinini", "başlat", "çalıştır", "modu", "moduna", "geç")
 
         /**
@@ -114,20 +129,23 @@ class AgentEngine(private val c: AppContainer) {
     /** Sıradaki cevap uzun bir mesaj metni olabilir mi (dikte modu: kullanıcı durunca kesme) */
     fun wantsDictation(): Boolean =
         pendingClarify?.argName in setOf("message", "text", "hint") ||
-            pendingConfirm?.call?.tool in setOf("whatsapp_send", "sms_send") ||
+            pendingConfirm?.call?.tool in setOf("whatsapp_send", "sms_send", "telegram_send") ||
             c.convo.draftContact != null
 
     /** "Ne yazayım?" cevabındaki tekrar edilmiş komutu ve "şunu yaz" gibi kalıpları temizler. */
     private fun cleanDictated(pq: Pending, text: String): String {
-        val p = local.parse(text).calls.firstOrNull { it.tool == pq.call.tool }
+        // "nasılsın iyi misin yazalım ikisine de" → "Nasılsın iyi misin"
+        val t0 = stripDictationTail(text)
+        val p = local.parse(t0).calls.firstOrNull { it.tool == pq.call.tool }
         val m = p?.args?.get("message")?.toString()
-        if (!m.isNullOrBlank()) return m
-        return text.trim()
+        if (!m.isNullOrBlank() && p.args["contact"]?.toString()?.let { isKnownContact(it) } == true) return m
+        return t0.trim()
             .replace(Regex("^(?i)(şunu yaz|şöyle yaz|şunu de|yaz ki|de ki|şunu|şöyle)(?=[\\s,:]|$)[,:]?\\s*"), "")
             .replace(Regex("\\s+(diye yaz|diye gönder|olarak yaz|yaz)$", RegexOption.IGNORE_CASE), "")
             .trim().replaceFirstChar { it.uppercase() }
     }
     fun cancelPending() { pendingConfirm = null; pendingClarify = null }
+
 
     suspend fun handle(input: String, allowRoutines: Boolean = true): AgentReply {
         val text = input.trim()
@@ -164,7 +182,7 @@ class AgentEngine(private val c: AppContainer) {
                 return AgentReply("$prompt Evet ya da hayır de.", expectReply = true, tools = listOf(pc.call.tool))
             }
             // Aynı mesajı başka kişilere de: "Hakan'a hem de Kadir'e gönder", "Kadir'e de gönder", "ikisine de yolla"
-            if (pc.call.tool in setOf("whatsapp_send", "sms_send") && pc.call.args["message"] != null && TurkishText.yesNo(text) == null) {
+            if (pc.call.tool in setOf("whatsapp_send", "sms_send", "telegram_send") && pc.call.args["message"] != null && TurkishText.yesNo(text) == null) {
                 recipients(text)?.takeIf { (names, _) -> names.all { isKnownContact(it) } }?.let { (names, also) ->
                     val current = pc.call.args["contact"]?.toString()
                     val all = (if (also && current != null) listOf(current) + names else names).distinctBy { TurkishText.asciiFold(TurkishText.normalize(it)) }
@@ -181,10 +199,10 @@ class AgentEngine(private val c: AppContainer) {
                 (MessageComposer.isComposeRequest(text) && fresh?.args?.get("contact") == null)
             val newCommand = fresh != null && fresh.args["_fallback"] != true && TurkishText.yesNo(text) != true && !editLike &&
                 ((fresh.args["contact"] != null && fresh.tool != "share_file" && isKnownContact(fresh.args["contact"].toString())) ||
-                    (fresh.tool !in setOf("whatsapp_send", "sms_send", "say") && looksLikeCommand(text) && TurkishText.yesNo(text) == null))
+                    (fresh.tool !in setOf("whatsapp_send", "sms_send", "telegram_send", "say") && looksLikeCommand(text) && TurkishText.yesNo(text) == null))
             if (!newCommand) {
             // Mesaj onayı beklerken düzeltme: "Hayır, burada da kar yağıyor yaz" / mesajı yeniden söyleme
-            if (pc.call.tool in setOf("whatsapp_send", "sms_send")) {
+            if (pc.call.tool in setOf("whatsapp_send", "sms_send", "telegram_send")) {
                 val tn = TurkishText.lower(text)
                 val prev = pc.call.args["message"]?.toString() ?: ""
                 val who = MessageComposer.addressOf(pc.call.args["contact"]?.toString() ?: "")
@@ -267,13 +285,28 @@ class AgentEngine(private val c: AppContainer) {
                 }
             } else if (arg == "message" && pq.options.isEmpty()) {
                 // Kullanıcı komutu tekrar ederek mesajı söylediyse ("Kadir 2'ye yaz eğer bu mesaj...") yalnızca mesajı al
-                val again = local.parse(text).calls.firstOrNull { it.tool == pq.call.tool }
-                if (again != null && again.args["message"] == null && again.args["contact"] != null) {
-                    pendingClarify = pq
-                    return AgentReply("Dinliyorum, ne yazayım? Rahat konuş, sen susunca yazarım.", expectReply = true)
+                val sends = setOf("whatsapp_send", "sms_send", "telegram_send")
+                val again = local.parse(text).calls.firstOrNull { it.tool in sends && it.args["contact"] != null }
+                val sameTarget = again != null && again.tool == pq.call.tool &&
+                    TurkishText.asciiFold(TurkishText.stripName(again.args["contact"].toString())) ==
+                    TurkishText.asciiFold(TurkishText.stripName(pq.call.args["contact"]?.toString() ?: ""))
+                if (again != null && again.args["message"] == null) {
+                    if (sameTarget) {
+                        pendingClarify = pq
+                        return AgentReply("Dinliyorum, ne yazayım? Rahat konuş, sen susunca yazarım.", expectReply = true)
+                    }
+                    // Başka uygulama/kişi: "Kadir'e mesaj yaz Telegram" → yeni komut (aşağıda normal akışa düşer)
+                } else if (again != null && !sameTarget && isKnownContact(again.args["contact"].toString())) {
+                    // Komutu baştan, mesajıyla birlikte söyledi → yeni komut
+                } else {
+                    val msg = cleanDictated(pq, text)
+                    if (msg.isNotBlank()) {
+                        // Aynı soruyu birden çok kişi için sorduysak ("Kadir ve Hakan'a ne yazayım?") cevap hepsine gider
+                        val more = pq.rest.takeWhile { it.tool == pq.call.tool && it.args["message"] == null && it.args["contact"] != null }
+                        val filled = (listOf(pq.call) + more).map { it.copy(args = it.args + ("message" to msg)) }
+                        return execute(filled + pq.rest.drop(more.size), "soru")
+                    }
                 }
-                val msg = cleanDictated(pq, text)
-                if (msg.isNotBlank()) return execute(listOf(pq.call.copy(args = pq.call.args + ("message" to msg))) + pq.rest, "soru")
             } else if (choice != null && arg != null) {
                 return execute(listOf(pq.call.copy(args = pq.call.args + (arg to choice))) + pq.rest, "soru")
             }
@@ -513,6 +546,7 @@ share_file {"app":"whatsapp|telegram|any","contact"}  (bir ÖNCEKİ adımda bulu
 camera {"action":"open|photo|video_start|video_stop","facing":"front|back","delay":saniye,"duration":saniye}
 whatsapp_send {"contact","message"}  (yazılı mesaj; "güzel bir mesaj yaz" gibi isteklerde message alanına isteği aynen yaz)
 sms_send {"contact","message"}
+telegram_send {"contact","message"}  (Telegram'dan yazılı mesaj)
 phone_call {"contact"}
 whatsapp_read {"contact"}
 notifications {"action":"read|summary"}
@@ -615,7 +649,7 @@ Kurallar: Kişi adını yalın yaz (Hakan'a -> Hakan). Dosya göndermek için ö
                 }
             })
             // "Halini hatırını soran güzel bir mesaj yaz" → mesajı ROZA yazar (göndermeden önce yine onay sorulur)
-            if (call.tool in setOf("whatsapp_send", "sms_send") && call.args["_confirmed"] != true) {
+            if (call.tool in setOf("whatsapp_send", "sms_send", "telegram_send") && call.args["_confirmed"] != true) {
                 val m = call.args["message"] as? String
                 if (m != null && MessageComposer.isComposeRequest(m)) {
                     val composed = MessageComposer.compose(c, call.args["contact"]?.toString() ?: "", m)
@@ -633,7 +667,7 @@ Kurallar: Kişi adını yalın yaz (Hakan'a -> Hakan). Dosya göndermek için ö
                     if (v.tool.needsConfirmation(v.args) && !v.args.confirmed) {
                         // Aynı mesaj birden çok kişiye: tek onay sor
                         val same = calls.drop(i + 1).takeWhile { it.tool == call.tool && it.args["message"] == call.args["message"] && it.args["contact"] != null }
-                        if (call.tool in setOf("whatsapp_send", "sms_send") && same.isNotEmpty()) {
+                        if (call.tool in setOf("whatsapp_send", "sms_send", "telegram_send") && same.isNotEmpty()) {
                             val names = (listOf(call) + same).map { TurkishText.stripName(it.args["contact"].toString()).replaceFirstChar { ch -> ch.uppercase(TurkishText.TR) } }
                             pendingConfirm = Pending(call, same.map { it.copy(args = it.args + ("_confirmed" to true)) } + calls.drop(i + 1 + same.size))
                             spoken.add("${names.joinToString(" ve ")} kişilerine \"${call.args["message"]}\" mesajını göndereyim mi?")
@@ -651,6 +685,13 @@ Kurallar: Kişi adını yalın yaz (Hakan'a -> Hakan). Dosya göndermek için ö
                     val cl = r.clarification
                     if (cl != null) {
                         pendingClarify = Pending(call, calls.drop(i + 1), cl.argName, cl.options)
+                        val others = if (cl.argName == "message" && call.tool in setOf("whatsapp_send", "sms_send", "telegram_send"))
+                            calls.drop(i + 1).takeWhile { it.tool == call.tool && it.args["message"] == null && it.args["contact"] != null } else emptyList()
+                        if (others.isNotEmpty()) {
+                            val names = (listOf(call) + others).map { TurkishText.stripName(it.args["contact"].toString()).replaceFirstChar { ch -> ch.uppercase(TurkishText.TR) } }
+                            spoken.add("${names.joinToString(" ve ")} kişilerine ne yazayım? Söylediğin mesaj hepsine gidecek.")
+                            return AgentReply(spoken.joinToString(" "), expectReply = true, sources = sources, success = ok, engine = engine, tools = used)
+                        }
                         spoken.add(r.speech)
                         return AgentReply(spoken.joinToString(" "), expectReply = true, sources = sources, success = ok, engine = engine, tools = used)
                     }

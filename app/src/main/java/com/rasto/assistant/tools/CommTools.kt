@@ -283,6 +283,52 @@ class WhatsAppSendTool : Tool() {
 }
 
 
+/**
+ * Telegram'dan yazılı mesaj: Telegram'ın paylaşım ekranını mesaj hazır halde açar; erişilebilirlik izni açıksa
+ * kişiyi listeden seçip gönder'e basar ve pencerenin kapandığını doğrular. Her zaman önce kullanıcı onayı alınır.
+ */
+class TelegramSendTool : Tool() {
+    override val name = "telegram_send"
+    override val description = "Bir kişiye Telegram'dan yazılı mesaj gönderir (her zaman kullanıcı onayı alınır)"
+    override val params = listOf(
+        Param("contact", ParamType.STRING, "alıcı", true),
+        Param("message", ParamType.STRING, "gönderilecek mesaj, düzgün yazılmış", true),
+    )
+    override fun needsConfirmation(args: ToolArgs) = !args.str("contact").isNullOrBlank() && !args.str("message").isNullOrBlank()
+    override fun confirmationPrompt(args: ToolArgs) =
+        "${args.str("contact")?.let { TurkishText.stripName(it).replaceFirstChar { c -> c.uppercase() } }} kişisine Telegram'dan \"${args.str("message")}\" mesajını göndereyim mi?"
+
+    override suspend fun run(ctx: ToolContext, args: ToolArgs): ToolResult {
+        val who = args.str("contact") ?: return ToolResult.ask("Telegram'da kime yazayım?", "contact", emptyList())
+        val shown = TurkishText.stripName(who).replaceFirstChar { it.uppercase() }
+        val msg = args.str("message")?.takeIf { it.isNotBlank() }
+            ?: return ToolResult.ask("$shown kişisine Telegram'dan ne yazayım?", "message", emptyList())
+        val pkg = listOf("org.telegram.messenger", "org.telegram.messenger.web", "org.thunderdog.challegram", "org.telegram.plus")
+            .firstOrNull { p -> try { ctx.app.packageManager.getPackageInfo(p, 0); true } catch (_: Exception) { false } }
+            ?: return ToolResult.fail("Telegram yüklü görünmüyor.")
+        // Telegram'daki ad çoğu zaman rehberdeki adla aynıdır; rehberde bulunursa o ad aranır
+        val name = try {
+            if (ContextCompat.checkSelfPermission(ctx.app, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED)
+                ContactMatcher.resolve(who, Contacts.load(ctx.app), loadAliases(ctx)).first?.name ?: who
+            else who
+        } catch (_: Exception) { who }
+        val intent = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, msg); setPackage(pkg) }
+        val o = ActivityLauncher.launch(ctx.app, intent, "Telegram mesajı hazır")
+        if (o == ActivityLauncher.Outcome.NOT_FOUND) return ToolResult.fail("Telegram'ın paylaşım ekranı açılamadı.")
+        if (o != ActivityLauncher.Outcome.OPENED) return launchedResult(o, "Telegram'da mesaj hazır; $name sohbetini seçip gönder'e dokun.")
+        if (com.rasto.assistant.access.RastoAccessibilityService.instance == null) {
+            return ToolResult.ok("Telegram'da mesajı hazırladım; $name sohbetini seçip gönder'e dokun. Benim göndermem için erişilebilirlik izni açık olmalı (Ayarlar > İzin yönetimi).")
+        }
+        val tName = TurkishText.stripName(name)
+        return when (com.rasto.assistant.access.MessengerSender.telegramPickAndSend(ctx.app, pkg, tName)) {
+            com.rasto.assistant.access.MessengerSender.Result.SENT -> ToolResult.ok("Gönderdim. $name kişisine Telegram'dan \"$msg\" yazdım.")
+            com.rasto.assistant.access.MessengerSender.Result.NOT_FOUND -> ToolResult.ok("Telegram'ın listesinde \"$tName\" adını göremedim; mesaj hazır, sohbeti sen seçip gönder'e dokun. Gönderim doğrulanmadı.")
+            com.rasto.assistant.access.MessengerSender.Result.LOCKED -> ToolResult.ok("Ekran kilitli olduğu için Telegram'da gönderemedim; kilidi açınca sohbeti seçip gönder'e dokun.")
+            else -> ToolResult.ok("Telegram'da sohbeti seçip gönder'e bastım ama gönderildiğini doğrulayamadım; Telegram'a bir bakar mısın?")
+        }
+    }
+}
+
 /** Gelen WhatsApp mesajına cevap taslağı hazırlar; göndermeden önce mutlaka onay alınır. */
 class WhatsAppDraftTool : Tool() {
     override val name = "whatsapp_draft"

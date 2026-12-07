@@ -74,7 +74,7 @@ class AppContainer(val app: Application) {
             FlashlightTool(), VolumeTool(), BrightnessTool(), MediaControlTool(), BluetoothTool(), WifiTool(),
             MobileDataTool(), AirplaneModeTool(), OpenSettingsTool(), BatteryTool(), StorageTool(), SystemInfoTool(),
             TimeDateTool(), AppLauncherTool(), PhoneCallTool(), ContactLookupTool(), CallLogTool(),
-            WhatsAppReadTool(), WhatsAppSendTool(), YouTubeTool(), AlarmTool(), TimerTool(), ReminderTool(),
+            WhatsAppReadTool(), WhatsAppSendTool(), TelegramSendTool(), YouTubeTool(), AlarmTool(), TimerTool(), ReminderTool(),
             NotesTool(), MemoryTool(), CalculatorTool(), UnitConvertTool(), WebSearchTool(), NewsTool(),
             WeatherTool(), CurrencyTool(), TranslateTool(), NavigationTool(), FileSearchTool(),
             AssistantControlTool(), SayTool(), PhoneModeTool(),

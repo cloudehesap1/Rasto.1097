@@ -141,6 +141,22 @@ fun DiagnosticsScreen(vm: MainViewModel, nav: NavController) {
             }
         }
 
+        SectionTitle("WhatsApp/Telegram'da benim göndermem için")
+        SectionCard {
+            Column {
+                val a11y = com.rasto.assistant.access.RastoAccessibilityService.isEnabled(ctx)
+                Text(if (a11y) "Erişilebilirlik izni AÇIK ✓ — mesajları ben gönderebilirim." else "Erişilebilirlik izni KAPALI — mesajı hazırlarım ama gönder tuşuna senin basman gerekir.",
+                    style = MaterialTheme.typography.bodyMedium, color = if (a11y) RastoColors.Success else RastoColors.Warning)
+                if (!a11y) {
+                    Text("aShell'de (Shizuku bağlıyken) şunu çalıştır:", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
+                    Text(A11Y_CMD, fontFamily = FontFamily.Monospace, fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
+                    OutlinedButton(onClick = {
+                        ctx.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("ROZA erişilebilirlik", A11Y_CMD))
+                    }) { Text("Komutu kopyala") }
+                }
+            }
+        }
+
         SectionTitle("Engelleniyorsa çözüm (Xiaomi / HyperOS)")
         SectionCard {
             Column {
@@ -158,3 +174,6 @@ fun DiagnosticsScreen(vm: MainViewModel, nav: NavController) {
         }
     }
 }
+
+/** Erişilebilirlik servisini aShell (Shizuku) ile açan komut: mevcut servisleri silmeden ROZA'yı ekler. */
+const val A11Y_CMD = "settings put secure enabled_accessibility_services \"$(settings get secure enabled_accessibility_services | sed 's/^null$//'):com.rasto.assistant/com.rasto.assistant.access.RastoAccessibilityService\"; settings put secure accessibility_enabled 1; echo BITTI"

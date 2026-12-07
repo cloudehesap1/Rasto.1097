@@ -49,7 +49,7 @@ class LocalIntentEngine(
         val expanded = ArrayList<ToolCall>()
         for (call in calls) {
             val who = call.args["contact"] as? String
-            if (call.tool in setOf("whatsapp_send", "sms_send") && who != null && Regex(" (ve|hem de|ile) |, ").containsMatchIn(who)) {
+            if (call.tool in setOf("whatsapp_send", "sms_send", "telegram_send") && who != null && Regex(" (ve|hem de|ile) |, ").containsMatchIn(who)) {
                 who.split(Regex(",| ve | hem de | hem | ile ")).map { it.trim().replace(Regex("'?(y[ae]|n[ae]|[ae])$"), "") }.filter { it.isNotBlank() }
                     .forEach { n -> expanded.add(call.copy(args = call.args + ("contact" to cleanName(n)))) }
             } else expanded.add(call)
@@ -670,9 +670,19 @@ class LocalIntentEngine(
         return ToolCall("currency", mapOf("amount" to amount, "from" to from, "to" to to))
     }
 
-    private fun sendMessage(c: String): ToolCall? {
-        // Birden çok alıcı: "hakan'a ve kadir'e günaydın yaz" → tek komut, sonra kişi başına çoğaltılır
-        Regex("^((?:[\\p{L}\\d]+(?: \\d+)?'?(?:y[ae]|n[ae]|[ae]),? (?:ve|hem de|ile|hem) )+)([\\p{L}\\d]+(?: \\d+)?)('?(?:y[ae]|n[ae]|[ae]) .+)$").find(c)?.let { mm ->
+    private val TG = Regex("(?:^| )(?:telegram|telgram|telegıram|tele gram|tel ekran)(?:'?(?:dan|tan|den|ten|da|ta))?(?: (?:üzerinden|aracılığıyla|ile|yoluyla))?(?= |$)")
+
+    private fun sendMessage(raw: String): ToolCall? {
+        // "Telegram'dan" (ses tanıma bazen "tel ekrandan" yazıyor) → Telegram'dan gönder
+        val viaTg = TG.containsMatchIn(raw)
+        val c = if (viaTg) TG.replace(raw, " ").replace(Regex("\\s+"), " ").trim() else raw
+        val call = sendMessageMulti(c) ?: return null
+        return if (viaTg && call.tool == "whatsapp_send") call.copy(tool = "telegram_send") else call
+    }
+
+    private fun sendMessageMulti(c: String): ToolCall? {
+        // Birden çok alıcı: "hakan'a ve kadir'e günaydın yaz", "kadir ile hakan'a merhaba yaz" → tek komut, sonra kişi başına çoğaltılır
+        Regex("^((?:[\\p{L}\\d]+(?: \\d+)?(?:'?(?:y[ae]|n[ae]|[ae]))?,? (?:ve|hem de|ile|hem) )+)([\\p{L}\\d]+(?: \\d+)?)('?(?:y[ae]|n[ae]|[ae]) .+)$").find(c)?.let { mm ->
             val firsts = mm.groupValues[1].split(Regex(",? (?:ve|hem de|ile|hem) ")).map { it.trim().replace(Regex("'?(y[ae]|n[ae]|[ae])$"), "") }.filter { it.isNotBlank() }
             val last = mm.groupValues[2]
             val one = sendMessageSingle(last + mm.groupValues[3])
