@@ -261,7 +261,10 @@ class RastoVoiceService : Service() {
 
     private fun detailFor(cmd: String): String {
         val l = cmd.lowercase()
-        return if (listOf("araştır", "haber", "nedir", "kimdir", "hava", "döviz", "dolar", "euro", "neresi", "hangisi", "özetle", "neler oldu").any { l.contains(it) }) "Araştırıyor" else "Düşünüyor"
+        if (listOf("araştır", "haber", "nedir", "kimdir", "hava", "döviz", "dolar", "euro", "neresi", "hangisi", "özetle", "neler oldu").any { l.contains(it) }) return "Araştırıyor"
+        val verbs = setOf("aç", "kapat", "ara", "gönder", "kur", "ekle", "yap", "çal", "başlat", "durdur", "sil", "temizle", "at", "yaz", "kıs", "artır", "azalt", "dön", "al")
+        val words = l.split(' ', ',', '.').filter { it.isNotBlank() }
+        return if (words.any { it in verbs }) "İşlem gerçekleştiriyor" else "Düşünüyor"
     }
 
     /** Komut dinler; müzik çalıyorsa dinleme süresince duraklatılır. */

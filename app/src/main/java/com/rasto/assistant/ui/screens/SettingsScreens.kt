@@ -15,6 +15,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
@@ -63,9 +65,12 @@ import kotlin.math.roundToInt
 
 @Composable
 fun SubPage(title: String, nav: NavController, content: @Composable () -> Unit) {
+    // Alt menü sekmesi olarak açıldıysa geri tuşu gösterme
+    val isTab = nav.currentBackStackEntry?.destination?.route in setOf("routines", "skills", "memory")
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.Filled.ArrowBack, "Geri") }
+            if (!isTab) IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.Filled.ArrowBack, "Geri") }
+            else Spacer(Modifier.padding(start = 8.dp))
             Text(title, style = MaterialTheme.typography.titleLarge)
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
@@ -83,6 +88,9 @@ fun SettingsScreen(vm: MainViewModel, nav: NavController) {
         Spacer(Modifier.height(8.dp))
         SectionCard {
             Column {
+                NavRow(Icons.Filled.Chat, "Sohbet", "Yazışma geçmişi ve yazarak konuşma") { nav.navigate("chat") }
+                NavRow(Icons.Filled.History, "Komut geçmişi", "Ne dedin, RASTO ne yaptı") { nav.navigate("history") }
+                NavRow(Icons.Filled.AutoAwesome, "Kurulum sihirbazı", "Temel izinleri adım adım ver") { nav.navigate("setup") }
                 NavRow(Icons.Filled.PhoneAndroid, "Telefondaki yapay zekâ (ücretsiz)", "Açık kaynak Qwen 2.5 · internetsiz çalışır") { nav.navigate("settings/ondevice") }
                 NavRow(Icons.Filled.SmartToy, "Bulut yapay zekâ (isteğe bağlı)", s.aiProvider.label) { nav.navigate("settings/ai") }
                 NavRow(Icons.Filled.Lock, "İzin yönetimi", "Mikrofon, rehber, bildirim erişimi…") { nav.navigate("settings/permissions") }

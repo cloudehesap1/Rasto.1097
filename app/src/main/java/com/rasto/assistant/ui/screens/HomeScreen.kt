@@ -6,69 +6,82 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BatteryFull
 import androidx.compose.material.icons.filled.Chat
-import androidx.compose.material.icons.filled.Cloud
-import androidx.compose.material.icons.filled.FlashlightOn
 import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Newspaper
+import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.PowerSettingsNew
+import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.SmartToy
-import androidx.compose.material.icons.filled.VolumeDown
 import androidx.compose.material.icons.filled.Wifi
-import androidx.compose.material.icons.filled.WbSunny
-import androidx.compose.material.icons.filled.Alarm
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.rasto.assistant.audio.AudioCapture
-import com.rasto.assistant.audio.VoskModelManager
 import com.rasto.assistant.core.AssistantState
-import com.rasto.assistant.data.AiProviderType
 import com.rasto.assistant.ui.MainViewModel
-import com.rasto.assistant.ui.components.RastoOrb
-import com.rasto.assistant.ui.components.SectionCard
-import com.rasto.assistant.ui.components.SectionTitle
-import com.rasto.assistant.ui.components.StatusChip
+import com.rasto.assistant.ui.components.JarvisCore
 import com.rasto.assistant.ui.theme.RastoColors
 
-@OptIn(ExperimentalLayoutApi::class)
+private val quick = listOf(
+    "Hava durumu" to "bugün hava nasıl",
+    "Bugün neler var" to "bugün neler var",
+    "Bildirimler" to "bildirimlerimi oku",
+    "Son WhatsApp" to "son WhatsApp mesajımı oku",
+    "Haberler" to "günün haberleri",
+    "Fener" to "feneri aç",
+    "Döviz" to "döviz kurları",
+    "Pil" to "pil durumu",
+)
+
 @Composable
 fun HomeScreen(vm: MainViewModel, nav: NavController) {
     val ctx = LocalContext.current
@@ -76,148 +89,129 @@ fun HomeScreen(vm: MainViewModel, nav: NavController) {
     val running by vm.serviceRunning.collectAsState()
     val level by vm.level.collectAsState()
     val settings by vm.settings.collectAsState()
-    val model by vm.modelStatus.collectAsState()
-    val messages by vm.messages.collectAsState()
-    val commands by vm.commands.collectAsState()
     val busy by vm.busy.collectAsState()
+    val onDevice by vm.c.onDevice.states.collectAsState()
+    var input by remember { mutableStateOf("") }
 
     val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) vm.startService() }
-
-    val battery = remember(status.state) {
+    val battery = remember(status.state, busy) {
         val st = ctx.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         st?.let { (it.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100) / maxOf(1, it.getIntExtra(BatteryManager.EXTRA_SCALE, 100)) } ?: -1
     }
-    val online = remember(status.state) { vm.online() }
-    val shownState = if (running) status.state else AssistantState.DISABLED
+    val online = remember(status.state, busy) { vm.online() }
+    val shown = when {
+        busy && !running -> AssistantState.PROCESSING
+        running -> status.state
+        else -> AssistantState.DISABLED
+    }
+    val aiLabel = when {
+        settings.aiProvider != com.rasto.assistant.data.AiProviderType.NONE -> "AI: bulut"
+        onDevice.values.any { it is com.rasto.assistant.ai.ondevice.OnDeviceAi.State.Ready } && settings.useOnDeviceAi -> "AI: cihaz"
+        else -> "AI: yerel"
+    }
+    val stateText = when {
+        !running && busy -> "DÜŞÜNÜYOR"
+        !running -> "UYKU MODU"
+        status.state == AssistantState.STANDBY -> if (status.wakeReady) "BEKLEMEDE · \"RASTO\" DE" else "BEKLEMEDE"
+        status.state == AssistantState.PROCESSING && status.detail.isNotBlank() -> status.detail.uppercase()
+        status.state == AssistantState.ERROR -> "HATA"
+        else -> status.state.label.uppercase()
+    }
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Spacer(Modifier.height(18.dp))
-        Text("RASTO", style = MaterialTheme.typography.displaySmall, color = RastoColors.Text)
-        Text("Telefonunu yönet. Bilgiye ulaş. Sadece RASTO'ya seslen.", style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim, textAlign = TextAlign.Center)
-
-        Box(
-            Modifier.size(280.dp).clickable(remember { MutableInteractionSource() }, indication = null) {
-                if (!AudioCapture.hasPermission(ctx)) micLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                else if (running) vm.c.controller.requestManualListen() else vm.listenOnce()
-            },
-            contentAlignment = Alignment.Center
-        ) {
-            RastoOrb(if (busy && !running) AssistantState.PROCESSING else shownState, level, Modifier.fillMaxSize())
-        }
-        Text(
-            when {
-                !running && busy -> "Dinliyor / düşünüyor…"
-                !running -> "Kapalı"
-                status.state == AssistantState.STANDBY && status.wakeReady -> "Hazır — \"Rasto\" de"
-                status.state == AssistantState.STANDBY -> "Hazır — dinlemek için küreye dokun"
-                status.state == AssistantState.PROCESSING && status.detail.isNotBlank() -> status.detail
-                status.state == AssistantState.ERROR -> "Hata: ${status.detail}"
-                else -> status.state.label
-            },
-            style = MaterialTheme.typography.titleMedium,
-            color = if (status.state == AssistantState.ERROR && running) RastoColors.Error else RastoColors.BlueSoft
-        )
-        if (status.lastHeard.isNotBlank()) {
-            Text("“${status.lastHeard}”", style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
-        }
-        Spacer(Modifier.height(16.dp))
-        Button(
-            onClick = {
-                if (running) vm.stopService()
-                else if (!AudioCapture.hasPermission(ctx)) micLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                else vm.startService()
-            },
-            colors = ButtonDefaults.buttonColors(containerColor = if (running) RastoColors.Surface2 else RastoColors.Blue),
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth().height(54.dp)
-        ) {
-            Icon(Icons.Filled.PowerSettingsNew, null)
-            Spacer(Modifier.width(8.dp))
-            Text(if (running) "RASTO'yu durdur" else "RASTO'yu başlat (sürekli dinleme)")
+    Column(Modifier.fillMaxSize().imePadding()) {
+        // Üst şerit
+        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("R A S T O", style = MaterialTheme.typography.titleLarge.copy(letterSpacing = 4.sp, fontWeight = FontWeight.Light), color = RastoColors.Text)
+                Text("KİŞİSEL YAPAY ZEKÂ", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 3.sp), color = RastoColors.CyanDim)
+            }
+            Box(
+                Modifier.size(44.dp).clip(CircleShape)
+                    .border(1.dp, if (running) RastoColors.Cyan else RastoColors.Outline, CircleShape)
+                    .background(if (running) RastoColors.Cyan.copy(alpha = 0.12f) else Color.Transparent)
+                    .clickable {
+                        if (running) vm.stopService()
+                        else if (!AudioCapture.hasPermission(ctx)) micLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                        else vm.startService()
+                    },
+                contentAlignment = Alignment.Center
+            ) { Icon(Icons.Filled.PowerSettingsNew, "Sürekli dinleme", tint = if (running) RastoColors.Cyan else RastoColors.TextDim) }
         }
 
-        Spacer(Modifier.height(14.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            StatusChip(Icons.Filled.Mic, if (running) "Mikrofon aktif" else "Mikrofon kapalı", running)
-            StatusChip(
-                Icons.Filled.Mic,
-                when (model) { is VoskModelManager.Status.Ready -> "Wake word hazır"; is VoskModelManager.Status.Preparing -> "Model hazırlanıyor"; else -> "Wake word modeli yok" },
-                model is VoskModelManager.Status.Ready
-            )
-            StatusChip(Icons.Filled.SmartToy, if (settings.aiProvider == AiProviderType.NONE) "Yapay zekâ: yerel" else "Yapay zekâ: ${settings.aiProvider.label}", if (settings.aiProvider == AiProviderType.NONE) null else true)
-            StatusChip(Icons.Filled.Wifi, if (online) "İnternet var" else "İnternet yok", online)
-            StatusChip(Icons.Filled.BatteryFull, "Pil %$battery", battery > 20)
-        }
-
-        SectionTitle("Hızlı işlemler", Modifier.fillMaxWidth())
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            QuickAction(Icons.Filled.FlashlightOn, "Fener") { vm.send("feneri aç") }
-            QuickAction(Icons.Filled.VolumeDown, "Sesi kıs") { vm.send("sesi kıs") }
-            QuickAction(Icons.Filled.WbSunny, "Hava") { vm.send("bugün hava nasıl") }
-            QuickAction(Icons.Filled.Newspaper, "Haberler") { vm.send("günün haberleri") }
-            QuickAction(Icons.Filled.Chat, "Son mesaj") { vm.send("son WhatsApp mesajımı oku") }
-            QuickAction(Icons.Filled.BatteryFull, "Pil") { vm.send("pil durumu") }
-            QuickAction(Icons.Filled.Alarm, "Rutinler") { nav.navigate("settings/routines") }
-            QuickAction(Icons.Filled.Cloud, "Döviz") { vm.send("döviz kurları") }
-        }
-
-        if (status.lastReply.isNotBlank()) {
-            SectionTitle("Son cevap", Modifier.fillMaxWidth())
-            SectionCard { Text(status.lastReply, style = MaterialTheme.typography.bodyLarge) }
-        }
-
-        SectionTitle("Son konuşmalar", Modifier.fillMaxWidth())
-        SectionCard {
-            Column {
-                val recent = messages.take(6).reversed()
-                if (recent.isEmpty()) Text("Henüz konuşma yok. \"Rasto, feneri aç\" diyerek başlayabilirsin.", color = RastoColors.TextDim)
-                recent.forEach { m ->
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+            // Sistem durumu
+            Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                Hud(if (running) Icons.Filled.Mic else Icons.Filled.MicOff, if (running) "MİKROFON" else "MİK. KAPALI", running)
+                Hud(Icons.Filled.Wifi, if (online) "İNTERNET" else "İNTERNET YOK", online)
+                Hud(Icons.Filled.BatteryFull, "%$battery", battery > 20)
+                Hud(Icons.Filled.SmartToy, aiLabel.uppercase(), true)
+            }
+            // Çekirdek
+            Box(
+                Modifier.padding(top = 8.dp).size(300.dp).clickable(remember { MutableInteractionSource() }, indication = null) {
+                    if (!AudioCapture.hasPermission(ctx)) micLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    else if (running) vm.c.controller.requestManualListen() else vm.listenOnce()
+                },
+                contentAlignment = Alignment.Center
+            ) { JarvisCore(shown, level, Modifier.fillMaxSize()) }
+            Text(stateText, style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 3.sp, fontFamily = FontFamily.Monospace),
+                color = if (shown == AssistantState.ERROR) RastoColors.Error else RastoColors.Cyan)
+            if (status.state == AssistantState.ERROR && status.detail.isNotBlank() && running) {
+                Text(status.detail, style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 24.dp))
+            }
+            // Konuşma metni
+            Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp)) {
+                AnimatedVisibility(status.lastHeard.isNotBlank(), enter = fadeIn(), exit = fadeOut()) {
+                    Text("› ${status.lastHeard}", style = MaterialTheme.typography.bodyLarge, color = RastoColors.TextDim, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                AnimatedVisibility(status.lastReply.isNotBlank(), enter = fadeIn(), exit = fadeOut()) {
+                    Box(
+                        Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(16.dp))
+                            .border(1.dp, RastoColors.Cyan.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+                            .background(RastoColors.Surface.copy(alpha = 0.7f)).clickable { nav.navigate("chat") }.padding(14.dp)
+                    ) { Text(status.lastReply, style = MaterialTheme.typography.bodyLarge, color = RastoColors.Text, maxLines = 6, overflow = TextOverflow.Ellipsis) }
+                }
+                if (!running && status.lastReply.isBlank()) {
                     Text(
-                        (if (m.role == "user") "Sen: " else "RASTO: ") + m.text,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (m.role == "user") RastoColors.BlueSoft else RastoColors.Text,
-                        maxLines = 3, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(vertical = 3.dp)
+                        "Sağ üstteki güç tuşuyla sürekli dinlemeyi aç ve \"Rasto\" de. Ya da çekirdeğe dokun / aşağıya yaz.",
+                        style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
                     )
                 }
-                OutlinedButton(onClick = { nav.navigate("chat") }, modifier = Modifier.padding(top = 8.dp)) { Text("Sohbete git") }
             }
-        }
-
-        if (commands.isNotEmpty()) {
-            SectionTitle("Son komutlar", Modifier.fillMaxWidth())
-            SectionCard {
-                Column {
-                    commands.take(4).forEach { cmd ->
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
-                            Box(Modifier.size(8.dp).clip(RoundedCornerShape(4.dp)).background(if (cmd.success) RastoColors.Success else RastoColors.Error))
-                            Spacer(Modifier.width(8.dp))
-                            Text(cmd.input, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
+            // Hızlı işlemler
+            LazyRow(Modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(quick) { (label, cmd) ->
+                    Box(
+                        Modifier.clip(RoundedCornerShape(20.dp)).border(1.dp, RastoColors.Outline, RoundedCornerShape(20.dp))
+                            .clickable { vm.send(cmd) }.padding(horizontal = 14.dp, vertical = 8.dp)
+                    ) { Text(label, style = MaterialTheme.typography.labelLarge, color = RastoColors.Text) }
                 }
             }
+            Spacer(Modifier.height(12.dp))
         }
-        Spacer(Modifier.height(24.dp))
+
+        // Yazarak konuş
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { nav.navigate("chat") }) { Icon(Icons.Filled.Chat, "Konuşma geçmişi", tint = RastoColors.TextDim) }
+            OutlinedTextField(
+                value = input, onValueChange = { input = it }, placeholder = { Text("RASTO'ya yaz…") },
+                modifier = Modifier.weight(1f), shape = RoundedCornerShape(24.dp), singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = RastoColors.Cyan, unfocusedBorderColor = RastoColors.Outline)
+            )
+            IconButton(onClick = { if (input.isNotBlank()) { vm.send(input); input = "" } else if (AudioCapture.hasPermission(ctx)) vm.listenOnce() else micLauncher.launch(Manifest.permission.RECORD_AUDIO) }) {
+                Icon(if (input.isNotBlank()) Icons.Filled.Send else Icons.Filled.Mic, "Gönder", tint = RastoColors.Cyan)
+            }
+        }
     }
 }
 
 @Composable
-private fun QuickAction(icon: ImageVector, label: String, onClick: () -> Unit) {
-    Column(
-        Modifier
-            .width(76.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(RastoColors.Surface)
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Icon(icon, null, tint = RastoColors.BlueSoft)
-        Spacer(Modifier.height(6.dp))
-        Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+private fun Hud(icon: ImageVector, label: String, ok: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(6.dp).clip(CircleShape).background(if (ok) RastoColors.Cyan else RastoColors.Error))
+        Spacer(Modifier.width(4.dp))
+        Icon(icon, null, tint = RastoColors.TextDim, modifier = Modifier.size(13.dp))
+        Spacer(Modifier.width(3.dp))
+        Text(label, fontSize = 9.sp, letterSpacing = 1.sp, fontFamily = FontFamily.Monospace, color = RastoColors.TextDim)
     }
 }

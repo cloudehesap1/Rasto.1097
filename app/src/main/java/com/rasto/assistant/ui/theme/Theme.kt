@@ -16,6 +16,8 @@ object RastoColors {
     val Surface2 = Color(0xFF161A21)
     val Outline = Color(0xFF232833)
     val Blue = Color(0xFF2F7BFF)        // kontrollü elektrik mavisi
+    val Cyan = Color(0xFF35D6EA)        // JARVIS camgöbeği
+    val CyanDim = Color(0xFF1A6E80)
     val BlueSoft = Color(0xFF5AA9FF)
     val BlueDim = Color(0xFF1B3A73)
     val Text = Color(0xFFE6E9EF)
@@ -30,7 +32,7 @@ private val scheme = darkColorScheme(
     onPrimary = Color.White,
     primaryContainer = RastoColors.BlueDim,
     onPrimaryContainer = RastoColors.Text,
-    secondary = RastoColors.BlueSoft,
+    secondary = RastoColors.Cyan,
     onSecondary = Color.Black,
     background = RastoColors.Bg,
     onBackground = RastoColors.Text,

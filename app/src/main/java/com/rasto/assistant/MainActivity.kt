@@ -10,8 +10,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Chat
-import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Settings
@@ -49,6 +49,10 @@ import com.rasto.assistant.ui.screens.PermissionsScreen
 import com.rasto.assistant.ui.screens.PrivacyScreen
 import com.rasto.assistant.ui.screens.RoutinesScreen
 import com.rasto.assistant.ui.screens.SettingsScreen
+import com.rasto.assistant.ui.screens.Caps
+import com.rasto.assistant.ui.screens.SetupScreen
+import com.rasto.assistant.ui.screens.SkillsScreen
+import androidx.compose.ui.platform.LocalContext
 import com.rasto.assistant.ui.screens.VoiceSettingsScreen
 import com.rasto.assistant.ui.screens.WakeWordScreen
 import com.rasto.assistant.ui.screens.XiaomiGuideScreen
@@ -84,9 +88,9 @@ private data class Tab(val route: String, val label: String, val icon: ImageVect
 
 private val tabs = listOf(
     Tab("home", "Ana", Icons.Filled.Home),
-    Tab("chat", "Sohbet", Icons.Filled.Chat),
-    Tab("history", "Geçmiş", Icons.Filled.History),
     Tab("memory", "Hafıza", Icons.Filled.Psychology),
+    Tab("skills", "Yetenekler", Icons.Filled.AutoAwesome),
+    Tab("routines", "Rutinler", Icons.Filled.Bolt),
     Tab("settings", "Ayarlar", Icons.Filled.Settings),
 )
 
@@ -97,9 +101,11 @@ private fun RastoRoot(openRoute: String?, consumed: () -> Unit) {
     val snack = remember { SnackbarHostState() }
     val toast by vm.toast.collectAsState()
     LaunchedEffect(toast) { toast?.let { snack.showSnackbar(it); vm.consumeToast() } }
+    val ctx = LocalContext.current
     LaunchedEffect(openRoute) {
         if (openRoute == "permissions") { nav.navigate("settings/permissions"); consumed() }
     }
+    LaunchedEffect(Unit) { if (openRoute == null && Caps.needsSetup(ctx)) nav.navigate("setup") }
     val entry by nav.currentBackStackEntryAsState()
     val current = entry?.destination?.route ?: "home"
 
@@ -107,7 +113,7 @@ private fun RastoRoot(openRoute: String?, consumed: () -> Unit) {
         containerColor = RastoColors.Bg,
         snackbarHost = { SnackbarHost(snack) },
         bottomBar = {
-            NavigationBar(containerColor = RastoColors.Surface) {
+            if (current != "setup") NavigationBar(containerColor = RastoColors.Surface) {
                 tabs.forEach { t ->
                     val selected = current == t.route || current.startsWith(t.route + "/")
                     NavigationBarItem(
@@ -122,8 +128,8 @@ private fun RastoRoot(openRoute: String?, consumed: () -> Unit) {
                         icon = { Icon(t.icon, t.label) },
                         label = { Text(t.label) },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = RastoColors.Blue, selectedTextColor = RastoColors.Blue,
-                            indicatorColor = RastoColors.BlueDim, unselectedIconColor = RastoColors.TextDim, unselectedTextColor = RastoColors.TextDim
+                            selectedIconColor = RastoColors.Cyan, selectedTextColor = RastoColors.Cyan,
+                            indicatorColor = RastoColors.Cyan.copy(alpha = 0.14f), unselectedIconColor = RastoColors.TextDim, unselectedTextColor = RastoColors.TextDim
                         )
                     )
                 }
@@ -135,6 +141,9 @@ private fun RastoRoot(openRoute: String?, consumed: () -> Unit) {
             composable("chat") { ChatScreen(vm) }
             composable("history") { HistoryScreen(vm) }
             composable("memory") { MemoryScreen(vm) }
+            composable("skills") { SkillsScreen(vm, nav) }
+            composable("routines") { RoutinesScreen(vm, nav) }
+            composable("setup") { SetupScreen(vm, nav) }
             composable("settings") { SettingsScreen(vm, nav) }
             composable("settings/ai") { AiSettingsScreen(vm, nav) }
             composable("settings/permissions") { PermissionsScreen(vm, nav) }
