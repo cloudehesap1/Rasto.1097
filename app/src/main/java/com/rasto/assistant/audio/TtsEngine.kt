@@ -26,21 +26,45 @@ interface Speaker {
 }
 
 class TtsEngine(private val context: Context) : Speaker {
-    data class Config(val rate: Float, val pitch: Float, val voice: String, val volume: Float, val localeTag: String)
+    data class Config(val rate: Float, val pitch: Float, val voice: String, val volume: Float, val localeTag: String, val engine: String = "")
 
-    private val ready = CompletableDeferred<Boolean>()
+    @Volatile private var ready = CompletableDeferred<Boolean>()
     private val waiting = ConcurrentHashMap<String, CancellableContinuation<Boolean>>()
     @Volatile private var speaking = false
     var config: Config = Config(1f, 1f, "", 1f, "tr-TR")
     var lastError: String = ""
         private set
 
-    private val tts: TextToSpeech = TextToSpeech(context.applicationContext) { status ->
-        ready.complete(status == TextToSpeech.SUCCESS)
-        if (status != TextToSpeech.SUCCESS) lastError = "Metin okuma motoru başlatılamadı"
+    /** Şu an kullanılan seslendirme motoru paketi ("" = telefonun varsayılanı) */
+    @Volatile var currentEngine: String = ""
+        private set
+    private var tts: TextToSpeech = create("")
+
+    private fun create(engine: String): TextToSpeech {
+        val d = CompletableDeferred<Boolean>()
+        ready = d
+        val listener = TextToSpeech.OnInitListener { status ->
+            d.complete(status == TextToSpeech.SUCCESS)
+            if (status != TextToSpeech.SUCCESS) lastError = "Metin okuma motoru başlatılamadı"
+        }
+        val t = if (engine.isBlank()) TextToSpeech(context.applicationContext, listener) else TextToSpeech(context.applicationContext, listener, engine)
+        currentEngine = engine
+        setup(t)
+        return t
     }
 
-    init {
+    /** Başka bir seslendirme motoruna geç (ör. Google, SherpaTTS/Piper, RHVoice) */
+    @Synchronized
+    fun useEngine(engine: String) {
+        if (engine == currentEngine) return
+        try { tts.stop(); tts.shutdown() } catch (_: Exception) { }
+        tts = create(engine)
+    }
+
+    /** Telefonda yüklü seslendirme motorları (paket, görünen ad) */
+    fun engines(): List<Pair<String, String>> = try { tts.engines.map { it.name to it.label } } catch (_: Exception) { emptyList() }
+
+    private fun setup(tts: TextToSpeech) {
         tts.setAudioAttributes(
             AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ASSISTANT)
@@ -81,7 +105,11 @@ class TtsEngine(private val context: Context) : Speaker {
 
     override suspend fun speak(text: String): Boolean {
         if (text.isBlank()) return true
-        if (!isReady()) return false
+        if (config.engine != currentEngine) useEngine(config.engine)
+        if (!isReady()) {
+            // Seçilen motor açılmadıysa telefonun varsayılanına dön (sessiz kalmasın)
+            if (currentEngine.isNotBlank()) { useEngine(""); if (!isReady()) return false } else return false
+        }
         apply()
         val focus = AudioFocus(context)
         focus.request(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)

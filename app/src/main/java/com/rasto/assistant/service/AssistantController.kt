@@ -86,7 +86,7 @@ class AssistantController(private val c: AppContainer) {
 
     fun applyTtsConfig() {
         val s = c.settings.state.value
-        c.tts.config = TtsEngine.Config(s.ttsRate, s.ttsPitch, s.ttsVoice, s.ttsVolume, s.localeTag)
+        c.tts.config = TtsEngine.Config(s.ttsRate, s.ttsPitch, s.ttsVoice, s.ttsVolume, s.localeTag, s.ttsEngine)
     }
 
     suspend fun speak(text: String): Boolean {

@@ -43,6 +43,8 @@ data class AppSettings(
     val ttsRate: Float = 1.0f,
     val ttsPitch: Float = 1.0f,
     val ttsVoice: String = "",
+    /** Seslendirme motoru paketi ("" = telefonun varsayılanı) */
+    val ttsEngine: String = "",
     val ttsVolume: Float = 1.0f,
     val sttMode: SttMode = SttMode.AUTO,
     val language: String = "tr",
@@ -93,6 +95,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val ttsRate = floatPreferencesKey("tts_rate")
         val ttsPitch = floatPreferencesKey("tts_pitch")
         val ttsVoice = stringPreferencesKey("tts_voice")
+        val ttsEngine = stringPreferencesKey("tts_engine")
         val ttsVolume = floatPreferencesKey("tts_volume")
         val sttMode = stringPreferencesKey("stt_mode")
         val language = stringPreferencesKey("language")
@@ -133,6 +136,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             ttsRate = p[K.ttsRate] ?: d.ttsRate,
             ttsPitch = p[K.ttsPitch] ?: d.ttsPitch,
             ttsVoice = p[K.ttsVoice] ?: d.ttsVoice,
+            ttsEngine = p[K.ttsEngine] ?: d.ttsEngine,
             ttsVolume = p[K.ttsVolume] ?: d.ttsVolume,
             sttMode = p[K.sttMode]?.let { runCatching { SttMode.valueOf(it) }.getOrNull() } ?: d.sttMode,
             language = p[K.language] ?: d.language,
@@ -176,6 +180,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             p[K.ttsRate] = n.ttsRate
             p[K.ttsPitch] = n.ttsPitch
             p[K.ttsVoice] = n.ttsVoice
+            p[K.ttsEngine] = n.ttsEngine
             p[K.ttsVolume] = n.ttsVolume
             p[K.sttMode] = n.sttMode.name
             p[K.language] = n.language

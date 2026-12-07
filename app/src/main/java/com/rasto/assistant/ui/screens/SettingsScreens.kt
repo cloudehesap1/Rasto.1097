@@ -246,7 +246,14 @@ fun WakeWordScreen(vm: MainViewModel, nav: NavController) {
 @Composable
 fun VoiceSettingsScreen(vm: MainViewModel, nav: NavController) {
     val s by vm.settings.collectAsState()
-    val voices = remember(s.language) { vm.c.tts.voices(s.localeTag) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var voices by remember { mutableStateOf<List<android.speech.tts.Voice>>(emptyList()) }
+    val engines = remember(s.ttsEngine) { vm.c.tts.engines() }
+    LaunchedEffect(s.ttsEngine, s.language) {
+        vm.c.tts.useEngine(s.ttsEngine)
+        vm.c.tts.isReady()
+        voices = vm.c.tts.voices(s.localeTag)
+    }
     var rate by remember { mutableFloatStateOf(s.ttsRate) }
     var pitch by remember { mutableFloatStateOf(s.ttsPitch) }
     var vol by remember { mutableFloatStateOf(s.ttsVolume) }
@@ -268,9 +275,42 @@ fun VoiceSettingsScreen(vm: MainViewModel, nav: NavController) {
                 Slider(pitch, { pitch = it }, valueRange = 0.5f..1.8f, onValueChangeFinished = { vm.update { it.copy(ttsPitch = pitch) } })
                 Text("Ses seviyesi: %${(vol * 100).roundToInt()}")
                 Slider(vol, { vol = it }, valueRange = 0.2f..1f, onValueChangeFinished = { vm.update { it.copy(ttsVolume = vol) } })
-                Picker("Ses", s.ttsVoice.ifBlank { "Varsayılan" }, listOf("") + voices.map { it.name }, { it.ifBlank { "Varsayılan" } }) { v -> vm.update { it.copy(ttsVoice = v) } }
+                Picker(
+                    "Seslendirme motoru",
+                    engines.firstOrNull { it.first == s.ttsEngine }?.second ?: "Telefonun varsayılanı",
+                    listOf("" to "Telefonun varsayılanı") + engines, { it.second }
+                ) { e -> vm.update { it.copy(ttsEngine = e.first, ttsVoice = "") } }
+                val label = { v: android.speech.tts.Voice ->
+                    val tags = buildList {
+                        if (v.isNetworkConnectionRequired || v.name.contains("network")) add("internet · en doğal")
+                        else if (v.quality >= android.speech.tts.Voice.QUALITY_HIGH) add("yüksek kalite")
+                        if (v.features?.contains("notInstalled") == true) add("indirilmemiş")
+                    }
+                    v.name + if (tags.isEmpty()) "" else " (" + tags.joinToString(", ") + ")"
+                }
+                Picker("Ses", voices.firstOrNull { it.name == s.ttsVoice }?.let(label) ?: s.ttsVoice.ifBlank { "Varsayılan" },
+                    listOf<android.speech.tts.Voice?>(null) + voices, { it?.let(label) ?: "Varsayılan" }) { v -> vm.update { it.copy(ttsVoice = v?.name ?: "") } }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = {
+                        val i = android.content.Intent(android.speech.tts.TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        if (s.ttsEngine.isNotBlank()) i.setPackage(s.ttsEngine)
+                        try { ctx.startActivity(i) } catch (_: Exception) {
+                            try { ctx.startActivity(android.content.Intent("com.android.settings.TTS_SETTINGS").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { }
+                        }
+                    }) { Text("Ses paketleri") }
+                }
                 if (voices.isEmpty()) Text("Cihazdaki TTS motorunda bu dil için ses bulunamadı. Ayarlar > Metin okuma çıkışı'ndan Türkçe ses paketi indirebilirsin.", color = RastoColors.Warning, style = MaterialTheme.typography.bodyMedium)
                 Button(onClick = { vm.update { it.copy(ttsRate = rate, ttsPitch = pitch, ttsVolume = vol) }; vm.send("merhaba") }) { Text("Dene") }
+            }
+        }
+        SectionTitle("Daha gerçekçi ses")
+        SectionCard {
+            Column {
+                Text("1) Google ses motoru: \"Ses\" listesinde \"internet · en doğal\" yazan Türkçe sesi seç (en doğal Türkçe ses, internet ister).", style = MaterialTheme.typography.bodyMedium)
+                Text("2) İnternetsiz yapay zekâ sesi: açık kaynak SherpaTTS uygulamasını kur, içinden Türkçe Piper sesini (fahrettin / fettah / dfki) indir, sonra yukarıda motor olarak SherpaTTS'i seç.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
+                OutlinedButton(onClick = {
+                    try { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://f-droid.org/packages/org.woheller69.ttsengine/")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { }
+                }, modifier = Modifier.padding(top = 6.dp)) { Text("SherpaTTS'i indir (F-Droid)") }
             }
         }
         SectionTitle("Davranış")
