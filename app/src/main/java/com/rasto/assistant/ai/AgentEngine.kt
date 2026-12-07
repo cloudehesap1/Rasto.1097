@@ -201,7 +201,8 @@ class AgentEngine(private val c: AppContainer) {
             }
         }
         // 4) Niyet anlama
-        val parsed = local.parse(text)
+        val parsed0 = local.parse(text)
+        val parsed = parsed0.copy(calls = restoreCase(parsed0.calls, text))
         val settings = c.settings.state.value
         val llm = c.llm()
         val online = Net.isOnline(c.app)
@@ -220,6 +221,11 @@ class AgentEngine(private val c: AppContainer) {
                 }
                 return AgentReply("Yapay zekâ servisine ulaşılamadı: ${shortErr(e)}", success = false, engine = "yapay zekâ")
             }
+        }
+        // Kurallar tam anlayamadıysa: telefondaki yapay zekâ "ne demek istedi?" diye yorumlasın
+        val unsure = !parsed.confident || parsed.calls.all { it.args["_fallback"] == true }
+        if (unsure && llm == null) {
+            understandOnDevice(text)?.let { calls -> return execute(restoreCase(calls, text), "telefondaki yapay zekâ") }
         }
         if (parsed.calls.isNotEmpty()) return execute(parsed.calls, "yerel")
         val hint = when {
@@ -372,6 +378,59 @@ KURALLAR:
         val prefix = if (say.isNotBlank() && calls.none { it.tool in summarizeTools } && say.length < 160 && !r.expectReply &&
             calls.all { it.tool in setOf("say") }) "$say " else ""
         return r.copy(speech = (prefix + r.speech).trim(), expectReply = r.expectReply || expect)
+    }
+
+    /**
+     * Kural motoru cümleyi tam anlayamadığında telefondaki açık kaynak yapay zekâya (Qwen) "ne demek istedi?" diye sorar.
+     * Kısa ve sınırlı bir araç listesi verilir; çıkan sonuç yine araç kayıt defterinde doğrulanır, mesaj/arama yine onay ister.
+     */
+    private suspend fun understandOnDevice(text: String): List<ToolCall>? {
+        val s = c.settings.state.value
+        if (!s.useOnDeviceAi) return null
+        val client = c.onDevice.client(s.localModel) ?: return null
+        val sys = """Sen RASTO adlı Türkçe telefon asistanının anlama birimisin. Kullanıcının söylediği cümlenin NE DEMEK İSTEDİĞİNİ anla ve aşağıdaki araçlardan birine çevir. Yalnızca tek satır JSON yaz, açıklama yazma.
+Araçlar:
+whatsapp_send {"contact":kişi,"message":gönderilecek metin}  (WhatsApp'tan mesaj yaz/at/gönder)
+sms_send {"contact","message"}
+phone_call {"contact"}  (birini ara)
+whatsapp_read {"contact"}  (gelen mesajı oku)
+youtube {"query"}  (şarkı, müzik, video aç)
+alarm {"hour","minute","day":"today|tomorrow"}
+reminder {"text","in_minutes"}
+timer {"seconds"}
+open_app {"name"}
+weather {"city"}
+web_search {"query"}  (bilgi sorusu)
+flashlight {"state":"on|off"}
+volume {"action":"up|down|set|mute","level"}
+notes {"action":"add","text"}
+none {"say": kısa Türkçe cevap}  (sohbet, hiçbiri değilse)
+Kurallar: Mesaj metnini kullanıcının söylediği gibi koru; "WhatsApp üzerinden", "mesaj yaz", sondaki "yaz/de/gönder" mesajın parçası DEĞİLDİR. Kişi adını ekleriyle değil yalın yaz (Hakan'a -> Hakan).
+Örnek: "Hakan'a WhatsApp üzerinden mesaj yaz nasılsın iyi misin yaz" -> {"tool":"whatsapp_send","args":{"contact":"Hakan","message":"Nasılsın iyi misin"}}
+Örnek: "biraz müzik dinlemek istiyorum tarkan olsun" -> {"tool":"youtube","args":{"query":"Tarkan"}}
+Örnek: "annemle konuşmam lazım" -> {"tool":"phone_call","args":{"contact":"annem"}}"""
+        val raw = try {
+            kotlinx.coroutines.withTimeoutOrNull(25_000) { client.complete(sys, listOf("user" to text)) }
+        } catch (_: Exception) { null } ?: return null
+        val obj = extractJson(raw) ?: return null
+        val tool = obj.optString("tool").trim()
+        if (tool.isBlank()) return null
+        if (tool == "none") {
+            val say = obj.optJSONObject("args")?.optString("say")?.takeIf { it.isNotBlank() } ?: obj.optString("say")
+            return if (say.isNullOrBlank()) null else listOf(ToolCall("say", mapOf("text" to say)))
+        }
+        val args = jsonToMap(obj.optJSONObject("args") ?: JSONObject())
+        val call = ToolCall(tool, args)
+        return if (c.registry.validate(call) is ToolRegistry.Validation.Ok) listOf(call) else null
+    }
+
+    /** Ayrıştırıcı küçük harfe çevirir; mesaj metnini kullanıcının yazdığı büyük/küçük harflerle geri getir. */
+    private fun restoreCase(calls: List<ToolCall>, original: String): List<ToolCall> = calls.map { call ->
+        val m = call.args["message"] as? String ?: return@map call
+        val lo = TurkishText.lower(original)
+        val i = lo.indexOf(TurkishText.lower(m))
+        if (i < 0 || lo.length != original.length) call
+        else call.copy(args = call.args + ("message" to original.substring(i, i + m.length).replaceFirstChar { it.uppercase() }))
     }
 
     private fun extractJson(raw: String): JSONObject? {
