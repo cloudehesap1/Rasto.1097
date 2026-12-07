@@ -246,7 +246,7 @@ class RastoVoiceService : Service() {
                 }
                 if (reply.expectReply || c.agent.hasPending()) {
                     ctl.setState(AssistantState.WAITING_FOR_FOLLOW_UP)
-                    command = listen(s, 6000)
+                    command = if (c.agent.wantsDictation()) dictate(s, 8000) else listen(s, 6000)
                     if (command == null && c.agent.hasPending()) {
                         c.agent.cancelPending()
                         ctl.speak("Cevap gelmedi, işlemi iptal ettim.")
@@ -267,8 +267,25 @@ class RastoVoiceService : Service() {
         return if (words.any { it in verbs }) "İşlem gerçekleştiriyor" else "Düşünüyor"
     }
 
+    /**
+     * Mesaj yazdırma (dikte): kullanıcı nefes almak için durunca kesmez. Bir parça bittikten sonra
+     * kısa bir süre daha dinler; konuşmaya devam ederse ekler. Uzun süre susunca biter.
+     */
+    private suspend fun dictate(s: AppSettings, maxMs: Long): String? {
+        val parts = ArrayList<String>()
+        val first = listen(s, maxMs, silenceMs = 2500) ?: return null
+        parts.add(first)
+        val started = System.currentTimeMillis()
+        while (System.currentTimeMillis() - started < 45_000) {
+            c.controller.setHeard(parts.joinToString(" ") + " …")
+            val more = listen(s, 2200, silenceMs = 2500, quiet = true) ?: break
+            parts.add(more)
+        }
+        return parts.joinToString(" ").also { c.controller.setHeard(it) }
+    }
+
     /** Komut dinler; müzik çalıyorsa dinleme süresince duraklatılır. */
-    private suspend fun listen(s: AppSettings, maxMs: Long): String? {
+    private suspend fun listen(s: AppSettings, maxMs: Long, silenceMs: Long = 1500, quiet: Boolean = false): String? {
         val ctl = c.controller
         val focus = AudioFocus(this)
         focus.request(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
@@ -276,13 +293,13 @@ class RastoVoiceService : Service() {
             val modelReady = c.models.loadedModel() != null
             val onPartial: (String) -> Unit = { ctl.setHeard(it) }
             val r: SttResult = when (s.sttMode) {
-                SttMode.OFFLINE -> c.offlineStt.listen(maxMs, onPartial)
-                SttMode.ANDROID -> c.androidStt.listen(maxMs, onPartial)
+                SttMode.OFFLINE -> c.offlineStt.listen(maxMs, silenceMs, onPartial)
+                SttMode.ANDROID -> c.androidStt.listen(maxMs, silenceMs, onPartial)
                 SttMode.AUTO -> {
-                    if (!Net.isOnline(this) && modelReady) c.offlineStt.listen(maxMs, onPartial)
+                    if (!Net.isOnline(this) && modelReady) c.offlineStt.listen(maxMs, silenceMs, onPartial)
                     else {
-                        val a = c.androidStt.listen(maxMs, onPartial)
-                        if (a is SttResult.Error && a.canFallback && modelReady) c.offlineStt.listen(maxMs, onPartial) else a
+                        val a = c.androidStt.listen(maxMs, silenceMs, onPartial)
+                        if (a is SttResult.Error && a.canFallback && modelReady) c.offlineStt.listen(maxMs, silenceMs, onPartial) else a
                     }
                 }
             }
@@ -290,6 +307,7 @@ class RastoVoiceService : Service() {
                 is SttResult.Text -> r.text
                 SttResult.NoSpeech -> null
                 is SttResult.Error -> {
+                    if (quiet) return null
                     ctl.setState(AssistantState.ERROR, r.message)
                     focus.abandon()
                     ctl.speak("Seni anlayamadım. ${r.message}.")

@@ -26,7 +26,13 @@ sealed class SttResult {
 }
 
 interface SpeechToText {
-    suspend fun listen(maxMs: Long, onPartial: (String) -> Unit = {}): SttResult
+    /**
+     * @param maxMs konuşmanın BAŞLAMASI için beklenecek süre. Konuşma başladıktan sonra cümle yarıda kesilmez;
+     *              kullanıcı [silenceMs] kadar susunca (en fazla [HARD_CAP_MS]) biter.
+     */
+    suspend fun listen(maxMs: Long, silenceMs: Long = 1500, onPartial: (String) -> Unit = {}): SttResult
+
+    companion object { const val HARD_CAP_MS = 30_000L }
 }
 
 /** Android'in sistem ses tanıma servisi (genellikle Google). Türkçe doğruluğu yüksektir. */
@@ -34,10 +40,11 @@ class AndroidSpeechToText(private val context: Context, private val localeTag: (
 
     fun available(): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
 
-    override suspend fun listen(maxMs: Long, onPartial: (String) -> Unit): SttResult = withContext(Dispatchers.Main) {
+    override suspend fun listen(maxMs: Long, silenceMs: Long, onPartial: (String) -> Unit): SttResult = withContext(Dispatchers.Main) {
         if (!available()) return@withContext SttResult.Error("Cihazda ses tanıma servisi bulunamadı", true)
         suspendCancellableCoroutine<SttResult> { cont ->
             val done = AtomicBoolean(false)
+            val began = AtomicBoolean(false)
             val handler = Handler(Looper.getMainLooper())
             val sr = try { SpeechRecognizer.createSpeechRecognizer(context) } catch (e: Exception) {
                 cont.resume(SttResult.Error("Ses tanıma başlatılamadı", true)); return@suspendCancellableCoroutine
@@ -51,7 +58,7 @@ class AndroidSpeechToText(private val context: Context, private val localeTag: (
             }
             sr.setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) {}
-                override fun onBeginningOfSpeech() {}
+                override fun onBeginningOfSpeech() { began.set(true) }
                 override fun onRmsChanged(rmsdB: Float) { AudioLevel.set(((rmsdB + 2f) / 12f).coerceIn(0f, 1f)) }
                 override fun onBufferReceived(buffer: ByteArray?) {}
                 override fun onEndOfSpeech() {}
@@ -73,7 +80,7 @@ class AndroidSpeechToText(private val context: Context, private val localeTag: (
                     finish(if (best != null) SttResult.Text(best, "android") else SttResult.NoSpeech)
                 }
                 override fun onPartialResults(partialResults: Bundle?) {
-                    partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let(onPartial)
+                    partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.takeIf { it.isNotBlank() }?.let { began.set(true); onPartial(it) }
                 }
                 override fun onEvent(eventType: Int, params: Bundle?) {}
             })
@@ -85,13 +92,20 @@ class AndroidSpeechToText(private val context: Context, private val localeTag: (
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
                 putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
-                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1200L)
-                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1000L)
+                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, silenceMs)
+                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, (silenceMs - 300).coerceAtLeast(700))
             }
+            // Konuşma hiç başlamadıysa bırak; başladıysa kullanıcı susana kadar dinlemeye devam et
+            handler.postDelayed({
+                if (!began.get()) {
+                    try { sr.stopListening() } catch (_: Exception) {}
+                    handler.postDelayed({ finish(SttResult.NoSpeech) }, 2500)
+                }
+            }, maxMs)
             handler.postDelayed({
                 try { sr.stopListening() } catch (_: Exception) {}
                 handler.postDelayed({ finish(SttResult.NoSpeech) }, 2500)
-            }, maxMs)
+            }, SpeechToText.HARD_CAP_MS)
             cont.invokeOnCancellation {
                 Handler(Looper.getMainLooper()).post {
                     if (done.compareAndSet(false, true)) {
@@ -110,7 +124,7 @@ class OfflineSpeechToText(
     private val models: VoskModelManager,
     private val useEffects: () -> Boolean,
 ) : SpeechToText {
-    override suspend fun listen(maxMs: Long, onPartial: (String) -> Unit): SttResult = withContext(Dispatchers.IO) {
+    override suspend fun listen(maxMs: Long, silenceMs: Long, onPartial: (String) -> Unit): SttResult = withContext(Dispatchers.IO) {
         val model = models.ensureModel() ?: return@withContext SttResult.Error("Çevrimdışı ses modeli yüklü değil", false)
         val rec = try { Recognizer(model, AudioCapture.SAMPLE_RATE.toFloat()) } catch (e: Throwable) {
             return@withContext SttResult.Error("Çevrimdışı tanıyıcı açılamadı", false)
@@ -122,7 +136,7 @@ class OfflineSpeechToText(
             val frame = ShortArray(AudioCapture.FRAME)
             val start = System.currentTimeMillis()
             var started = false
-            var silence = 0
+            var lastSpeech = start
             val buf = StringBuilder()
             while (true) {
                 coroutineContext.ensureActive()
@@ -133,16 +147,16 @@ class OfflineSpeechToText(
                 val elapsed = System.currentTimeMillis() - start
                 if (!started) {
                     if (speech) started = true
-                    else if (elapsed > 5000) return@withContext SttResult.NoSpeech
+                    else if (elapsed > maxMs) return@withContext SttResult.NoSpeech
                 }
                 if (rec.acceptWaveForm(frame, n)) {
                     val t = field(rec.result, "text"); if (t.isNotBlank()) { buf.append(t).append(' '); onPartial(buf.toString()) }
                 } else {
                     val p = field(rec.partialResult, "partial"); if (p.isNotBlank()) onPartial(buf.toString() + p)
                 }
-                silence = if (speech) 0 else silence + 1
-                if (started && (silence >= 12 || elapsed > maxMs)) break
-                if (elapsed > maxMs + 2000) break
+                if (speech) lastSpeech = System.currentTimeMillis()
+                if (started && System.currentTimeMillis() - lastSpeech > silenceMs) break
+                if (elapsed > SpeechToText.HARD_CAP_MS) break
             }
             buf.append(field(rec.finalResult, "text"))
             val text = buf.toString().trim()

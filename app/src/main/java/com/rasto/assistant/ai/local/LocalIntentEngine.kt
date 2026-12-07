@@ -633,9 +633,10 @@ class LocalIntentEngine(
         val viaWa = has(c, "whatsapp", "vatsap", "watsap")
         val cc = c.replace(Regex("(whatsapp|vatsap|watsap)('?(tan|dan|den|ten|ta|da|tan|dan))?"), " ").replace(Regex("\\s+"), " ").trim()
         // "Kadir 2 kişisine mesaj yaz burada kar yağıyor", "Ahmet'e mesaj at: geliyorum"
-        Regex("^(.+?)(?: kişisine|'?(?:y[ae]|n[ae]|[ae])) (?:bir )?mesaj (?:yaz|at|gönder|yolla)(?:ar mısın|sana|ın)?:? (.+)$").find(cc)?.let { mm ->
+        (Regex("^(.+?)(?: kişisine|'?(?:y[ae]|n[ae]|[ae])) (?:bir )?mesaj (?:yaz|at|gönder|yolla)(?:ar mısın|sana|ın)?:? (.+)$").find(cc)
+            ?: if (viaWa || has(c, "kişisine")) Regex("^(.+?)(?: kişisine|'?(?:y[ae]|n[ae]|[ae])) (?:yaz|gönder|yolla)(?:ar mısın|sana|ın)?:? (.+)$").find(cc) else null)?.let { mm ->
             val to = mm.groupValues[1].trim()
-            var body = mm.groupValues[2].trim().removePrefix("şunu ").removePrefix("şöyle ").removeSuffix(" diye")
+            var body = mm.groupValues[2].trim().removePrefix("şunu ").removePrefix("şöyle ").removePrefix("de ki ").removePrefix("ki ").removeSuffix(" diye")
             if (to.split(' ').size <= 3 && body.isNotBlank() && to !in setOf("bana", "sana", "ona", "kendime")) {
                 body = body.replace(Regex("(?<![\\p{L}\\d])rasta(?![\\p{L}\\d])"), "Rasto")
                 return ToolCall("whatsapp_send", mapOf("contact" to contactName(to), "message" to body.replaceFirstChar { it.uppercase() }))

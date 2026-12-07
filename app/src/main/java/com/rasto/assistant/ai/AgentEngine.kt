@@ -55,6 +55,23 @@ class AgentEngine(private val c: AppContainer) {
     private val summarizeTools = setOf("web_search", "news")
 
     fun hasPending(): Boolean = pendingConfirm != null || pendingClarify != null
+
+    /** Sıradaki cevap uzun bir mesaj metni olabilir mi (dikte modu: kullanıcı durunca kesme) */
+    fun wantsDictation(): Boolean =
+        pendingClarify?.argName in setOf("message", "text", "hint") ||
+            pendingConfirm?.call?.tool in setOf("whatsapp_send", "sms_send") ||
+            c.convo.draftContact != null
+
+    /** "Ne yazayım?" cevabındaki tekrar edilmiş komutu ve "şunu yaz" gibi kalıpları temizler. */
+    private fun cleanDictated(pq: Pending, text: String): String {
+        val p = local.parse(text).calls.firstOrNull { it.tool == pq.call.tool }
+        val m = p?.args?.get("message")?.toString()
+        if (!m.isNullOrBlank()) return m
+        return text.trim()
+            .replace(Regex("^(?i)(şunu yaz|şöyle yaz|şunu de|yaz ki|de ki|şunu|şöyle)(?=[\\s,:]|$)[,:]?\\s*"), "")
+            .replace(Regex("\\s+(diye yaz|diye gönder|olarak yaz|yaz)$", RegexOption.IGNORE_CASE), "")
+            .trim().replaceFirstChar { it.uppercase() }
+    }
     fun cancelPending() { pendingConfirm = null; pendingClarify = null }
 
     suspend fun handle(input: String, allowRoutines: Boolean = true): AgentReply {
@@ -127,6 +144,15 @@ class AgentEngine(private val c: AppContainer) {
                     pendingClarify = pq
                     return AgentReply("Saati anlayamadım. Örneğin \"sabah sekizde\" ya da \"yarım saat sonra\" diyebilirsin.", expectReply = true)
                 }
+            } else if (arg == "message" && pq.options.isEmpty()) {
+                // Kullanıcı komutu tekrar ederek mesajı söylediyse ("Kadir 2'ye yaz eğer bu mesaj...") yalnızca mesajı al
+                val again = local.parse(text).calls.firstOrNull { it.tool == pq.call.tool }
+                if (again != null && again.args["message"] == null && again.args["contact"] != null) {
+                    pendingClarify = pq
+                    return AgentReply("Dinliyorum, ne yazayım? Rahat konuş, sen susunca yazarım.", expectReply = true)
+                }
+                val msg = cleanDictated(pq, text)
+                if (msg.isNotBlank()) return execute(listOf(pq.call.copy(args = pq.call.args + ("message" to msg))) + pq.rest, "soru")
             } else if (choice != null && arg != null) {
                 return execute(listOf(pq.call.copy(args = pq.call.args + (arg to choice))) + pq.rest, "soru")
             }
