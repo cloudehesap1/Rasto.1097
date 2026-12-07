@@ -70,6 +70,8 @@ data class AppSettings(
     val useOnDeviceAi: Boolean = true,
     /** Telefon açılınca "RASTO'yu başlat" bildirimi göster */
     val bootPrompt: Boolean = true,
+    /** Bluetooth kulaklık bağlıyken komutu kulaklık mikrofonundan dinle */
+    val headsetMic: Boolean = true,
 ) {
     val effectiveBaseUrl: String get() = aiBaseUrl.ifBlank { aiProvider.defaultBaseUrl }
     val effectiveModel: String get() = aiModel.ifBlank { aiProvider.defaultModel }
@@ -109,6 +111,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val localModel = stringPreferencesKey("local_model")
         val useOnDevice = booleanPreferencesKey("use_on_device_ai")
         val bootPrompt = booleanPreferencesKey("boot_prompt")
+        val headsetMic = booleanPreferencesKey("headset_mic")
     }
 
     val flow: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -145,6 +148,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             localModel = p[K.localModel] ?: d.localModel,
             useOnDeviceAi = p[K.useOnDevice] ?: d.useOnDeviceAi,
             bootPrompt = p[K.bootPrompt] ?: d.bootPrompt,
+            headsetMic = p[K.headsetMic] ?: d.headsetMic,
         )
     }
 
@@ -184,6 +188,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             p[K.localModel] = n.localModel
             p[K.useOnDevice] = n.useOnDeviceAi
             p[K.bootPrompt] = n.bootPrompt
+            p[K.headsetMic] = n.headsetMic
         }
     }
 }

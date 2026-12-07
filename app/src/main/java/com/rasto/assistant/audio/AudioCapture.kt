@@ -56,7 +56,12 @@ class AudioCapture(private val context: Context, private val useEffects: Boolean
         if (minBuf <= 0) { lastError = "Bu cihaz 16 kHz kaydı desteklemiyor"; return false }
         val size = maxOf(minBuf * 2, SAMPLE_RATE) // en az 0,5 sn tampon
         val r = try {
-            AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, size)
+            // Kulaklık mikrofonu açıksa (komut dinlenirken) kaydı ona yönlendir
+            val headset = HeadsetMic.inputDevice(context)
+            val src = if (headset != null) MediaRecorder.AudioSource.VOICE_COMMUNICATION else MediaRecorder.AudioSource.VOICE_RECOGNITION
+            AudioRecord(src, SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, size).also { rec ->
+                if (headset != null) try { rec.setPreferredDevice(headset) } catch (_: Exception) { }
+            }
         } catch (e: Exception) {
             lastError = "Mikrofon açılamadı: ${e.message}"; return false
         }

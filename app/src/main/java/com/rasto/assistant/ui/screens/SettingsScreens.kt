@@ -284,6 +284,7 @@ fun VoiceSettingsScreen(vm: MainViewModel, nav: NavController) {
                 SwitchRow("Yabancı dildeki mesajları Türkçeye çevir", "Rusça, İngilizce vb. WhatsApp mesajlarını okurken Türkçesini de söyler", s.autoTranslateMessages) { v -> vm.update { it.copy(autoTranslateMessages = v) } }
                 SwitchRow("Duyururken mesaj içeriğini de oku", "Kapalıyken yalnızca gönderen söylenir", s.readWhatsAppContent) { v -> vm.update { it.copy(readWhatsAppContent = v) } }
                 SwitchRow("Sohbet ekranındaki cevapları seslendir", null, s.speakChatReplies) { v -> vm.update { it.copy(speakChatReplies = v) } }
+                SwitchRow("Bluetooth kulaklık mikrofonunu kullan", "Kulaklık bağlıyken komutu kulaklığın mikrofonundan dinler. Müzik normal kalitede çalar; yalnızca komut söylerken birkaç saniye durur. (\"Rasto\" kelimesi telefonun mikrofonundan duyulur ya da kulaklık tuşuna uzun bas.)", s.headsetMic) { v -> vm.update { it.copy(headsetMic = v) } }
                 SwitchRow("Telefon açılınca başlatma bildirimi", "Android, mikrofon servisinin açılışta kendiliğinden başlamasına izin vermez; tek dokunuşla başlatman için bildirim gösterilir", s.bootPrompt) { v -> vm.update { it.copy(bootPrompt = v) } }
             }
         }

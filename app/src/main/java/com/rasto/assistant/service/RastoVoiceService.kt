@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 import com.rasto.assistant.R
 import com.rasto.assistant.RastoApp
 import com.rasto.assistant.TileTrampolineActivity
+import com.rasto.assistant.audio.HeadsetMic
 import com.rasto.assistant.audio.AudioCapture
 import com.rasto.assistant.audio.AudioFocus
 import com.rasto.assistant.audio.SttResult
@@ -219,6 +220,8 @@ class RastoVoiceService : Service() {
             var command = pending
             pending = null
             if (command == null) {
+                // Kulaklık mikrofonunu bip sesinden ÖNCE aç: bip duyulduğunda mikrofon hazır olsun
+                if (s.headsetMic && HeadsetMic.available(this)) HeadsetMic.start(this)
                 if (s.beepOnWake) c.tts.beep()
                 if (s.sayListening) { ctl.setState(AssistantState.SPEAKING); ctl.speak("Dinliyorum.") }
                 ctl.setState(AssistantState.LISTENING)
@@ -273,22 +276,25 @@ class RastoVoiceService : Service() {
      */
     private suspend fun dictate(s: AppSettings, maxMs: Long): String? {
         val parts = ArrayList<String>()
-        val first = listen(s, maxMs, silenceMs = 2500) ?: return null
+        val first = listen(s, maxMs, silenceMs = 2500, keepHeadset = true) ?: run { HeadsetMic.stop(this); return null }
         parts.add(first)
         val started = System.currentTimeMillis()
         while (System.currentTimeMillis() - started < 45_000) {
             c.controller.setHeard(parts.joinToString(" ") + " …")
-            val more = listen(s, 2200, silenceMs = 2500, quiet = true) ?: break
+            val more = listen(s, 2200, silenceMs = 2500, quiet = true, keepHeadset = true) ?: break
             parts.add(more)
         }
+        HeadsetMic.stop(this)
         return parts.joinToString(" ").also { c.controller.setHeard(it) }
     }
 
     /** Komut dinler; müzik çalıyorsa dinleme süresince duraklatılır. */
-    private suspend fun listen(s: AppSettings, maxMs: Long, silenceMs: Long = 1500, quiet: Boolean = false): String? {
+    private suspend fun listen(s: AppSettings, maxMs: Long, silenceMs: Long = 1500, quiet: Boolean = false, keepHeadset: Boolean = false): String? {
         val ctl = c.controller
         val focus = AudioFocus(this)
         focus.request(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+        // Bluetooth kulaklık bağlıysa komutu kulaklık mikrofonundan dinle (müzik zaten duraklatıldı)
+        if (s.headsetMic && !HeadsetMic.isActive && HeadsetMic.available(this)) HeadsetMic.start(this)
         try {
             val modelReady = c.models.loadedModel() != null
             val onPartial: (String) -> Unit = { ctl.setHeard(it) }
@@ -315,6 +321,7 @@ class RastoVoiceService : Service() {
                 }
             }
         } finally {
+            if (!keepHeadset) HeadsetMic.stop(this)
             focus.abandon()
         }
     }
@@ -359,6 +366,7 @@ class RastoVoiceService : Service() {
     }
 
     override fun onDestroy() {
+        HeadsetMic.stop(this)
         loop?.cancel()
         scope.cancel()
         releaseWakeLock()

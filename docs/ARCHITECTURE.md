@@ -44,7 +44,11 @@ Geliştirme ortamında Android cihaz yok; aşağıdakiler derleniyor ve mantık 
 7. **Uyandırma kelimesinin son ayarı** – yanlış uyanma azaltıldı; kaçırma oranı cihazda ölçülmeli.
 8. **Açılışta "RASTO hazır" bildirimi** – Android 14, mikrofon servisinin açılışta kendiliğinden başlamasına izin vermez; bu yüzden dokunmak gerekir.
 
+9. **Bluetooth kulaklık mikrofonu** (`audio/HeadsetMic`) – yalnızca komut dinlenirken SCO/LE Audio açılır, sonra kapanır; kulaklık modeline göre davranış değişebilir.
+
 ## 5. Android'in izin vermediği şeyler (dürüst sınırlar)
+
+- Klasik Bluetooth kulaklıkta yüksek kaliteli müzik (A2DP) ile kulaklık mikrofonu (HFP) aynı anda çalışamaz. Bu yüzden "Rasto" kelimesi telefonun mikrofonundan duyulur; komut ise kulaklık mikrofonundan dinlenir (müzik o birkaç saniye durur, sonra normal kalitede devam eder). Kulaklık tuşuna uzun basmak da RASTO'yu başlatır (asistan olarak seçildiyse).
 
 - Ekran kilitliyken başka uygulama açmak: kilit ekranında açılır, kilidi kullanıcı açar.
 - Sistem düzeyinde "Hey Google" tarzı donanım uyandırması yalnızca üretici uygulamalarına açıktır.
