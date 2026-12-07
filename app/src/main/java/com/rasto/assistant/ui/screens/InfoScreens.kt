@@ -115,7 +115,7 @@ fun PrivacyScreen(vm: MainViewModel, nav: NavController) {
                     "• Uyandırma kelimesi tamamen telefonda algılanır. \"Rasto\" demeden önceki sesler kaydedilmez, hiçbir sunucuya gönderilmez.\n" +
                     "• Komutun metne çevrilmesi: Android ses tanıma seçiliyse komut sesin cihazdaki ses tanıma servisine (genellikle Google) gider; \"Yalnızca çevrimdışı\" seçersen hiçbir ses telefondan çıkmaz.\n" +
                     "• Yapay zekâ sağlayıcı eklediysen yalnızca komut METNİ ve kısa bağlam o sağlayıcıya gönderilir.\n" +
-                    "• WhatsApp mesajları yalnızca bildirimlerden, bellekte okunur; diske yazılmaz.\n" +
+                    "• WhatsApp mesajları bildirimlerden okunur; istersen son 100 mesaj (en fazla 7 gün) yalnızca bu telefonda saklanır, hiçbir yere gönderilmez. Erişilebilirlik izni verirsen RASTO yalnızca WhatsApp sohbet listesini okur, sohbetlere girmez.\n" +
                     "• Mesaj göndermek, dosya silmek, hafızayı silmek gibi işlemler her zaman onayını ister.\n" +
                     "• API anahtarları Android Keystore ile şifreli saklanır.",
                 style = MaterialTheme.typography.bodyMedium
@@ -125,6 +125,11 @@ fun PrivacyScreen(vm: MainViewModel, nav: NavController) {
         SectionCard {
             Column {
                 SwitchRow("Konuşma geçmişini kaydet", "Kapalıyken sohbetler cihazda saklanmaz", s.saveConversations) { v -> vm.update { it.copy(saveConversations = v) } }
+                SwitchRow("WhatsApp mesaj geçmişini sakla", "Bildirimlerden gelen son 100 mesaj (7 gün) yalnızca bu telefonda saklanır; bildirimi silsen de okuyabilirim", s.keepWhatsAppHistory) { v ->
+                    vm.update { it.copy(keepWhatsAppHistory = v) }
+                    com.rasto.assistant.whatsapp.WhatsAppStore.keepHistory = v
+                    if (!v) com.rasto.assistant.whatsapp.WhatsAppStore.clear()
+                }
                 SwitchRow("Kişisel hafıza", "Kapalıyken \"bunu hatırla\" kaydetmez ve yapay zekâya gönderilmez", s.memoryEnabled) { v -> vm.update { it.copy(memoryEnabled = v) } }
             }
         }

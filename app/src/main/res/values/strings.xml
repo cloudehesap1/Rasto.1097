@@ -2,4 +2,5 @@
 <resources>
     <string name="app_name">RASTO</string>
     <string name="slogan">Telefonunu yönet. Bilgiye ulaş. Sadece RASTO\'ya seslen.</string>
+    <string name="accessibility_desc">RASTO bu izni yalnızca "son WhatsApp mesajımı oku" dediğinde WhatsApp sohbet listesindeki son mesaj önizlemelerini okumak için kullanır. Sohbetlerin içine girmez, mesaj göndermez, başka uygulamaları okumaz.</string>
 </resources>

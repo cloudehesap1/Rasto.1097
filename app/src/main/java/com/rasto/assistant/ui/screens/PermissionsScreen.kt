@@ -74,6 +74,7 @@ private fun items(): List<PermItem> = buildList {
         )
     )
     add(PermItem("Bildirim erişimi (WhatsApp)", "WhatsApp mesajlarını okumak ve bildirimden yanıtlamak için. İstediğin zaman kapatabilirsin.", { WhatsAppStore.listenerEnabled(it) }, intent = { Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) }))
+    add(PermItem("WhatsApp okuyucu (erişilebilirlik)", "Okuduğun mesajlar dahil WhatsApp'taki son mesajı okuyabilmek için. Yalnızca WhatsApp sohbet listesini okur, sohbetlere girmez. Listede RASTO'yu bulamazsan: Uygulama bilgileri > sağ üst ⋮ > 'Kısıtlanmış ayarlara izin ver'.", { com.rasto.assistant.access.RastoAccessibilityService.isEnabled(it) }, intent = { Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS) }))
     add(PermItem("Diğer uygulamaların üzerinde göster", "RASTO arka plandayken YouTube, arama ekranı, ayarlar gibi ekranları açabilmesi için. Xiaomi'de ayrıca 'Arka planda açılır pencere' iznini aç.", { Settings.canDrawOverlays(it) }, intent = { Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkgUri(it)) }))
     add(PermItem("Pil optimizasyonundan muaf", "Ekran kapalıyken servisin kapatılmaması için.", { it.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(it.packageName) }, intent = { Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkgUri(it)) }))
     add(PermItem("Sistem ayarlarını değiştirme", "Ekran parlaklığını ayarlamak için.", { Settings.System.canWrite(it) }, intent = { Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, pkgUri(it)) }))

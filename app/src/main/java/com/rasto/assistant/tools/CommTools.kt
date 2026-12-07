@@ -167,40 +167,63 @@ class CallLogTool : Tool() {
 
 class WhatsAppReadTool : Tool() {
     override val name = "whatsapp_read"
-    override val description = "Bildirimlerden gelen son WhatsApp mesajlarını okur (isteğe bağlı kişi filtresi)"
+    override val description = "WhatsApp'a gelen son mesajları okur (sohbet listesi, bildirimler ve kayıtlı geçmiş). İsteğe bağlı kişi filtresi"
     override val params = listOf(
         Param("contact", ParamType.STRING, "kimden"),
-        Param("count", ParamType.INT, "kaç mesaj"),
+        Param("count", ParamType.INT, "kaç mesaj/sohbet"),
     )
 
     override suspend fun run(ctx: ToolContext, args: ToolArgs): ToolResult {
-        if (!WhatsAppStore.listenerEnabled(ctx.app)) {
-            return ToolResult.fail("WhatsApp mesajlarını okuyabilmem için Bildirim erişimi iznini açman gerekiyor. İzinler ekranında bulabilirsin.")
-        }
         val who = args.str("contact")
         val n = (args.int("count") ?: 1).coerceIn(1, 10)
-        // Panelde duran bildirimleri yeniden tara; bağlantı kopmuşsa yeniden bağlan
-        if (!com.rasto.assistant.service.RastoNotificationListener.rescan()) {
+
+        // 1) En doğru kaynak: WhatsApp sohbet listesi (erişilebilirlik ile, sohbet açılmadan → mavi tik gitmez)
+        if (com.rasto.assistant.access.RastoAccessibilityService.isEnabled(ctx.app)) {
+            when (val r = com.rasto.assistant.access.WhatsAppScreenReader.read(ctx.app)) {
+                is com.rasto.assistant.access.WhatsAppScreenReader.Result.Rows -> {
+                    val rows = if (who != null) r.rows.filter { com.rasto.assistant.access.WhatsAppScreenReader.matches(it.name, who) } else r.rows
+                    if (rows.isEmpty()) return ToolResult.ok("WhatsApp sohbet listende \"$who\" adında bir sohbet görünmüyor.", info = true)
+                    val picked = if (who != null) rows.take(1) else rows.take(n)
+                    ctx.c.convo.lastContact = picked.first().name
+                    val text = picked.joinToString(" ") { row ->
+                        val prev = row.preview.ifBlank { "(medya ya da boş mesaj)" }
+                        val from = if (row.mine) "sen yazmışsın" else "yazmış"
+                        val unread = if (row.unread > 0) " Okunmamış ${row.unread} mesaj var." else ""
+                        "${row.name}${if (row.time.isNotBlank()) ", ${row.time}" else ""}: $from: $prev.$unread"
+                    }
+                    return ToolResult.ok((if (who == null && n == 1) "Son sohbet: " else "") + text, info = true)
+                }
+                is com.rasto.assistant.access.WhatsAppScreenReader.Result.Unavailable -> { /* diğer kaynaklara düş */ }
+            }
+        }
+
+        // 2) Bildirimler + kayıtlı geçmiş
+        if (WhatsAppStore.listenerEnabled(ctx.app) && !com.rasto.assistant.service.RastoNotificationListener.rescan()) {
             com.rasto.assistant.service.RastoNotificationListener.rebind(ctx.app)
             kotlinx.coroutines.delay(1500)
             com.rasto.assistant.service.RastoNotificationListener.rescan()
         }
         val msgs = WhatsAppStore.recent(who, n)
-        if (msgs.isEmpty()) {
-            return ToolResult.ok(
-                if (who != null) "$who adlı kişiden bildirimlerde görünen yeni bir WhatsApp mesajı yok."
-                else if (com.rasto.assistant.service.RastoNotificationListener.instance == null)
-                    "Bildirim erişimi bağlantısı kopmuş görünüyor; yeniden bağlanmayı denedim. Olmazsa Ayarlar > İzin yönetimi'nden Bildirim erişimini kapatıp tekrar aç."
-                else "Bildirim panelinde okunmamış WhatsApp mesajı yok. Okuduğun ya da silinen bildirimleri göremem.",
-                info = true
-            )
+        if (msgs.isNotEmpty()) {
+            ctx.c.convo.lastContact = msgs.first().sender
+            val fmt = java.text.SimpleDateFormat("HH:mm", java.util.Locale("tr", "TR"))
+            val text = msgs.joinToString(" ") { m ->
+                val group = if (m.group != null) "${m.group} grubunda " else ""
+                "$group${m.sender}, saat ${fmt.format(java.util.Date(m.time))}: ${m.text}."
+            }
+            return ToolResult.ok(text, info = true)
         }
-        msgs.firstOrNull()?.let { ctx.c.convo.lastContact = it.sender }
-        val text = msgs.joinToString(" ") { m ->
-            val group = if (m.group != null) "${m.group} grubunda " else ""
-            "$group${m.sender} yazmış: ${m.text}."
+        val hint = when {
+            !com.rasto.assistant.access.RastoAccessibilityService.isEnabled(ctx.app) ->
+                " Okuduğun mesajları da okuyabilmem için Ayarlar > İzin yönetimi'nden 'WhatsApp okuyucu (erişilebilirlik)' iznini aç."
+            (ctx.app.getSystemService(android.app.KeyguardManager::class.java))?.isKeyguardLocked == true ->
+                " Ekran kilitliyken WhatsApp sohbet listesini okuyamıyorum; kilidi açınca tekrar sor."
+            else -> ""
         }
-        return ToolResult.ok(text, info = true)
+        return ToolResult.ok(
+            (if (who != null) "$who kişisinden kayıtlı bir WhatsApp mesajı bulamadım." else "Kayıtlı yeni bir WhatsApp mesajı bulamadım.") + hint,
+            info = true
+        )
     }
 }
 

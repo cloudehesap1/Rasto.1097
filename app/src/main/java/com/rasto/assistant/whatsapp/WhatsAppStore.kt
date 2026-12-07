@@ -24,6 +24,40 @@ object WhatsAppStore {
     data class ReplyTarget(val title: String, val key: String, val action: PendingIntent, val inputs: Array<RemoteInput>)
 
     private val messages = ArrayDeque<Message>()
+    private var historyFile: java.io.File? = null
+    @Volatile var keepHistory: Boolean = true
+
+    /** Uygulama açılışında çağrılır: önceden kaydedilmiş mesaj geçmişini yükler. */
+    fun init(context: Context) {
+        val f = java.io.File(context.filesDir, "wa_history.json")
+        historyFile = f
+        if (!f.exists()) return
+        try {
+            val arr = org.json.JSONArray(f.readText())
+            val week = System.currentTimeMillis() - 7L * 24 * 3600 * 1000
+            synchronized(lock) {
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    val m = Message(o.getString("s"), o.getString("t"), o.optString("g").ifBlank { null }, o.getLong("w"), o.optString("k"))
+                    if (m.time >= week) messages.addLast(m)
+                }
+            }
+        } catch (_: Exception) { }
+    }
+
+    private fun persist() {
+        val f = historyFile ?: return
+        if (!keepHistory) { f.delete(); return }
+        try {
+            val arr = org.json.JSONArray()
+            synchronized(lock) {
+                messages.take(100).forEach { m ->
+                    arr.put(org.json.JSONObject().put("s", m.sender).put("t", m.text).put("g", m.group ?: "").put("w", m.time).put("k", m.key))
+                }
+            }
+            f.writeText(arr.toString())
+        } catch (_: Exception) { }
+    }
     private val replyTargets = LinkedHashMap<String, ReplyTarget>()
     private val lock = Any()
 
@@ -40,6 +74,10 @@ object WhatsAppStore {
         if (sbn.packageName !in PACKAGES) return
         val n = sbn.notification ?: return
         val extras = n.extras ?: return
+        // Yedekleme, medya yükleme, arama gibi mesaj olmayan bildirimleri atla
+        if (n.flags and Notification.FLAG_ONGOING_EVENT != 0) return
+        if (n.category != null && n.category != Notification.CATEGORY_MESSAGE) return
+        if (extras.getInt(Notification.EXTRA_PROGRESS_MAX, 0) > 0 || extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE, false)) return
         val isSummary = n.flags and Notification.FLAG_GROUP_SUMMARY != 0
         val isGroup = extras.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION, false)
         val convTitle = extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()
@@ -90,8 +128,9 @@ object WhatsAppStore {
         synchronized(lock) {
             if (messages.any { it.sender == msg.sender && it.text == msg.text }) return false
             messages.addFirst(msg)
-            while (messages.size > 60) messages.removeLast()
+            while (messages.size > 100) messages.removeLast()
         }
+        persist()
         if (notify) onNewMessage?.invoke(msg)
         return true
     }
@@ -133,5 +172,5 @@ object WhatsAppStore {
         false
     }
 
-    fun clear() = synchronized(lock) { messages.clear(); replyTargets.clear() }
+    fun clear() { synchronized(lock) { messages.clear(); replyTargets.clear() }; historyFile?.delete() }
 }
