@@ -89,6 +89,9 @@ class LogicTest {
         assertEquals("whatsapp_send", k.tool); assertEquals("kadir 2", k.args["contact"])
         assertEquals("Burada da kar yağıyor bu mesajı Rasto tarafından yazılmıştır", k.args["message"])
         assertEquals("kadir 2", engine.parse("WhatsApp'tan Kadir 2 kişisine mesaj yaz yoldayım").calls[0].args["contact"])
+        val nb = engine.parse("Kadir iki kişisine WhatsApp'tan yaz").calls[0]
+        assertEquals("whatsapp_send", nb.tool); assertEquals("kadir 2", nb.args["contact"]); assertEquals(null, nb.args["message"])
+        assertEquals(listOf("whatsapp_send"), tools("Ahmet'e mesaj at"))
         assertEquals("vibrate", engine.parse("telefonu titreşime al").calls[0].args["mode"])
     }
 

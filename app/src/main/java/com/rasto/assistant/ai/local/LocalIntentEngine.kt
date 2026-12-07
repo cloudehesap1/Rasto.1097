@@ -641,6 +641,14 @@ class LocalIntentEngine(
                 return ToolCall("whatsapp_send", mapOf("contact" to contactName(to), "message" to body.replaceFirstChar { it.uppercase() }))
             }
         }
+        // Mesajsız: "Kadir 2 kişisine WhatsApp'tan yaz", "Ahmet'e mesaj at" → "Ne yazayım?" diye sorulur
+        if (viaWa || has(c, "mesaj", "kişisine")) {
+            Regex("^(.+?)(?: kişisine|'?(?:y[ae]|n[ae]|[ae]))(?: bir)?(?: mesaj)? (?:yaz|at|gönder|yolla)(?:ar mısın|ın|sana)?$").find(cc)?.let { mm ->
+                val to = mm.groupValues[1].trim()
+                if (to.split(' ').size <= 3 && to !in setOf("bana", "sana", "ona", "kendime", "buna", "şuna"))
+                    return ToolCall("whatsapp_send", mapOf("contact" to contactName(to)))
+            }
+        }
         val m = Regex("^(.+?)'?(?:y[ae]|n[ae]|[ae]) (.+?) (?:diye )?(?:yaz|yazar mısın|yazsana|de|söyle|ilet|mesaj at|mesajı gönder|mesaj gönder|gönder)$").find(cc)
             ?: return null
         val to = m.groupValues[1].trim()

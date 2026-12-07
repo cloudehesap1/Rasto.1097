@@ -242,13 +242,15 @@ class WhatsAppSendTool : Tool() {
         Param("message", ParamType.STRING, "gönderilecek mesaj, düzgün yazılmış", true),
     )
 
-    override fun needsConfirmation(args: ToolArgs) = true
+    // Kişi ve mesaj belli olunca onay sorulur; eksikse önce "Ne yazayım?" diye sorulur
+    override fun needsConfirmation(args: ToolArgs) = !args.str("contact").isNullOrBlank() && !args.str("message").isNullOrBlank()
     override fun confirmationPrompt(args: ToolArgs) =
         "${args.str("contact")?.let { TurkishText.stripName(it).replaceFirstChar { c -> c.uppercase() } }} kişisine \"${args.str("message")}\" mesajını göndereyim mi?"
 
     override suspend fun run(ctx: ToolContext, args: ToolArgs): ToolResult {
         val who = args.str("contact") ?: return ToolResult.ask("Kime yazayım?", "contact", emptyList())
-        val msg = args.str("message") ?: return ToolResult.ask("Ne yazayım?", "message", emptyList())
+        val msg = args.str("message")?.takeIf { it.isNotBlank() }
+            ?: return ToolResult.ask("${TurkishText.stripName(who).replaceFirstChar { it.uppercase() }} kişisine ne yazayım?", "message", emptyList())
         // 1) Bildirimdeki "Yanıtla" eylemi (gerçek gönderim, uygulama açılmadan)
         val reply = WhatsAppStore.findReplyTarget(who)
         if (reply != null) {
