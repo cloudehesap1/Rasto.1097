@@ -18,7 +18,8 @@ if words_file:
 CANDS = ["roza","rosa","roze","rose","rozza","ruza","rouza","roza'","rozay","rozaya","rozayı","roz","ro","za","sa","rozet",
          "boza","koza","poza","oza","raza","rıza","riza","ruze","roja","rosaya","ro za","ros","rasto","rasta","resto","rosto"]
 present = [w for w in CANDS if " " not in w and w in vocab]
-grammar = [w for w in ["roza","rosa","roze","rose","ruza","rıza","riza","raza","roz","ro za","ros a","ro sa","roz a"] if all(x in vocab for x in w.split())]
+# Sözlük dosyası yoksa: her aday kelimeyi tek başına dilbilgisiyle dene; "Roza" sesinde hiç çıkmayan kelime ya sözlükte yok ya da benzemiyor
+grammar = ["roza", "rosa", "rozet", "roze", "rose", "rıza", "razı", "roz", "ro", "za"]
 model = Model(MODEL)
 rows = []
 for wav in sorted(glob.glob(os.path.join(AUD, "*.wav"))):
