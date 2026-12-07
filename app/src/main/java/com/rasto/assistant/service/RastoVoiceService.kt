@@ -359,20 +359,29 @@ class RastoVoiceService : Service() {
         if (s.headsetMic && !HeadsetMic.isActive && HeadsetMic.available(this)) HeadsetMic.start(this)
         try {
             val modelReady = c.models.loadedModel() != null
+            refreshBiasing()
             val onPartial: (String) -> Unit = { ctl.setHeard(it) }
             val r: SttResult = when (s.sttMode) {
                 SttMode.OFFLINE -> c.offlineStt.listen(maxMs, silenceMs, onPartial)
                 SttMode.ANDROID -> c.androidStt.listen(maxMs, silenceMs, onPartial)
+                SttMode.GEMMA -> if (c.onDevice.canTranscribe()) c.gemmaStt.listen(maxMs, silenceMs, onPartial) else c.androidStt.listen(maxMs, silenceMs, onPartial)
                 SttMode.AUTO -> {
-                    if (!Net.isOnline(this) && modelReady) c.offlineStt.listen(maxMs, silenceMs, onPartial)
-                    else {
+                    val gemma = c.onDevice.canTranscribe()
+                    if (!Net.isOnline(this)) {
+                        // İnternet yokken: Gemma 4 (daha iyi) → Vosk
+                        if (gemma) c.gemmaStt.listen(maxMs, silenceMs, onPartial)
+                        else if (modelReady) c.offlineStt.listen(maxMs, silenceMs, onPartial) else c.androidStt.listen(maxMs, silenceMs, onPartial)
+                    } else {
                         val a = c.androidStt.listen(maxMs, silenceMs, onPartial)
-                        if (a is SttResult.Error && a.canFallback && modelReady) c.offlineStt.listen(maxMs, silenceMs, onPartial) else a
+                        if (a is SttResult.Error && a.canFallback) {
+                            if (gemma) c.gemmaStt.listen(maxMs, silenceMs, onPartial) else if (modelReady) c.offlineStt.listen(maxMs, silenceMs, onPartial) else a
+                        } else a
                     }
                 }
             }
             return when (r) {
-                is SttResult.Text -> r.text
+                // Google birden çok tahmin verir: RASTO'nun anladığı komuta uyanı seç
+                is SttResult.Text -> if (r.alternatives.size > 1) c.agent.pickBest(r.alternatives) else r.text
                 SttResult.NoSpeech -> null
                 is SttResult.Error -> {
                     if (quiet) return null
@@ -386,6 +395,17 @@ class RastoVoiceService : Service() {
             if (!keepHeadset) try { HeadsetMic.stopAndSettle(this) } catch (_: Exception) { HeadsetMic.stop(this) }
             focus.abandon()
         }
+    }
+
+    private var biasAt = 0L
+    /** Google ses tanımaya rehberdeki adları ve RASTO kelimelerini ipucu olarak ver (10 dakikada bir yenilenir). */
+    private fun refreshBiasing() {
+        if (System.currentTimeMillis() - biasAt < 10 * 60_000 && c.androidStt.biasing.isNotEmpty()) return
+        biasAt = System.currentTimeMillis()
+        val words = LinkedHashSet<String>()
+        words += listOf("Rasto", "WhatsApp", "Telegram", "YouTube", "selfie", "fener", "alarm", "hatırlat", "mesaj", "gönder", "yaz", "ara")
+        try { com.rasto.assistant.tools.Contacts.load(this).forEach { words += it.name } } catch (_: Exception) { }
+        c.androidStt.biasing = words.toList()
     }
 
     /** Konuşurken kullanıcı "Rasto" derse konuşmayı keser (barge-in). */

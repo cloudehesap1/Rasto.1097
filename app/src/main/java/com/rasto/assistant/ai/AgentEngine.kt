@@ -75,6 +75,20 @@ class AgentEngine(private val c: AppContainer) {
         }
     }
 
+    /** Ses tanımanın birden çok tahmininden RASTO'nun anlayabildiği komuta en uygun olanı seçer. */
+    fun pickBest(alternatives: List<String>): String {
+        if (alternatives.size <= 1) return alternatives.firstOrNull() ?: ""
+        // Önce: bekleyen soru/onay varsa ilk tahmin (serbest metin olabilir)
+        if (hasPending() || c.convo.draftContact != null) return alternatives.first()
+        val scored = alternatives.take(5).mapIndexed { i, t ->
+            val p = local.parse(t)
+            val known = p.calls.firstOrNull()?.args?.get("contact")?.let { isKnownContact(it.toString()) } ?: true
+            val score = (if (p.confident) 10 else 0) + (if (p.calls.any { it.args["_fallback"] == true }) -5 else 0) + (if (known) 3 else -4) - i
+            t to score
+        }
+        return scored.maxByOrNull { it.second }?.first ?: alternatives.first()
+    }
+
     /** Rehberde gerçekten böyle biri var mı? ("Burad" gibi yanlış ayrıştırılmış adları yeni komut sanmamak için) */
     private fun isKnownContact(name: String): Boolean = try {
         val (one, many) = com.rasto.assistant.tools.ContactMatcher.resolve(name, com.rasto.assistant.tools.Contacts.load(c.app))

@@ -211,20 +211,63 @@ class OnDeviceAi(private val context: Context, private val scope: CoroutineScope
         engine = null; lm = null; loadedId = null
     }
 
-    /** LiteRT-LM (.litertlm, ör. Gemma 4) ile üretim: önce GPU, olmazsa CPU */
-    private fun liteRtComplete(m: ModelInfo, system: String, messages: List<Pair<String, String>>): String {
-        if (lm == null || loadedId != m.id) {
-            unload()
-            val path = fileOf(m).absolutePath
-            val e = try {
-                com.google.ai.edge.litertlm.Engine(com.google.ai.edge.litertlm.EngineConfig(modelPath = path, backend = com.google.ai.edge.litertlm.Backend.GPU(), cacheDir = context.cacheDir.path))
-                    .also { it.initialize() }
-            } catch (t: Throwable) {
-                com.google.ai.edge.litertlm.Engine(com.google.ai.edge.litertlm.EngineConfig(modelPath = path, backend = com.google.ai.edge.litertlm.Backend.CPU(), cacheDir = context.cacheDir.path))
-                    .also { it.initialize() }
-            }
-            lm = e; loadedId = m.id
+    @Volatile private var lmHasAudio = false
+
+    /** LiteRT-LM motorunu yükler: önce GPU, olmazsa CPU; ses girişi (Gemma 4 dinleme) için ses yürütücüsü de açılır. */
+    private fun ensureLm(m: ModelInfo) {
+        if (lm != null && loadedId == m.id) return
+        unload()
+        val path = fileOf(m).absolutePath
+        val L = com.google.ai.edge.litertlm.Backend
+        val tries = listOf(
+            Triple(L.GPU() as com.google.ai.edge.litertlm.Backend, L.CPU() as com.google.ai.edge.litertlm.Backend?, true),
+            Triple(L.CPU(), L.CPU(), true),
+            Triple(L.GPU(), null, false),
+            Triple(L.CPU(), null, false),
+        )
+        var last: Throwable? = null
+        for ((b, audio, hasAudio) in tries) {
+            try {
+                val e = com.google.ai.edge.litertlm.Engine(com.google.ai.edge.litertlm.EngineConfig(modelPath = path, backend = b, audioBackend = audio, cacheDir = context.cacheDir.path))
+                e.initialize()
+                lm = e; loadedId = m.id; lmHasAudio = hasAudio
+                return
+            } catch (t: Throwable) { last = t }
         }
+        throw IllegalStateException("Gemma yüklenemedi: ${last?.message}")
+    }
+
+    /** Gemma 4 ses dinleme hazır mı (model indirildi mi) */
+    fun canTranscribe(): Boolean = readyModels().any { it.file.endsWith(".litertlm") }
+
+    /** Gemma 4 ile konuşmayı yazıya çevirir (WAV, 16 kHz mono). Model yoksa ya da ses desteklenmiyorsa null. */
+    suspend fun transcribe(wav: File, languageName: String = "Turkish"): String? = mutex.withLock {
+        withContext(Dispatchers.Default) {
+            val m = readyModels().firstOrNull { it.file.endsWith(".litertlm") } ?: return@withContext null
+            ensureLm(m)
+            if (!lmHasAudio) return@withContext null
+            val conv = lm!!.createConversation(
+                com.google.ai.edge.litertlm.ConversationConfig(
+                    samplerConfig = com.google.ai.edge.litertlm.SamplerConfig(topK = 1, topP = 1.0, temperature = 0.0),
+                )
+            )
+            try {
+                val prompt = "Transcribe the following speech segment in $languageName into $languageName text.\n\n" +
+                    "Follow these specific instructions for formatting the answer:\n* Only output the transcription, with no newlines."
+                val msg = com.google.ai.edge.litertlm.Message.of(
+                    com.google.ai.edge.litertlm.Content.AudioFile(wav.absolutePath),
+                    com.google.ai.edge.litertlm.Content.Text(prompt),
+                )
+                conv.sendMessage(msg).toString().trim().replace("\n", " ").takeIf { it.isNotBlank() }
+            } finally {
+                try { conv.close() } catch (_: Throwable) { }
+            }
+        }
+    }
+
+    /** LiteRT-LM (.litertlm, ör. Gemma 4) ile metin üretimi */
+    private fun liteRtComplete(m: ModelInfo, system: String, messages: List<Pair<String, String>>): String {
+        ensureLm(m)
         val conv = lm!!.createConversation(
             com.google.ai.edge.litertlm.ConversationConfig(
                 systemInstruction = com.google.ai.edge.litertlm.Contents.of(system),

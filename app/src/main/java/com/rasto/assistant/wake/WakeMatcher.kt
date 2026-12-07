@@ -59,7 +59,7 @@ class WakeMatcher(
             "rasto", "rastoo", "rastu", "rastö", "rasta", "raston", "rastom", "rasdo", "rastoya", "rastoyu"
         )
         /** Gerçek Türkçe kelimeler: bunlar asla uyandırmaz. */
-        val BLOCKLIST = setOf(
+        @JvmField val BLOCKLIST = setOf(
             "rast", "rastı", "rasti", "rastla", "rasat", "basta", "pasta", "resto", "rota", "rasim", "rasa", "raks", "rahat",
             "radyo", "rakı", "raki", "razı", "razi", "rapor", "resmi", "rosa", "rakam", "ranza", "rampa", "rasyo", "rastgele", "rasgele",
         )

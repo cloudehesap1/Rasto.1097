@@ -145,6 +145,51 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun stopWakeTest() { testJob?.cancel(); _testing.value = false }
 
+    private val _learn = MutableStateFlow("")
+    val learn: StateFlow<String> = _learn
+
+    /**
+     * "Sesimi öğret": kullanıcı 5 kez "Rasto" der; telefondaki tanıyıcının SENİN sesinde bu kelimeyi
+     * nasıl duyduğu kaydedilir ve uyandırma varyantlarına eklenir. Böylece alçak sesle de tanınır.
+     */
+    fun learnWakeWord() {
+        if (_testing.value) return
+        val wasRunning = serviceRunning.value
+        testJob?.cancel()
+        _testing.value = true
+        testJob = viewModelScope.launch {
+            try {
+                if (wasRunning) { stopService(); kotlinx.coroutines.delay(1200) }
+                if (c.models.ensureModel() == null) { _learn.value = "Ses modeli hazır değil."; return@launch }
+                val heard = ArrayList<String>()
+                for (i in 1..5) {
+                    _learn.value = "$i / 5 — bip sesinden sonra normal sesle \"Rasto\" de"
+                    c.tts.beep(); kotlinx.coroutines.delay(350)
+                    val r = c.offlineStt.listen(4000, 900) { _learn.value = "$i / 5 — duyulan: $it" }
+                    if (r is com.rasto.assistant.audio.SttResult.Text) heard += r.text
+                    kotlinx.coroutines.delay(400)
+                }
+                // Duyulanlardan "rasto"ya karşılık gelen biçimleri çıkar (tek kelime ya da bitişik iki kelime)
+                val cands = LinkedHashMap<String, Int>()
+                for (h in heard) {
+                    val w = com.rasto.assistant.core.text.TurkishText.normalize(h).split(' ').filter { it.isNotBlank() }
+                    val forms = (w + w.zipWithNext { a, b -> "$a $b" }).filter { f ->
+                        val j = com.rasto.assistant.core.text.TurkishText.asciiFold(f.replace(" ", ""))
+                        j.length in 3..8 && j.first() in "rlh" && j !in com.rasto.assistant.wake.WakeMatcher.BLOCKLIST
+                    }
+                    forms.forEach { cands[it] = (cands[it] ?: 0) + 1 }
+                }
+                val learned = cands.entries.sortedByDescending { it.value }.take(4).map { it.key }
+                learned.forEach { addVariant(it); if (it.contains(" ")) addVariant(it.replace(" ", "")) }
+                _learn.value = if (learned.isEmpty()) "Seni net duyamadım (duyulan: ${heard.joinToString(", ").ifBlank { "hiçbir şey" }}). Telefona biraz daha yakın, normal sesle tekrar dene."
+                else "Öğrendim ✓ Senin sesinde \"Rasto\" böyle duyuluyor: ${learned.joinToString(", ")}. Artık bunları da tanıyacağım."
+            } finally {
+                _testing.value = false
+                if (wasRunning) startService()
+            }
+        }
+    }
+
     fun addVariant(word: String) = update { s ->
         val set = s.wakeVariants.split(',').map { it.trim() }.filter { it.isNotBlank() }.toMutableSet()
         set.add(word.trim().lowercase())

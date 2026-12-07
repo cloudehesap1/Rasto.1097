@@ -227,6 +227,15 @@ fun WakeWordScreen(vm: MainViewModel, nav: NavController) {
                 SwitchRow("Ekran kapalıyken işlemciyi uyanık tut", "Sınırlı (30 dk yenilenen) PARTIAL_WAKE_LOCK. Kapatırsan bazı cihazlarda ekran kapalı dinleme durabilir.", s.keepCpuAwake) { v -> vm.update { it.copy(keepCpuAwake = v) } }
             }
         }
+        SectionTitle("Sesimi öğret (önerilir)")
+        SectionCard {
+            Column {
+                val learn by vm.learn.collectAsState()
+                Text("RASTO \"Rasto\" kelimesini senin sesinde nasıl duyduğunu öğrenir. 5 kez, bip sesinden sonra normal sesinle \"Rasto\" de. Alçak sesle de tanıması için en etkili yöntem.", style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim)
+                if (learn.isNotBlank()) Text(learn, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 6.dp))
+                Button(onClick = { vm.learnWakeWord() }, modifier = Modifier.padding(top = 8.dp)) { Text("Sesimi öğret") }
+            }
+        }
         SectionTitle("Canlı test")
         SectionCard {
             Column {

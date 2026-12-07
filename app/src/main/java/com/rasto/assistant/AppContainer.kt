@@ -86,6 +86,7 @@ class AppContainer(val app: Application) {
     )
 
     val onDevice = com.rasto.assistant.ai.ondevice.OnDeviceAi(app, scope)
+    val gemmaStt = com.rasto.assistant.audio.GemmaSpeechToText(app, { settings.state.value.noiseSuppression }) { f -> onDevice.transcribe(f) }
     val agent: AgentEngine by lazy { AgentEngine(this) }
     val controller = AssistantController(this)
 

@@ -33,10 +33,11 @@ enum class SttMode(val label: String) {
     AUTO("Otomatik (Android, olmazsa çevrimdışı)"),
     ANDROID("Android ses tanıma"),
     OFFLINE("Yalnızca çevrimdışı (Vosk)"),
+    GEMMA("Gemma 4 dinlesin (telefonda, internetsiz)"),
 }
 
 data class AppSettings(
-    val sensitivity: Int = 1,
+    val sensitivity: Int = 2,
     val wakeVariants: String = "",
     val sayListening: Boolean = true,
     val beepOnWake: Boolean = true,
