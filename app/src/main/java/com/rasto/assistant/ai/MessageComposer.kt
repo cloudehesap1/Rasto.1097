@@ -202,11 +202,18 @@ object MessageEditor {
         Regex("^(sonuna|en sona|sona) (.+?) ekle$").find(i)?.let { return joinEnd(m, it.groupValues[2]) }
         Regex("^(başına|en başa|başa) (.+?) ekle$").find(i)?.let { return it.groupValues[2].trim().replaceFirstChar { c -> c.uppercase() } + " " + m.replaceFirstChar { c -> c.lowercase() } }
         // "X kısmını / kelimesini çıkar|sil|kaldır"
-        Regex("^(.+?)$SUF( (kısmını|kelimesini|cümlesini|lafını))? (çıkar|sil|kaldır|yazma|olmasın)$").find(i)?.let { r ->
-            val what = r.groupValues[1].trim()
-            if (what.startsWith("emoji")) return m.replace(EMOJI, "").replace(Regex("\\s+"), " ").trim()
-            val idx = TurkishText.lower(m).indexOf(what)
-            if (idx >= 0) return tidy(m.substring(0, idx) + m.substring(idx + what.length))
+        Regex("^(.+?)( (kısmını|kelimesini|cümlesini|lafını))? (çıkar|sil|kaldır|yazma|olmasın)$").find(i)?.let { r ->
+            val phrase = r.groupValues[1].trim()
+            if (phrase.startsWith("emoji")) return m.replace(EMOJI, "").replace(Regex("\\s+"), " ").trim()
+            // Ekli hâlinden kökü bul: "yarın"ı kısmını → yarın, "selamı" → selam
+            val cands = linkedSetOf(phrase, phrase.replace("'", ""))
+            for (sfx in listOf("'yı", "'yi", "'yu", "'yü", "'ı", "'i", "'u", "'ü", "yı", "yi", "yu", "yü", "ı", "i", "u", "ü")) if (phrase.endsWith(sfx)) cands.add(phrase.dropLast(sfx.length))
+            val lower = TurkishText.lower(m)
+            val what = cands.filter { it.length >= 2 }.sortedByDescending { it.length }.firstOrNull { lower.contains(it) }
+            if (what != null) {
+                val idx = lower.indexOf(what)
+                return tidy(m.substring(0, idx) + m.substring(idx + what.length))
+            }
         }
         // "emoji ekle", "kalp koy"
         if (Regex("(emoji|kalp|gülen yüz|surat) (ekle|koy|olsun)").containsMatchIn(i)) {
