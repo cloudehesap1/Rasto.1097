@@ -76,6 +76,6 @@ Geliştirme ortamında Android cihaz yok; aşağıdakiler derleniyor ve mantık 
 - **Yanlış tetiklemeye karşı kurallar:** kelime cümle başında olmalı (önünde en fazla "hey", "tamam"); gerçek kelimeler
   ("rıza", "razı", "lozan", "rol") yalnızca tek başına ya da ardından açık bir komut gelince sayılır; ekli biçimler
   ("rosa'yı", "rozeti") ve "rozet taktım" gibi kalıplar uyandırmaz; cevabında "Roza" geçen konuşmalarda söz kesme dinlemesi kapalıdır.
-- **Ölçülen sonuç (sentetik sesler):** algılama 142/150 (%95); 26 gündelik cümlenin hiçbiri uyandırmadı; sese çok yakın
+- **Ölçülen sonuç (sentetik sesler):** algılama 142/150 (%95); 52 gündelik cümlenin 270 kaydının hiçbiri uyandırmadı; sese çok yakın
   ad içeren cümlelerde ("Rosa Parks", "Rosa'yı aradım", "Rozalin geldi mi", "roze şarap") 14 yanlış tetikleme.
 - **Gerçek cihaz:** kullanıcının sesiyle henüz ölçülmedi. "Ayarlar > Sesimi öğret" kullanıcının sesindeki biçimleri ekler.
