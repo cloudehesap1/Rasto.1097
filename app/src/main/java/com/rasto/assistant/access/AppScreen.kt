@@ -171,5 +171,23 @@ object AccessibilityActionEngine {
         return gesture(s, GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, 350)).build())
     }
 
+    /**
+     * Parmakla yavaş, kısa kaydırma: alanın yüksekliğinin ~[fraction] kadarı. Sayfa sayfa atlamaz, böylece arada kalan
+     * satırlar (sezon, bölüm) gözden kaçmaz. [region] yoksa ekranın ortası kullanılır.
+     */
+    suspend fun swipe(forward: Boolean, region: List<Int>? = null, fraction: Float = 0.33f, durationMs: Long = 650): Boolean {
+        val s = svc() ?: return false
+        val dm = android.content.res.Resources.getSystem().displayMetrics
+        val l = region?.get(0) ?: 0; val t = region?.get(1) ?: (dm.heightPixels * 0.2f).toInt()
+        val r = region?.get(2) ?: dm.widthPixels; val b = region?.get(3) ?: (dm.heightPixels * 0.8f).toInt()
+        val x = (l + r) / 2f
+        val h = (b - t).coerceAtLeast(120)
+        val mid = (t + b) / 2f
+        val half = h * fraction / 2f
+        val (y1, y2) = if (forward) (mid + half) to (mid - half) else (mid - half) to (mid + half)
+        val path = Path().apply { moveTo(x, y1); lineTo(x, y2) }
+        return gesture(s, GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, durationMs)).build())
+    }
+
     fun back(): Boolean = svc()?.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK) == true
 }

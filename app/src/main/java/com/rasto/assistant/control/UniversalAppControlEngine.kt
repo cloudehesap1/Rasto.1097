@@ -242,9 +242,13 @@ class UniversalAppControlEngine(private val ctx: Context, private val c: AppCont
                 is UiAction.Wait -> { delay(a.ms); continue }
                 is UiAction.Back -> { log += "geri"; AccessibilityActionEngine.back(); delay(1200); continue }
                 is UiAction.Scroll -> {
-                    log += if (a.forward) "aşağı kaydır" else "yukarı kaydır"
-                    AccessibilityActionEngine.scroll(a.forward)
-                    if (AppStateVerifier.waitForChange(an, snap.signature, 2500, capPkg) == null) noEffect++
+                    log += (if (a.forward) "aşağı kaydır" else "yukarı kaydır") + if (a.region != null) " (liste)" else ""
+                    // Önce yavaş, kısa parmak kaydırması; ekran değişmezse erişilebilirlik kaydırması
+                    AccessibilityActionEngine.swipe(a.forward, a.region)
+                    if (AppStateVerifier.waitForChange(an, snap.signature, 2000, capPkg) == null) {
+                        AccessibilityActionEngine.scroll(a.forward)
+                        if (AppStateVerifier.waitForChange(an, snap.signature, 2000, capPkg) == null) noEffect++
+                    }
                 }
                 is UiAction.Confirm -> { /* planlayıcı üretmez; tıklama denetiminde oluşur */ }
                 is UiAction.Click -> {
@@ -318,7 +322,8 @@ Görev tamamlandıysa done, yapılamıyorsa fail yaz."""
             "click" -> if (valid && snap.elements.first { it.id == id }.let { it.clickable || it.text.isNotBlank() }) UiAction.Click(id, "gemma: ${o.optString("reason")}") else null
             "type" -> if (valid && o.optString("text").isNotBlank()) UiAction.Type(id, o.optString("text")) else null
             "submit" -> if (valid) UiAction.Submit(id) else null
-            "scroll" -> UiAction.Scroll(true)
+            // Seçim adımlarında kaydırmayı kurallar yapar (açık listeyi mi sayfayı mı, hangi yöne, küçük adımla)
+            "scroll" -> if (planner.isChoicePhase()) null else UiAction.Scroll(true)
             "back" -> UiAction.Back
             "wait" -> UiAction.Wait(1500)
             "done" -> UiAction.Done(o.optString("reason"))

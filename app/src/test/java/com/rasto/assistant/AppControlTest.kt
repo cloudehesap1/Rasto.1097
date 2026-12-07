@@ -115,6 +115,25 @@ class AppControlTest {
         assertEquals(43, (p.next(list) as UiAction.Click).id)
     }
 
+    /** Kullanıcı isteği: 6/7/8. sezon listede görünmüyorsa yalnızca listeyi yavaşça kaydır; sonra bölüm için yavaşça in */
+    @Test fun uzun_sezon_listesi() {
+        val p = HeuristicPlanner(goal("REC TV'de Black Mirror'ın 7. sezon 4. bölümünü aç")!!)
+        val field = el(10, "black mirror", edit = true, top = 100)
+        p.next(screen(el(9, "Ara", edit = true, top = 100))); p.next(screen(field))
+        p.next(screen(field, el(21, "Black Mirror", top = 500)))
+        val selector = el(32, "1.S Dublaj · Sezon Seçin", top = 2140)
+        assertEquals(32, (p.next(screen(selector)) as UiAction.Click).id)
+        val sheet = UiElement(50, UiElement.Role.LIST, "", "", "", "", false, false, true, false, false, 0, 1200, 1080, 2300)
+        val page1 = screen(selector, sheet, el(40, "1.S Dublaj", top = 1300), el(41, "2.S Dublaj", top = 1500), el(42, "3.S Dublaj", top = 1700))
+        val sc = p.next(page1) as UiAction.Scroll
+        assertTrue(sc.forward); assertEquals(listOf(0, 1200, 1080, 2300), sc.region)   // sayfa değil liste kaydırılır
+        assertEquals(47, (p.next(screen(selector, sheet, el(46, "6.S Altyazı", top = 1300), el(47, "7.S Dublaj", top = 1500))) as UiAction.Click).id)
+        assertTrue(p.next(screen(selector)) is UiAction.Wait)
+        val noEp = p.next(screen(el(60, "7.S Dublaj · Sezon Seçin", top = 2140)))
+        assertTrue(noEp is UiAction.Scroll && noEp.region == null)                         // bölümler için sayfayı kaydır
+        assertEquals(64, (p.next(screen(el(63, "Bölüm 3", top = 1600), el(64, "Bölüm 4", top = 1900))) as UiAction.Click).id)
+    }
+
     @Test fun giris_ekrani_ve_hassas_islemler() {
         val p = HeuristicPlanner(goal("Netflix'te Dark aç")!!)
         assertTrue(p.next(screen(el(1, "E-posta", edit = true), el(2, "Şifre", edit = true, pwd = true), el(3, "Oturum Aç"))) is UiAction.Fail)

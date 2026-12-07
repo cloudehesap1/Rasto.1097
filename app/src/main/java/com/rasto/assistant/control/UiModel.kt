@@ -52,7 +52,11 @@ sealed class UiAction {
     data class Click(val id: Int, val why: String = "") : UiAction()
     data class Type(val id: Int, val text: String) : UiAction()
     data class Submit(val id: Int) : UiAction()
-    data class Scroll(val forward: Boolean = true) : UiAction()
+    /**
+     * Kaydırma: parmakla yapılan küçük bir kaydırma (sayfanın ~1/3'ü).
+     * [region] verilirse yalnızca o alan kaydırılır (ör. açılmış sezon listesi): sol, üst, sağ, alt.
+     */
+    data class Scroll(val forward: Boolean = true, val region: List<Int>? = null) : UiAction()
     data object Back : UiAction()
     data class Wait(val ms: Long = 1200) : UiAction()
     data class Done(val summary: String) : UiAction()
