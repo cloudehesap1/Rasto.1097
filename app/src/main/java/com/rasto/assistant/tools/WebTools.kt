@@ -297,9 +297,42 @@ class CurrencyTool : Tool() {
     private fun fmtAmt(a: Double) = if (a == Math.floor(a)) a.toLong().toString() else a.toString()
 }
 
+object Translator {
+    /** Metnin yazı sisteminden kaynak dili tahmin eder. */
+    fun detect(text: String): String = when {
+        text.any { it in '\u0400'..'\u04FF' } -> "ru"
+        text.any { it in '\u0600'..'\u06FF' } -> "ar"
+        text.any { it in '\u0370'..'\u03FF' } -> "el"
+        text.any { it in "çğıöşüÇĞİÖŞÜ" } -> "tr"
+        else -> "en"
+    }
+
+    fun isForeign(text: String): Boolean = detect(text) != "tr" && text.any { it.isLetter() } &&
+        (detect(text) != "en" || Regex("(?i)\\b(the|and|you|are|is|what|how|hello|thanks|please|love|good|morning)\\b").containsMatchIn(text))
+
+    fun langName(code: String) = when (code) {
+        "ru" -> "Rusça"; "en" -> "İngilizce"; "ar" -> "Arapça"; "el" -> "Yunanca"; "de" -> "Almanca"; "fr" -> "Fransızca"; "tr" -> "Türkçe"; else -> code
+    }
+
+    suspend fun translate(ctx: ToolContext, text: String, target: String, sourceIn: String? = null): String? {
+        val source = sourceIn ?: detect(text).let { if (it == target) (if (target == "tr") "en" else "tr") else it }
+        ctx.c.llm()?.let { llm ->
+            try {
+                val out = llm.complete("Sen bir çevirmensin. Yalnızca çeviriyi yaz, açıklama ekleme.", listOf("user" to "Şu metni '$target' diline çevir: $text")).trim().trim('"')
+                if (out.isNotBlank()) return out
+            } catch (_: Exception) { }
+        }
+        if (!Net.isOnline(ctx.app)) return null
+        return try {
+            val j = JSONObject(Net.get("https://api.mymemory.translated.net/get?q=${Net.enc(text.take(480))}&langpair=$source|$target"))
+            j.getJSONObject("responseData").optString("translatedText").takeIf { it.isNotBlank() && !it.startsWith("MYMEMORY WARNING") && !it.startsWith("PLEASE SELECT") }
+        } catch (_: Exception) { null }
+    }
+}
+
 class TranslateTool : Tool() {
     override val name = "translate"
-    override val description = "Metni hedef dile çevirir (target: en, ru, tr, de…)"
+    override val description = "Metni hedef dile çevirir (target: en, ru, tr, de…). text='__previous_result__' önceki adımın sonucunu, '__last_data__' son okunan/bulunan bilgiyi çevirir"
     override val params = listOf(
         Param("text", ParamType.STRING, "çevrilecek metin", true),
         Param("target", ParamType.STRING, "hedef dil kodu", true),
@@ -307,23 +340,11 @@ class TranslateTool : Tool() {
     )
     override suspend fun run(ctx: ToolContext, args: ToolArgs): ToolResult {
         val text = args.str("text") ?: return ToolResult.ask("Neyi çevireyim?", "text", emptyList())
-        val target = args.str("target") ?: "en"
-        val source = args.str("source") ?: if (target == "tr") "en" else "tr"
-        // Önce kullanıcının yapay zekâ sağlayıcısı (daha doğal), yoksa ücretsiz MyMemory
-        ctx.c.llm()?.let { llm ->
-            try {
-                val out = llm.complete(
-                    "Sen bir çevirmensin. Yalnızca çeviriyi yaz, açıklama ekleme.",
-                    listOf("user" to "Şu metni '$target' diline çevir: $text")
-                ).trim().trim('"')
-                if (out.isNotBlank()) return ToolResult.ok(out, data = out, info = true)
-            } catch (_: Exception) { }
-        }
-        if (!Net.isOnline(ctx.app)) return ToolResult.fail("Çeviri için internet bağlantısı gerekiyor.")
-        return try {
-            val j = JSONObject(Net.get("https://api.mymemory.translated.net/get?q=${Net.enc(text)}&langpair=$source|$target"))
-            val out = j.getJSONObject("responseData").optString("translatedText")
-            if (out.isBlank()) ToolResult.fail("Çeviri alınamadı.") else ToolResult.ok(out, data = out, info = true)
-        } catch (e: Exception) { ToolResult.fail("Çeviri servisine ulaşılamadı.") }
+        val target = args.str("target") ?: "tr"
+        val out = Translator.translate(ctx, text, target, args.str("source"))
+            ?: return ToolResult.fail(if (!Net.isOnline(ctx.app)) "Çeviri için internet bağlantısı gerekiyor." else "Çeviri servisine ulaşılamadı.")
+        val ln = Translator.langName(target)
+        val suffix = if (ln.lastOrNull { it in "aeıioöuü" } in listOf('a', 'ı', 'o', 'u')) "sı" else "si"
+        return ToolResult.ok("$ln$suffix: $out", data = out, info = true)
     }
 }

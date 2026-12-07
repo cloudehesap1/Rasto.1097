@@ -22,6 +22,8 @@ class LocalIntentEngine(
         val calls = ArrayList<ToolCall>()
         val unparsed = ArrayList<String>()
         for (c in clauses) {
+            val chain = translateChain(c)
+            if (chain != null) { calls.addAll(chain); continue }
             val call = parseClause(c)
             if (call != null) calls.add(call) else if (!isFiller(c)) unparsed.add(c)
         }
@@ -272,7 +274,7 @@ class LocalIntentEngine(
         if (has(c, "whatsapp", "vatsap", "watsap", "wotsap", "mesaj")) {
             val from = Regex("^(.+?)'?(?:dan|den|tan|ten|nden|ndan) (?:mesaj|whatsapp|yeni mesaj|ne yazmış|ne gelmiş|bir şey gelmiş)").find(c)?.groupValues?.get(1)
             val isRead = has(c, "oku", "var mı", "göster", "kimden", "son mesaj", "ne yazmış", "gelmiş mi", "geldi mi", "mesajlarım")
-            if (isRead && !has(c, " yaz", "gönder", "at ")) {
+            if (isRead && !has(c, " yaz", "gönder", "at ", "çevir", "tercüme")) {
                 return ToolCall("whatsapp_read", mapOf("contact" to from?.let { cleanName(it) }, "count" to if (has(c, "mesajları", "mesajlarım", "tüm")) 5 else 1))
             }
         }
@@ -458,6 +460,27 @@ class LocalIntentEngine(
         has(c, "erişilebilirlik") -> "accessibility"
         Regex("^(ayarları|ayarlar|telefon ayarlarını|sistem ayarlarını) ?(aç|göster)?$").matches(c) -> "main"
         else -> null
+    }
+
+    /** "WhatsApp'tan gelen son mesajı Türkçeye çevir", "bunu İngilizceye çevir" */
+    fun translateChain(raw: String): List<ToolCall>? {
+        val c = stripPrefix(TurkishText.normalize(raw))
+        if (!has(c, "çevir", "tercüme", "ne demek", "ne diyor", "anlamı ne")) return null
+        val target = langs.entries.firstOrNull { (k, _) -> c.contains(k) }?.value ?: "tr"
+        val refMsg = has(c, "mesaj", "whatsapp", "vatsap")
+        val refPrev = Regex("^(bunu|onu|bunları|onları|bu mesajı|son cevabı|söylediğini|yazdığını|bunun|onun)(?![\\p{L}])").containsMatchIn(c)
+        return when {
+            refMsg -> {
+                val from = Regex("^(.+?)'?(?:dan|den|tan|ten|nden|ndan) (?:gelen )?(?:son )?mesaj").find(c)?.groupValues?.get(1)
+                    ?.takeIf { !has(it, "whatsapp", "vatsap") }
+                listOf(
+                    ToolCall("whatsapp_read", mapOf("contact" to from?.let { cleanName(it) }, "count" to 1)),
+                    ToolCall("translate", mapOf("text" to "__previous_result__", "target" to target)),
+                )
+            }
+            refPrev -> listOf(ToolCall("translate", mapOf("text" to "__last_data__", "target" to target)))
+            else -> null
+        }
     }
 
     private val langs = mapOf(

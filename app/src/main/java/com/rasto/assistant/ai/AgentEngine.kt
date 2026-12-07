@@ -40,6 +40,8 @@ class AgentEngine(private val c: AppContainer) {
     @Volatile private var pendingConfirm: Pending? = null
     @Volatile private var pendingClarify: Pending? = null
     @Volatile private var previousUserText: String? = null
+    /** Son başarılı bilgi aracının ham çıktısı ("bunu çevir", "onu not al" için) */
+    @Volatile private var lastData: String? = null
 
     /** Basit cihaz komutları: yapay zekâya gitmeden anında yerelde yapılır. */
     private val fastLocal = setOf(
@@ -196,6 +198,7 @@ KURALLAR:
 - Sohbet/genel kültür sorularında say alanında en fazla 3 cümlelik doğal konuşma dili kullan. Markdown, emoji, madde işareti yok; metin sesli okunacak.
 - Kişi adlarını kullanıcının söylediği gibi geçir (ek alabilir); rehber eşleştirmesini araç yapar.
 - Ses ve parlaklık seviyesi yüzde 0-100.
+- Bir adımın sonucu sonraki adımda kullanılacaksa (ör. "son WhatsApp mesajını Türkçeye çevir") ilk adımı çağır, sonraki adımın ilgili argümanına "__previous_result__" yaz. "Bunu/onu çevir" gibi önceki cevaba atıfta "__last_data__" kullan.
 - Shell komutu, kod ya da listede olmayan araç üretme.
 """.trim()
     }
@@ -255,7 +258,16 @@ KURALLAR:
         val used = ArrayList<String>()
         val infos = ArrayList<Pair<ToolCall, ToolResult>>()
         var ok = true
-        for ((i, call) in calls.withIndex()) {
+        var prevData: String? = null
+        for ((i, rawCall) in calls.withIndex()) {
+            // Önceki adımın sonucunu sonraki adıma aktar: "son mesajı oku ve Türkçeye çevir"
+            val call = rawCall.copy(args = rawCall.args.mapValues { (_, v) ->
+                when (v) {
+                    "__previous_result__" -> prevData ?: lastData ?: c.controller.lastSpokenReply()
+                    "__last_data__" -> lastData ?: c.controller.lastSpokenReply()
+                    else -> v
+                }
+            })
             used.add(call.tool)
             when (val v = c.registry.validate(call)) {
                 is ToolRegistry.Validation.Bad -> { spoken.add("Bir adımı yapamadım: ${v.message}."); ok = false }
@@ -276,7 +288,10 @@ KURALLAR:
                         spoken.add(r.speech)
                         return AgentReply(spoken.joinToString(" "), expectReply = true, sources = sources, success = ok, engine = engine, tools = used)
                     }
-                    if (r.speech.isNotBlank()) spoken.add(r.speech)
+                    if (r.ok && !r.data.isNullOrBlank()) { prevData = r.data; if (r.informational) lastData = r.data }
+                    // Sonucu bir sonraki adımda kullanılacaksa (ör. okunup çevrilecek) yalnızca son adım konuşulur
+                    val piped = calls.getOrNull(i + 1)?.args?.values?.any { it == "__previous_result__" } == true
+                    if (r.speech.isNotBlank() && !piped) spoken.add(r.speech)
                     sources.addAll(r.sources)
                     if (!r.ok) ok = false
                     if (r.ok && r.informational && call.tool in summarizeTools) infos.add(call to r)

@@ -272,6 +272,7 @@ fun VoiceSettingsScreen(vm: MainViewModel, nav: NavController) {
                 SwitchRow("Takip sorusunda tekrar dinle", "Soru sorduğunda \"Rasto\" demeden cevap verebilirsin", s.followUp) { v -> vm.update { it.copy(followUp = v) } }
                 SwitchRow("Konuşmayı \"Rasto\" diyerek kes", "RASTO konuşurken seslenince susar ve yeni komutu dinler", s.bargeIn) { v -> vm.update { it.copy(bargeIn = v) } }
                 SwitchRow("Yeni WhatsApp mesajlarını duyur", "RASTO açıkken", s.announceWhatsApp) { v -> vm.update { it.copy(announceWhatsApp = v) } }
+                SwitchRow("Yabancı dildeki mesajları Türkçeye çevir", "Rusça, İngilizce vb. WhatsApp mesajlarını okurken Türkçesini de söyler", s.autoTranslateMessages) { v -> vm.update { it.copy(autoTranslateMessages = v) } }
                 SwitchRow("Duyururken mesaj içeriğini de oku", "Kapalıyken yalnızca gönderen söylenir", s.readWhatsAppContent) { v -> vm.update { it.copy(readWhatsAppContent = v) } }
                 SwitchRow("Sohbet ekranındaki cevapları seslendir", null, s.speakChatReplies) { v -> vm.update { it.copy(speakChatReplies = v) } }
             }

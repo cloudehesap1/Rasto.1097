@@ -64,6 +64,7 @@ data class AppSettings(
     /** Şarkıların açılacağı YouTube uygulaması (boş = otomatik) */
     val youtubePackage: String = "",
     val keepWhatsAppHistory: Boolean = true,
+    val autoTranslateMessages: Boolean = true,
 ) {
     val effectiveBaseUrl: String get() = aiBaseUrl.ifBlank { aiProvider.defaultBaseUrl }
     val effectiveModel: String get() = aiModel.ifBlank { aiProvider.defaultModel }
@@ -99,6 +100,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val onboardingDone = booleanPreferencesKey("onboarding_done")
         val youtubePackage = stringPreferencesKey("youtube_package")
         val keepWa = booleanPreferencesKey("keep_wa_history")
+        val autoTr = booleanPreferencesKey("auto_translate_msgs")
     }
 
     val flow: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -131,6 +133,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             onboardingDone = p[K.onboardingDone] ?: d.onboardingDone,
             youtubePackage = p[K.youtubePackage] ?: d.youtubePackage,
             keepWhatsAppHistory = p[K.keepWa] ?: d.keepWhatsAppHistory,
+            autoTranslateMessages = p[K.autoTr] ?: d.autoTranslateMessages,
         )
     }
 
@@ -166,6 +169,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             p[K.onboardingDone] = n.onboardingDone
             p[K.youtubePackage] = n.youtubePackage
             p[K.keepWa] = n.keepWhatsAppHistory
+            p[K.autoTr] = n.autoTranslateMessages
         }
     }
 }

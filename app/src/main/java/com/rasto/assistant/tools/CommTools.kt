@@ -165,6 +165,13 @@ class CallLogTool : Tool() {
     }
 }
 
+/** Yabancı dildeki mesajın Türkçesini ekler (ayarlardan kapatılabilir). */
+private suspend fun foreignNote(ctx: ToolContext, text: String): String {
+    if (!ctx.c.settings.state.value.autoTranslateMessages || text.isBlank() || !Translator.isForeign(text)) return ""
+    val tr = Translator.translate(ctx, text, "tr") ?: return ""
+    return " ${Translator.langName(Translator.detect(text))} mesajın Türkçesi: $tr."
+}
+
 class WhatsAppReadTool : Tool() {
     override val name = "whatsapp_read"
     override val description = "WhatsApp'a gelen son mesajları okur (sohbet listesi, bildirimler ve kayıtlı geçmiş). İsteğe bağlı kişi filtresi"
@@ -185,13 +192,13 @@ class WhatsAppReadTool : Tool() {
                     if (rows.isEmpty()) return ToolResult.ok("WhatsApp sohbet listende \"$who\" adında bir sohbet görünmüyor.", info = true)
                     val picked = if (who != null) rows.take(1) else rows.take(n)
                     ctx.c.convo.lastContact = picked.first().name
-                    val text = picked.joinToString(" ") { row ->
+                    val parts = picked.map { row ->
                         val prev = row.preview.ifBlank { "(medya ya da boş mesaj)" }
                         val from = if (row.mine) "sen yazmışsın" else "yazmış"
                         val unread = if (row.unread > 0) " Okunmamış ${row.unread} mesaj var." else ""
-                        "${row.name}${if (row.time.isNotBlank()) ", ${row.time}" else ""}: $from: $prev.$unread"
+                        "${row.name}${if (row.time.isNotBlank()) ", ${row.time}" else ""}: $from: $prev.${foreignNote(ctx, row.preview)}$unread"
                     }
-                    return ToolResult.ok((if (who == null && n == 1) "Son sohbet: " else "") + text, info = true)
+                    return ToolResult.ok((if (who == null && n == 1) "Son sohbet: " else "") + parts.joinToString(" "), data = picked.joinToString("\n") { it.preview }, info = true)
                 }
                 is com.rasto.assistant.access.WhatsAppScreenReader.Result.Unavailable -> { /* diğer kaynaklara düş */ }
             }
@@ -207,11 +214,11 @@ class WhatsAppReadTool : Tool() {
         if (msgs.isNotEmpty()) {
             ctx.c.convo.lastContact = msgs.first().sender
             val fmt = java.text.SimpleDateFormat("HH:mm", java.util.Locale("tr", "TR"))
-            val text = msgs.joinToString(" ") { m ->
+            val text = msgs.map { m ->
                 val group = if (m.group != null) "${m.group} grubunda " else ""
-                "$group${m.sender}, saat ${fmt.format(java.util.Date(m.time))}: ${m.text}."
-            }
-            return ToolResult.ok(text, info = true)
+                "$group${m.sender}, saat ${fmt.format(java.util.Date(m.time))}: ${m.text}.${foreignNote(ctx, m.text)}"
+            }.joinToString(" ")
+            return ToolResult.ok(text, data = msgs.joinToString("\n") { it.text }, info = true)
         }
         val hint = when {
             !com.rasto.assistant.access.RastoAccessibilityService.isEnabled(ctx.app) ->
