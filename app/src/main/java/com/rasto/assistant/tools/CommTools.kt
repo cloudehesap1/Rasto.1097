@@ -179,11 +179,19 @@ class WhatsAppReadTool : Tool() {
         }
         val who = args.str("contact")
         val n = (args.int("count") ?: 1).coerceIn(1, 10)
+        // Panelde duran bildirimleri yeniden tara; bağlantı kopmuşsa yeniden bağlan
+        if (!com.rasto.assistant.service.RastoNotificationListener.rescan()) {
+            com.rasto.assistant.service.RastoNotificationListener.rebind(ctx.app)
+            kotlinx.coroutines.delay(1500)
+            com.rasto.assistant.service.RastoNotificationListener.rescan()
+        }
         val msgs = WhatsAppStore.recent(who, n)
         if (msgs.isEmpty()) {
             return ToolResult.ok(
                 if (who != null) "$who adlı kişiden bildirimlerde görünen yeni bir WhatsApp mesajı yok."
-                else "Bildirimlerde okunmamış WhatsApp mesajı görünmüyor. Not: yalnızca RASTO çalışırken gelen bildirimleri görebilirim.",
+                else if (com.rasto.assistant.service.RastoNotificationListener.instance == null)
+                    "Bildirim erişimi bağlantısı kopmuş görünüyor; yeniden bağlanmayı denedim. Olmazsa Ayarlar > İzin yönetimi'nden Bildirim erişimini kapatıp tekrar aç."
+                else "Bildirim panelinde okunmamış WhatsApp mesajı yok. Okuduğun ya da silinen bildirimleri göremem.",
                 info = true
             )
         }

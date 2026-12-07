@@ -13,6 +13,29 @@ import kotlinx.coroutines.launch
 
 /** Kullanıcı izin verdiğinde WhatsApp bildirimlerini okur. Diğer uygulamaların bildirimleri işlenmez. */
 class RastoNotificationListener : NotificationListenerService() {
+    companion object {
+        @Volatile var instance: RastoNotificationListener? = null
+            private set
+
+        /** Bağlantı kopmuşsa sistemden yeniden bağlanmasını iste (güncelleme sonrası sık olur). */
+        fun rebind(context: Context) {
+            try {
+                NotificationListenerService.requestRebind(android.content.ComponentName(context, RastoNotificationListener::class.java))
+            } catch (_: Exception) { }
+        }
+
+        /** Şu an bildirim panelindeki WhatsApp bildirimlerini yeniden tara. true = bağlantı var. */
+        fun rescan(): Boolean {
+            val inst = instance ?: return false
+            return try { inst.activeNotifications?.forEach { WhatsAppStore.handle(it) }; true } catch (_: Exception) { false }
+        }
+    }
+
+    override fun onListenerDisconnected() {
+        instance = null
+        super.onListenerDisconnected()
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         sbn ?: return
         try { WhatsAppStore.handle(sbn) } catch (_: Exception) { }
@@ -25,6 +48,7 @@ class RastoNotificationListener : NotificationListenerService() {
 
     override fun onListenerConnected() {
         super.onListenerConnected()
+        instance = this
         // Mevcut bildirimleri de oku (izin yeni verildiyse)
         try { activeNotifications?.forEach { WhatsAppStore.handle(it) } } catch (_: Exception) { }
     }

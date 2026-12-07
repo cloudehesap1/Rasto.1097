@@ -22,6 +22,7 @@ class RastoApp : Application() {
         // TTS motoru ana iş parçacığında bağlanır
         try { container.tts } catch (_: Exception) { }
         WhatsAppStore.onNewMessage = { m -> container.controller.onWhatsAppMessage(m) }
+        if (WhatsAppStore.listenerEnabled(this)) com.rasto.assistant.service.RastoNotificationListener.rebind(this)
         container.scope.launch {
             try {
                 container.db.reminders().pending(System.currentTimeMillis()).forEach { ReminderScheduler.schedule(this@RastoApp, it) }

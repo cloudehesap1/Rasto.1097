@@ -39,8 +39,8 @@ object WhatsAppStore {
     fun handle(sbn: StatusBarNotification) {
         if (sbn.packageName !in PACKAGES) return
         val n = sbn.notification ?: return
-        if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         val extras = n.extras ?: return
+        val isSummary = n.flags and Notification.FLAG_GROUP_SUMMARY != 0
         val isGroup = extras.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION, false)
         val convTitle = extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: return
@@ -48,7 +48,7 @@ object WhatsAppStore {
         var text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: ""
 
         // MessagingStyle: en son mesajı ve gerçek göndereni al
-        val style = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
+        val style = try { NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n) } catch (_: Exception) { null }
         val last = style?.messages?.lastOrNull()
         if (last != null) {
             text = last.text?.toString() ?: text
@@ -56,7 +56,19 @@ object WhatsAppStore {
         } else if (isGroup && title.contains(":")) {
             sender = title.substringAfter(":").trim()
         }
-        if (text.isBlank() || Regex("^\\d+ (yeni )?mesaj").containsMatchIn(text) || text.contains("new messages")) return
+
+        // Toplu (özet) bildirim: "Ali: selam" satırlarını tek tek mesaj olarak al
+        if (isSummary || title.equals("WhatsApp", true) || title.equals("WhatsApp Business", true)) {
+            val lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+            lines?.forEach { line ->
+                val l = line.toString()
+                val idx = l.indexOf(": ")
+                if (idx > 0) addMessage(Message(l.substring(0, idx).trim(), l.substring(idx + 2).trim(), null, sbn.postTime, sbn.key + "#" + l.hashCode()), notify = false)
+            }
+            if (style == null || last == null) return
+        }
+        if (text.isBlank() || Regex("^\\d+ (yeni )?mesaj").containsMatchIn(text) || text.contains("sohbetten") ||
+            text.contains("new messages") || text.contains("messages from")) return
         val group = if (isGroup) (convTitle ?: title.substringBefore(":")).replace(Regex("\\s*\\(\\d+ mesaj\\)"), "").trim() else null
         val chatTitle = group ?: sender
         val msg = Message(sender, text, group, sbn.postTime, sbn.key)
@@ -65,18 +77,23 @@ object WhatsAppStore {
         val actions: List<Notification.Action> = n.actions?.toList() ?: emptyList()
         val reply = actions.firstOrNull { a -> a.remoteInputs?.isNotEmpty() == true && a.actionIntent != null }
 
-        synchronized(lock) {
-            if (messages.none { it.key == msg.key && it.text == msg.text }) {
-                messages.addFirst(msg)
-                while (messages.size > 60) messages.removeLast()
-            } else return
-            if (reply != null) {
-                replyTargets.remove(chatTitle)
-                replyTargets[chatTitle] = ReplyTarget(chatTitle, sbn.key, reply.actionIntent, reply.remoteInputs)
-                while (replyTargets.size > 30) replyTargets.remove(replyTargets.keys.first())
-            }
+        val added = addMessage(msg, notify = true)
+        if (reply != null) synchronized(lock) {
+            replyTargets.remove(chatTitle)
+            replyTargets[chatTitle] = ReplyTarget(chatTitle, sbn.key, reply.actionIntent, reply.remoteInputs)
+            while (replyTargets.size > 30) replyTargets.remove(replyTargets.keys.first())
         }
-        onNewMessage?.invoke(msg)
+        if (!added) return
+    }
+
+    private fun addMessage(msg: Message, notify: Boolean): Boolean {
+        synchronized(lock) {
+            if (messages.any { it.sender == msg.sender && it.text == msg.text }) return false
+            messages.addFirst(msg)
+            while (messages.size > 60) messages.removeLast()
+        }
+        if (notify) onNewMessage?.invoke(msg)
+        return true
     }
 
     fun removed(sbn: StatusBarNotification) {
@@ -96,7 +113,7 @@ object WhatsAppStore {
     }
 
     fun recent(sender: String?, count: Int): List<Message> = synchronized(lock) {
-        messages.filter { sender == null || matches(it.sender, sender) || (it.group != null && matches(it.group, sender)) }.take(count)
+        messages.filter { sender == null || matches(it.sender, sender) || (it.group != null && matches(it.group, sender)) }.sortedByDescending { it.time }.take(count)
     }
 
     fun all(): List<Message> = synchronized(lock) { messages.toList() }
