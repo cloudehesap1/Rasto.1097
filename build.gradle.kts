@@ -1,6 +1,8 @@
 // LiteRT-LM (Gemma 4) Java 25 sınıf dosyaları içeriyor; AGP 8.7'nin D8'i bunu tanımıyor → daha yeni D8/R8 kullan
 buildscript {
     repositories {
+        // R8 sürümlerinin resmî deposu
+        maven { url = uri("https://storage.googleapis.com/r8-releases/raw") }
         google()
         mavenCentral()
     }
