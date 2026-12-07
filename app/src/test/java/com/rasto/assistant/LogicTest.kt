@@ -98,6 +98,10 @@ class LogicTest {
             org.junit.Assert.assertTrue("compose: $t", mc.isComposeRequest(t))
         for (t in listOf("Burada da kar yağıyor", "Hakan nasılsın iyi misin", "sana bir şey soracağım", "Geliyorum", "Eve geç geleceğim"))
             org.junit.Assert.assertFalse("literal: $t", mc.isComposeRequest(t))
+        val tm = mc.javaClass.getDeclaredMethod("template", String::class.java, String::class.java, String::class.java).apply { isAccessible = true }
+        val long = "Merhaba Hakan, nasılsın? Uzun zamandır konuşamadık, iyisindir umarım. Neler yapıyorsun, işler nasıl gidiyor?"
+        val shorter = tm.invoke(mc, "Hakan", "halini hatırını sor. daha kısa", long) as String
+        org.junit.Assert.assertTrue("kısa: $shorter", shorter.length < long.length)
         assertEquals("Anneciğim", mc.addressOf("annem")); assertEquals("Hakan", mc.addressOf("hakan"))
         val hk = engine.parse("Hakan'a WhatsApp üzerinden mesaj yaz Hakan nasılsın iyi misin yaz").calls[0]
         assertEquals("hakan", hk.args["contact"]); assertEquals("Hakan nasılsın iyi misin", hk.args["message"])

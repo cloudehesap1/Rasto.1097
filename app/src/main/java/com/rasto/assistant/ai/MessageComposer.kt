@@ -43,18 +43,21 @@ object MessageComposer {
     /** Mesajı yazar; yazamazsa null. previous: önceki taslak (ör. "daha kısa yaz" düzeltmesi için) */
     suspend fun compose(c: AppContainer, contact: String, instruction: String, previous: String? = null): String? {
         val who = addressOf(contact)
-        c.answerLlm()?.let { llm ->
+        // Küçük Qwen modelleri mesaj yazmada kötü; yalnızca bulut ya da Gemma 4 varsa yapay zekâya yazdır
+        val gemma = c.onDevice.readyModels().any { it.id == "gemma4-e2b" }
+        val llm = c.answerLlm()?.takeIf { !it.onDevice || gemma }
+        if (llm != null) {
             val sys = "Kullanıcının ağzından, ona yakın biri olan $who kişisine gönderilecek kısa bir WhatsApp mesajı yaz. " +
                 "Doğal, samimi, günlük Türkçe kullan; en fazla 2-3 cümle; en fazla 1 emoji. Yalnızca mesaj metnini yaz: tırnak, açıklama, başlık yazma. " +
                 "Mesaja \"$who\" diye hitap ederek başlayabilirsin."
             val ask = buildString {
                 append("İstek: ").append(instruction)
-                if (!previous.isNullOrBlank()) append("\nÖnceki taslak: ").append(previous).append("\nBu isteğe göre yeniden yaz.")
+                if (!previous.isNullOrBlank()) append("\nÖnceki taslak: ").append(previous).append("\nBu isteğe göre FARKLI şekilde yeniden yaz.")
             }
             val out = try { withTimeoutOrNull(30_000) { llm.complete(sys, listOf("user" to ask)) } } catch (_: Exception) { null }
-            clean(out)?.let { return it }
+            clean(out)?.takeIf { it != previous }?.let { return it }
         }
-        return template(who, instruction)
+        return template(who, instruction, previous)
     }
 
     private fun clean(raw: String?): String? {
@@ -67,25 +70,90 @@ object MessageComposer {
         return t
     }
 
-    /** Yapay zekâ yoksa sık istekler için hazır mesajlar */
-    private fun template(who: String, instruction: String): String? {
+    private val TEMPLATES: List<Pair<Regex, List<String>>> = listOf(
+        Regex("doğum gün|iyi ki doğ") to listOf(
+            "İyi ki doğdun {Ad}! 🎉",
+            "Doğum günün kutlu olsun {Ad}! Nice sağlıklı, mutlu yıllara 🎉",
+            "İyi ki doğdun {Ad}! Yeni yaşın sana sağlık, huzur ve bol mutluluk getirsin. Nice güzel yıllara 🎂",
+        ),
+        Regex("günaydın") to listOf(
+            "Günaydın {Ad} ☀️",
+            "Günaydın {Ad}! Güzel bir gün geçirmeni dilerim ☀️",
+            "Günaydın {Ad}! Umarım güne güzel başlamışsındır, bugün her şey gönlünce olsun ☀️",
+        ),
+        Regex("iyi gece") to listOf(
+            "İyi geceler {Ad} 🌙",
+            "İyi geceler {Ad}, tatlı rüyalar 🌙",
+            "İyi geceler {Ad}, günün yorgunluğunu at, güzel bir uyku çek. Yarın görüşürüz 🌙",
+        ),
+        Regex("teşekkür|sağ ol") to listOf(
+            "Çok teşekkürler {Ad} 🙏",
+            "{Ad}, çok teşekkür ederim, eline sağlık.",
+            "{Ad}, gerçekten çok teşekkür ederim. Yaptığın şey benim için çok değerliydi, iyi ki varsın.",
+        ),
+        Regex("özür|affet") to listOf(
+            "Kusura bakma {Ad}, özür dilerim.",
+            "{Ad}, kusura bakma, gerçekten özür dilerim. Seni kırmak istemezdim.",
+            "{Ad}, olanlar için gerçekten çok üzgünüm, özür dilerim. Seni kırmak hiç istemezdim; konuşabilirsek çok sevinirim.",
+        ),
+        Regex("geç kal|gecik") to listOf(
+            "{Ad}, biraz gecikeceğim.",
+            "{Ad}, biraz gecikeceğim, kusura bakma. Geldiğimde haber veririm.",
+        ),
+        Regex("bayram") to listOf(
+            "Bayramın kutlu olsun {Ad}!",
+            "Bayramın kutlu olsun {Ad}! Sevdiklerinle birlikte güzel bir bayram geçirmeni dilerim.",
+        ),
+        Regex("yılbaşı|yeni yıl") to listOf(
+            "Mutlu yıllar {Ad}! 🎆",
+            "Mutlu yıllar {Ad}! Yeni yılın sağlık, mutluluk ve huzur getirmesini dilerim 🎆",
+        ),
+        Regex("geçmiş olsun|hasta|iyileş") to listOf(
+            "Geçmiş olsun {Ad}, çabuk iyileş.",
+            "Geçmiş olsun {Ad}, çok üzüldüm. En kısa zamanda iyileşmeni dilerim; bir ihtiyacın olursa söyle.",
+        ),
+        Regex("tebrik|kutla") to listOf(
+            "Tebrikler {Ad}! 👏",
+            "{Ad}, tebrik ederim, çok sevindim! Başarılarının devamını dilerim.",
+        ),
+        Regex("seviyorum|romantik|sevgi|aşk") to listOf(
+            "Seni seviyorum {Ad} ❤️",
+            "{Ad}, seni çok seviyorum, iyi ki varsın ❤️",
+            "{Ad}, aklım hep sende. Seni çok seviyorum, iyi ki hayatımdasın ❤️",
+        ),
+        Regex("hal|hatır|nasıl|özle|merak") to listOf(
+            "Selam {Ad}, nasılsın? 😊",
+            "{Ad}, nasılsın? İyisindir umarım.",
+            "Merhaba {Ad}, nasılsın? Uzun zamandır konuşamadık, iyisindir umarım.",
+            "Merhaba {Ad}, nasılsın? Uzun zamandır konuşamadık, iyisindir umarım. Neler yapıyorsun, işler nasıl gidiyor?",
+            "{Ad}, aklıma geldin, nasılsın? Ailen, işlerin nasıl gidiyor? Bir ara görüşelim, özledim seni.",
+        ),
+    )
+
+    /** Yapay zekâ yoksa: hazır mesajlar; "kısa/uzun" isteğine uyar, öncekinden farklısını seçer */
+    private fun template(who: String, instruction: String, previous: String?): String? {
         val i = TurkishText.lower(instruction)
-        val h = if (who.isBlank()) "" else "$who, "
-        val hi = if (who.isBlank()) "Merhaba" else "Merhaba $who"
+        val list = TEMPLATES.firstOrNull { it.first.containsMatchIn(i) }?.second ?: return null
+        val filled = list.map { fill(it, who) }.sortedBy { it.length }
+        val short = Regex("kısa|az|tek cümle|basit").containsMatchIn(i)
+        val long = Regex("uzun|detaylı|ayrıntılı|daha çok").containsMatchIn(i)
+        val prevLen = previous?.length ?: Int.MAX_VALUE
+        val pool = when {
+            short && previous != null -> filled.filter { it.length < prevLen }.ifEmpty { listOf(filled.first()) }
+            short -> filled.take((filled.size + 1) / 2)
+            long && previous != null -> filled.filter { it.length > prevLen }.ifEmpty { listOf(filled.last()) }
+            long -> filled.drop(filled.size / 2)
+            else -> filled
+        }
+        val fresh = pool.filter { it != previous }.ifEmpty { filled.filter { it != previous } }.ifEmpty { filled }
         return when {
-            Regex("hal|hatır|nasıl|özle").containsMatchIn(i) -> "$hi, nasılsın? Uzun zamandır konuşamadık, iyisindir umarım. Neler yapıyorsun, işler nasıl gidiyor?"
-            i.contains("doğum gün") -> "Doğum günün kutlu olsun ${who.ifBlank { "" }}! Nice sağlıklı, mutlu yıllara 🎉".replace(" !", "!")
-            i.contains("günaydın") -> "Günaydın ${who}! Güzel bir gün geçirmeni dilerim ☀️".replace(" !", "!")
-            i.contains("iyi gece") -> "İyi geceler ${who}, tatlı rüyalar 🌙".replace(" ,", ",")
-            i.contains("teşekkür") -> "${h}çok teşekkür ederim, eline sağlık. Gerçekten çok sevindim.".replaceFirstChar { it.uppercase() }
-            i.contains("özür") -> "${h}kusura bakma, gerçekten özür dilerim. Seni kırmak istemezdim.".replaceFirstChar { it.uppercase() }
-            i.contains("geç") && i.contains("kal") -> "${h}biraz gecikeceğim, kusura bakma. Geldiğimde haber veririm.".replaceFirstChar { it.uppercase() }
-            i.contains("bayram") -> "Bayramın kutlu olsun ${who}! Sevdiklerinle birlikte güzel bir bayram geçirmeni dilerim.".replace(" !", "!")
-            i.contains("yılbaşı") || i.contains("yeni yıl") -> "Mutlu yıllar ${who}! Yeni yılın sağlık, mutluluk ve huzur getirmesini dilerim 🎆".replace(" !", "!")
-            i.contains("geçmiş olsun") -> "Geçmiş olsun ${who}, çok üzüldüm. En kısa zamanda iyileşmeni dilerim, bir ihtiyacın olursa söyle.".replace(" ,", ",")
-            i.contains("tebrik") || i.contains("kutla") -> "${h}tebrik ederim, çok sevindim! Başarılarının devamını dilerim.".replaceFirstChar { it.uppercase() }
-            i.contains("seviyorum") || i.contains("romantik") || i.contains("sevgi") -> "${h}seni çok seviyorum, iyi ki varsın ❤️".replaceFirstChar { it.uppercase() }
-            else -> null
+            short && previous != null -> fresh.last()   // bir öncekinden biraz kısa
+            long && previous != null -> fresh.first()   // bir öncekinden biraz uzun
+            else -> fresh.random()
         }
     }
+
+    private fun fill(t: String, who: String): String =
+        if (who.isBlank()) t.replace(" {Ad}", "").replace("{Ad}, ", "").replace("{Ad}", "").replaceFirstChar { it.uppercase() }
+        else t.replace("{Ad}", who)
 }
