@@ -240,12 +240,16 @@ class WhatsAppSendTool : Tool() {
     override val params = listOf(
         Param("contact", ParamType.STRING, "alıcı", true),
         Param("message", ParamType.STRING, "gönderilecek mesaj, düzgün yazılmış", true),
+        Param("group", ParamType.BOOL, "alıcı bir WhatsApp grubu mu"),
     )
 
     // Kişi ve mesaj belli olunca onay sorulur; eksikse önce "Ne yazayım?" diye sorulur
     override fun needsConfirmation(args: ToolArgs) = !args.str("contact").isNullOrBlank() && !args.str("message").isNullOrBlank()
-    override fun confirmationPrompt(args: ToolArgs) =
-        "${args.str("contact")?.let { TurkishText.stripName(it).replaceFirstChar { c -> c.uppercase() } }} kişisine \"${args.str("message")}\" mesajını göndereyim mi?"
+    override fun confirmationPrompt(args: ToolArgs): String {
+        val who = args.str("contact")?.let { TurkishText.stripName(it).replaceFirstChar { c -> c.uppercase() } } ?: ""
+        val target = if (args.bool("group") == true || who.lowercase(TurkishText.TR).endsWith("grubu")) "$who sohbetine" else "$who kişisine"
+        return "$target \"${args.str("message")}\" mesajını göndereyim mi?"
+    }
 
     override suspend fun run(ctx: ToolContext, args: ToolArgs): ToolResult {
         val who = args.str("contact") ?: return ToolResult.ask("Kime yazayım?", "contact", emptyList())
@@ -257,9 +261,16 @@ class WhatsAppSendTool : Tool() {
             val sent = WhatsAppStore.sendReply(ctx.app, reply, msg)
             if (sent) return ToolResult.ok("Mesajı WhatsApp bildirimi üzerinden ${reply.title} sohbetine gönderdim.")
         }
-        // 2) Rehberden numara bulup sohbeti hazır mesajla aç (gönder tuşuna kullanıcı basar)
+        // 2) Grup (ya da rehberde olmayan bir sohbet): WhatsApp'ın paylaşım ekranından sohbeti bulup gönder
+        val isGroup = args.bool("group") == true || Regex("(^| )(grubu|grup)$").containsMatchIn(TurkishText.normalize(who))
+        if (isGroup) return sendViaPicker(ctx, who, msg, group = true)
+        // 3) Rehberden numara bulup sohbeti hazır mesajla aç (gönder tuşuna kullanıcı basar)
         val (c, err) = resolveContact(ctx, who, "contact")
-        if (err != null) return err
+        if (err != null) {
+            // Rehberde yok ama erişilebilirlik açıksa: WhatsApp'taki sohbet adıyla dene
+            if (err.clarification == null && com.rasto.assistant.access.RastoAccessibilityService.instance != null) return sendViaPicker(ctx, who, msg, group = false)
+            return err
+        }
         val num = Contacts.waNumber(c!!.number)
         val uri = Uri.parse("https://api.whatsapp.com/send?phone=$num&text=${Uri.encode(msg)}")
         val pkgs = listOf("com.whatsapp", "com.whatsapp.w4b")
@@ -279,6 +290,27 @@ class WhatsAppSendTool : Tool() {
         val hint = if (!com.rasto.assistant.access.RastoAccessibilityService.isEnabled(ctx.app))
             " Benim göndermemi istersen Ayarlar > İzin yönetimi'nden 'WhatsApp okuyucu (erişilebilirlik)' iznini aç." else ""
         return launchedResult(o, "${c.name} sohbetini mesaj yazılmış halde açtım; göndermek için gönder tuşuna dokun.$hint")
+    }
+
+    /** WhatsApp paylaşım ekranı: mesaj hazır gelir; erişilebilirlik açıksa ROZA sohbeti/grubu seçip gönderir ve sohbette doğrular. */
+    private suspend fun sendViaPicker(ctx: ToolContext, who: String, msg: String, group: Boolean): ToolResult {
+        val pkg = listOf("com.whatsapp", "com.whatsapp.w4b")
+            .firstOrNull { p -> try { ctx.app.packageManager.getPackageInfo(p, 0); true } catch (_: Exception) { false } }
+            ?: return ToolResult.fail("WhatsApp yüklü görünmüyor.")
+        val name = TurkishText.stripName(who).replace(Regex("(^| )(grubu|grup)$"), "").trim().ifBlank { who }
+        val shown = name.replaceFirstChar { it.uppercase(TurkishText.TR) } + if (group) " grubu" else ""
+        val intent = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, msg); setPackage(pkg) }
+        val o = ActivityLauncher.launch(ctx.app, intent, "WhatsApp mesajı hazır")
+        if (o == ActivityLauncher.Outcome.NOT_FOUND) return ToolResult.fail("WhatsApp'ın paylaşım ekranı açılamadı.")
+        if (o != ActivityLauncher.Outcome.OPENED) return launchedResult(o, "WhatsApp'ta mesaj hazır; $shown sohbetini seçip gönder'e dokun.")
+        if (com.rasto.assistant.access.RastoAccessibilityService.instance == null)
+            return ToolResult.ok("WhatsApp'ta mesajı hazırladım; $shown sohbetini seçip gönder'e dokun. Benim göndermem için erişilebilirlik izni açık olmalı (Ayarlar > Tanılama).")
+        return when (com.rasto.assistant.access.MessengerSender.pickAndSend(ctx.app, pkg, name, msg)) {
+            com.rasto.assistant.access.MessengerSender.Result.SENT -> ToolResult.ok("Gönderdim. $shown sohbetine WhatsApp'tan \"$msg\" yazdım.")
+            com.rasto.assistant.access.MessengerSender.Result.NOT_FOUND -> ToolResult.ok("WhatsApp'ta \"$shown\" adlı sohbeti bulamadım; mesaj hazır, sohbeti sen seçip gönder'e dokun. Gönderim doğrulanmadı.")
+            com.rasto.assistant.access.MessengerSender.Result.LOCKED -> ToolResult.ok("Ekran kilitli olduğu için gönderemedim; kilidi açınca sohbeti seçip gönder'e dokun.")
+            else -> ToolResult.ok("$shown sohbetini seçip gönder'e bastım ama mesajın gittiğini doğrulayamadım; WhatsApp'a bir bakar mısın?")
+        }
     }
 }
 

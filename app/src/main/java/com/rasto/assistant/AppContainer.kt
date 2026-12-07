@@ -23,6 +23,7 @@ import com.rasto.assistant.tools.BluetoothTool
 import com.rasto.assistant.tools.BrightnessTool
 import com.rasto.assistant.tools.CalculatorTool
 import com.rasto.assistant.tools.CallLogTool
+import com.rasto.assistant.tools.TelegramSendTool
 import com.rasto.assistant.tools.ContactLookupTool
 import com.rasto.assistant.tools.CurrencyTool
 import com.rasto.assistant.tools.FileSearchTool

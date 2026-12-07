@@ -105,6 +105,12 @@ class CommandMatrixTest {
         assertEquals(listOf("kadir", "hakan"), engine.parse("WhatsApp'tan Kadir ve Hakan'a mesaj gönderelim").calls.map { it.args["contact"] })
         assertEquals(listOf("kadir", "hakan"), engine.parse("Kadir ile Hakan'a merhaba gönder").calls.map { it.args["contact"] })
         assertEquals("open_app", engine.parse("telegramı aç").calls[0].tool)
+        // WhatsApp grubu ve mesajın içindeki nokta
+        val g = engine.parse("WhatsApp'tan üçşebeke grubuna biz öyle şeylerle ilgilenmiyoruz. Koçum yazar mısın?").calls
+        assertEquals(1, g.size); assertEquals("üçşebeke grubu", g[0].args["contact"]); assertEquals(true, g[0].args["group"])
+        assertEquals("Biz öyle şeylerle ilgilenmiyoruz koçum", g[0].args["message"])
+        assertEquals("aile grubu", engine.parse("aile grubuna akşam yemeğe geliyorum yaz").calls[0].args["contact"])
+        assertEquals(listOf("whatsapp_send", "flashlight"), engine.parse("Hakan'a merhaba yaz. Sonra feneri aç.").calls.map { it.tool })
         assertEquals("nasılsın iyi misin", com.rasto.assistant.ai.AgentEngine.stripDictationTail("nasılsın iyi misin yazalım ikisine de"))
         assertEquals("yarın görüşürüz", com.rasto.assistant.ai.AgentEngine.stripDictationTail("yarın görüşürüz ikisine de gönder"))
         assertEquals("flashlight", engine.parse("hey roza feneri aç").calls[0].tool)

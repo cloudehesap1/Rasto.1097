@@ -544,7 +544,7 @@ Araçlar:
 media_find {"kind":"photo|screenshot|video|music|audio|pdf|document","query","source":"camera|whatsapp|telegram|download","date":"today|yesterday|this_week","count","action":"find|show|info"}  (galeride/telefonda dosya bul, göster)
 share_file {"app":"whatsapp|telegram|any","contact"}  (bir ÖNCEKİ adımda bulunan/çekilen dosyayı gönder)
 camera {"action":"open|photo|video_start|video_stop","facing":"front|back","delay":saniye,"duration":saniye}
-whatsapp_send {"contact","message"}  (yazılı mesaj; "güzel bir mesaj yaz" gibi isteklerde message alanına isteği aynen yaz)
+whatsapp_send {"contact","message","group":true|false}  (yazılı mesaj; WhatsApp grubuna yazılıyorsa group:true ve contact grubun adı; "güzel bir mesaj yaz" gibi isteklerde message alanına isteği aynen yaz)
 sms_send {"contact","message"}
 telegram_send {"contact","message"}  (Telegram'dan yazılı mesaj)
 phone_call {"contact"}

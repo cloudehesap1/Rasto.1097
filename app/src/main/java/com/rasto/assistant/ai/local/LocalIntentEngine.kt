@@ -19,6 +19,12 @@ class LocalIntentEngine(
 
     fun parse(input: String): Parse {
         val clauses = splitClauses(input)
+        // "WhatsApp'tan X grubuna biz ilgilenmiyoruz. Koçum yazar mısın?" → mesajın içindeki nokta cümleyi bölmesin
+        if (clauses.size > 1) {
+            val whole = stripPrefix(TurkishText.normalize(input.replace(Regex("[.!?;,]+(?=\\s|$)"), " ")))
+            val msg = if (Regex(" (yaz|yazar mısın|yazsana|yazalım|gönder|gönderir misin|gönderelim|yolla|at|atar mısın|de|söyle|ilet)$").containsMatchIn(whole)) sendMessage(whole) else null
+            if (msg != null && msg.args["message"] != null && msg.args["contact"] != null) return Parse(expandRecipients(listOf(msg)), true, emptyList())
+        }
         val calls = ArrayList<ToolCall>()
         val unparsed = ArrayList<String>()
         for (c in clauses) {
@@ -45,7 +51,16 @@ class LocalIntentEngine(
             val sub = parts.mapNotNull { parseClause(it) }
             if (sub.size == parts.size) return Parse(sub, true, emptyList())
         }
-        // Birden çok alıcı: "Hakan'a ve Kadir'e günaydın yaz" → iki ayrı mesaj
+        val expanded = expandRecipients(calls)
+        calls.clear(); calls.addAll(expanded)
+        // "YouTube'u aç, sonra şarkıyı oynat" → yalnızca oynat (uygulama zaten açılacak)
+        if (calls.any { it.tool == "youtube" && it.args["mode"] == "play" }) calls.removeAll { it.tool == "open_app" && (it.args["name"] as? String)?.contains("youtube") == true }
+        val confident = calls.isNotEmpty() && unparsed.isEmpty() && calls.none { it.args["_fallback"] == true }
+        return Parse(calls, confident, unparsed)
+    }
+
+    /** Birden çok alıcı: "Hakan'a ve Kadir'e günaydın yaz" → iki ayrı mesaj */
+    private fun expandRecipients(calls: List<ToolCall>): List<ToolCall> {
         val expanded = ArrayList<ToolCall>()
         for (call in calls) {
             val who = call.args["contact"] as? String
@@ -54,11 +69,7 @@ class LocalIntentEngine(
                     .forEach { n -> expanded.add(call.copy(args = call.args + ("contact" to cleanName(n)))) }
             } else expanded.add(call)
         }
-        calls.clear(); calls.addAll(expanded)
-        // "YouTube'u aç, sonra şarkıyı oynat" → yalnızca oynat (uygulama zaten açılacak)
-        if (calls.any { it.tool == "youtube" && it.args["mode"] == "play" }) calls.removeAll { it.tool == "open_app" && (it.args["name"] as? String)?.contains("youtube") == true }
-        val confident = calls.isNotEmpty() && unparsed.isEmpty() && calls.none { it.args["_fallback"] == true }
-        return Parse(calls, confident, unparsed)
+        return expanded
     }
 
     private val timeUnits = setOf("dakika", "saat", "saniye", "gün", "hafta", "dk")
@@ -681,6 +692,12 @@ class LocalIntentEngine(
     }
 
     private fun sendMessageMulti(c: String): ToolCall? {
+        // WhatsApp grubu: "üçşebeke grubuna … yaz", "aile grubuna mesaj at"
+        val cw = c.replace(Regex("(whatsapp|vatsap|watsap)('?(tan|dan|den|ten|ta|da|ın|in|ı|i))?( (üzerinden|aracılığıyla|ile|yoluyla))?"), " ").replace(Regex("\\s+"), " ").trim()
+        Regex("^([\\p{L}\\d]+(?: [\\p{L}\\d]+)?) grub(?:u|un)a (.+)$").find(cw)?.let { g ->
+            val one = sendMessageSingle("grupx'a ${g.groupValues[2]}")
+            if (one != null) return one.copy(args = one.args + ("contact" to "${g.groupValues[1]} grubu") + ("group" to true))
+        }
         // Birden çok alıcı: "hakan'a ve kadir'e günaydın yaz", "kadir ile hakan'a merhaba yaz" → tek komut, sonra kişi başına çoğaltılır
         Regex("^((?:[\\p{L}\\d]+(?: \\d+)?(?:'?(?:y[ae]|n[ae]|[ae]))?,? (?:ve|hem de|ile|hem) )+)([\\p{L}\\d]+(?: \\d+)?)('?(?:y[ae]|n[ae]|[ae]) .+)$").find(c)?.let { mm ->
             val firsts = mm.groupValues[1].split(Regex(",? (?:ve|hem de|ile|hem) ")).map { it.trim().replace(Regex("'?(y[ae]|n[ae]|[ae])$"), "") }.filter { it.isNotBlank() }

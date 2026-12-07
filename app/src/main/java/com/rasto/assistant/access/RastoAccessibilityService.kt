@@ -154,30 +154,87 @@ object MessengerSender {
     }
 
     /** Telegram paylaşım ekranında kişiyi bulup seçer ve gönderir. */
-    suspend fun telegramPickAndSend(context: Context, pkg: String, name: String): Result {
+    suspend fun telegramPickAndSend(context: Context, pkg: String, name: String): Result = pickAndSend(context, pkg, name, null)
+
+    /** Ad eşleşmesi: "üçşebeke" ↔ "Üç Şebeke", "iş" ↔ "İş Grubu" */
+    private fun nameMatches(text: String, name: String): Boolean {
+        if (WhatsAppScreenReader.matches(text, name)) return true
+        val a = TurkishText.asciiFold(TurkishText.normalize(text)).replace(" ", "")
+        val b = TurkishText.asciiFold(TurkishText.normalize(name)).replace(" ", "")
+        return b.length >= 3 && (a == b || a.startsWith(b))
+    }
+
+    private fun findTarget(root: AccessibilityNodeInfo, name: String): AccessibilityNodeInfo? {
+        val out = ArrayList<AccessibilityNodeInfo>()
+        fun walk(n: AccessibilityNodeInfo?, depth: Int) {
+            if (n == null || depth > 40 || out.isNotEmpty()) return
+            val t = (n.text ?: n.contentDescription)?.toString()?.trim().orEmpty()
+            if (t.isNotEmpty() && n.isVisibleToUser && n.className?.toString()?.contains("EditText") != true && nameMatches(t, name)) { out.add(n); return }
+            for (i in 0 until n.childCount) walk(n.getChild(i), depth + 1)
+        }
+        walk(root, 0)
+        return out.firstOrNull()
+    }
+
+    /** Listede görünmüyorsa paylaşım ekranındaki arama kutusuna adı yazar. */
+    private fun search(root: AccessibilityNodeInfo, pkg: String, name: String): Boolean {
+        fun edit(n: AccessibilityNodeInfo?, depth: Int): AccessibilityNodeInfo? {
+            if (n == null || depth > 40) return null
+            if (n.className?.toString()?.contains("EditText") == true && n.isVisibleToUser) return n
+            for (i in 0 until n.childCount) edit(n.getChild(i), depth + 1)?.let { return it }
+            return null
+        }
+        val field = edit(root, 0) ?: run {
+            val btn = listOf("$pkg:id/menuitem_search", "$pkg:id/search", "$pkg:id/search_button")
+                .firstNotNullOfOrNull { id -> root.findAccessibilityNodeInfosByViewId(id)?.firstOrNull { it.isVisibleToUser } }
+                ?: listOf("Ara", "Search").firstNotNullOfOrNull { d -> root.findAccessibilityNodeInfosByText(d)?.firstOrNull { it.isVisibleToUser && it.contentDescription?.toString()?.equals(d, true) == true } }
+            if (btn != null) click(btn)
+            return btn != null
+        }
+        val args = android.os.Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, name) }
+        field.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+        return field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+    }
+
+    /**
+     * Paylaşım ekranında (WhatsApp / Telegram sohbet seçici) kişiyi ya da grubu bulur, seçer, gönder'e basar.
+     * [message] verilirse gönderimden sonra mesajın sohbette göründüğü doğrulanır (WhatsApp gönderince sohbeti açar);
+     * verilmezse paylaşım penceresinin kapanması gönderim sayılır (Telegram).
+     */
+    suspend fun pickAndSend(context: Context, pkg: String, name: String, message: String?): Result {
         val svc = RastoAccessibilityService.instance ?: return Result.NO_SERVICE
         if (locked(context)) return Result.LOCKED
         var picked = false
         var sent = false
-        for (i in 0 until 60) {
+        var searched = 0
+        for (i in 0 until 80) {
             delay(250)
             val root = svc.rootInActiveWindow ?: continue
-            // Telegram paylaşım penceresi gönderimden sonra kapanır ve önceki uygulamaya döner
-            if (root.packageName?.toString() != pkg) { if (sent) return Result.SENT else continue }
+            if (root.packageName?.toString() != pkg) { if (sent) return if (message == null) Result.SENT else Result.NOT_VERIFIED else continue }
             if (!picked) {
-                val target = root.findAccessibilityNodeInfosByText(name.split(' ').first().replaceFirstChar { it.uppercase() })
-                    ?.firstOrNull { it.isVisibleToUser && WhatsAppScreenReader.matches((it.text ?: it.contentDescription ?: "").toString(), name) }
+                val target = findTarget(root, name)
                 if (target != null) { picked = click(target); continue }
-                if (i > 24) return Result.NOT_FOUND
+                // Görünmüyorsa ara (birkaç denemede bir)
+                if (i >= 8 && searched < 3 && i % 6 == 2) { search(root, pkg, name); searched++; continue }
+                if (i > 40) return Result.NOT_FOUND
                 continue
             }
             if (!sent) {
                 visibleSend(root, pkg)?.let { sent = click(it) }
+                if (!sent && i > 60) return Result.NOT_VERIFIED
                 continue
             }
-            if (visibleSend(root, pkg) == null) return Result.SENT
+            if (message != null) {
+                // Sohbet açıldı mı ve mesaj balonu görünüyor mu?
+                val probe = message.trim().take(40)
+                val bubble = root.findAccessibilityNodeInfosByText(probe)?.any { n ->
+                    n.isVisibleToUser && n.className?.toString()?.contains("EditText") != true
+                } == true
+                val inChat = root.findAccessibilityNodeInfosByViewId("$pkg:id/entry")?.any { it.isVisibleToUser } == true
+                if (bubble && inChat) return Result.SENT
+            } else if (visibleSend(root, pkg) == null) return Result.SENT
         }
-        return if (sent) Result.NOT_VERIFIED else if (picked) Result.NOT_VERIFIED else Result.NOT_FOUND
+        return if (sent || picked) Result.NOT_VERIFIED else Result.NOT_FOUND
     }
 }
 
