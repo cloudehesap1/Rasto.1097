@@ -387,7 +387,8 @@ KURALLAR:
     private suspend fun understandOnDevice(text: String): List<ToolCall>? {
         val s = c.settings.state.value
         if (!s.useOnDeviceAi) return null
-        val client = c.onDevice.client(s.localModel) ?: return null
+        // En iyi anlayan model (Gemma 4) indirildiyse o, yoksa indirilmiş en büyük model
+        val client = c.onDevice.client("gemma4-e2b") ?: return null
         val sys = """Sen RASTO adlı Türkçe telefon asistanının anlama birimisin. Kullanıcının söylediği cümlenin NE DEMEK İSTEDİĞİNİ anla ve aşağıdaki araçlardan birine çevir. Yalnızca tek satır JSON yaz, açıklama yazma.
 Araçlar:
 whatsapp_send {"contact":kişi,"message":gönderilecek metin}  (WhatsApp'tan mesaj yaz/at/gönder)

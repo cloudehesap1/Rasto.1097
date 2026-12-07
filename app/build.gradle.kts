@@ -46,7 +46,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
         isCoreLibraryDesugaringEnabled = true
     }
-    kotlinOptions { jvmTarget = "17" }
+    kotlinOptions {
+        jvmTarget = "17"
+        // LiteRT-LM daha yeni Kotlin ile derlenmiş olabilir
+        freeCompilerArgs += listOf("-Xskip-metadata-version-check")
+    }
     buildFeatures {
         compose = true
         buildConfig = true
@@ -54,6 +58,7 @@ android {
     packaging {
         resources.excludes += listOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/DEPENDENCIES", "/META-INF/INDEX.LIST")
         jniLibs.useLegacyPackaging = true
+        jniLibs.pickFirsts += listOf("**/libc++_shared.so")
     }
     lint {
         abortOnError = false
@@ -95,6 +100,8 @@ dependencies {
     implementation("com.google.mediapipe:tasks-genai:0.10.24")
 
     // Ekran kapalıyken arka planda müzik: kendi oynatıcı + YouTube ses akışı
+    // Telefonda Gemma 4 (anlama katmanı), Apache-2.0
+    implementation("com.google.ai.edge.litertlm:litertlm-android:latest.release")
     implementation("androidx.media3:media3-exoplayer:1.5.1")
     implementation("androidx.media3:media3-session:1.5.1")
     implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.26.5")

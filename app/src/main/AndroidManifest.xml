@@ -108,6 +108,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Rasto"
         tools:targetApi="35">
+        <!-- LiteRT-LM GPU hızlandırma (yoksa CPU kullanılır) -->
+        <uses-native-library android:name="libvndksupport.so" android:required="false" />
+        <uses-native-library android:name="libOpenCL.so" android:required="false" />
 
         <activity
             android:name=".MainActivity"

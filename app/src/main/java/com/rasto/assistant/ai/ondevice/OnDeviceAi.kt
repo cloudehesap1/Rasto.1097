@@ -34,6 +34,7 @@ class OnDeviceAi(private val context: Context, private val scope: CoroutineScope
     val models = listOf(
         ModelInfo("qwen-0.5b", "Hızlı – Qwen 2.5 (0,5B)", "Hızlı cevap verir, basit sorular için yeterli.", "litert-community/Qwen2.5-0.5B-Instruct", "Qwen2.5-0.5B-Instruct_multi-prefill-seq_q8_ekv1280.task", 546),
         ModelInfo("qwen-1.5b", "Akıllı – Qwen 2.5 (1,5B)", "Daha doğru ve doğal Türkçe; biraz daha yavaş.", "litert-community/Qwen2.5-1.5B-Instruct", "Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv1280.task", 1597),
+        ModelInfo("gemma4-e2b", "En akıllı – Gemma 4 (E2B)", "Google'ın açık kaynak modeli (Apache-2.0). Türkçeyi en iyi anlayan seçenek: ne demek istediğini kavrar. Büyük dosya, Wi-Fi ile indir.", "litert-community/gemma-4-E2B-it-litert-lm", "gemma-4-E2B-it.litertlm", 2580),
     )
 
     private val prefs = context.getSharedPreferences("ondevice_ai", Context.MODE_PRIVATE)
@@ -115,9 +116,43 @@ class OnDeviceAi(private val context: Context, private val scope: CoroutineScope
     @Volatile private var engine: LlmInference? = null
     @Volatile private var loadedId: String? = null
 
+    @Volatile private var lm: com.google.ai.edge.litertlm.Engine? = null
+
     fun unload() {
         try { engine?.close() } catch (_: Throwable) { }
-        engine = null; loadedId = null
+        try { lm?.close() } catch (_: Throwable) { }
+        engine = null; lm = null; loadedId = null
+    }
+
+    /** LiteRT-LM (.litertlm, ör. Gemma 4) ile üretim: önce GPU, olmazsa CPU */
+    private fun liteRtComplete(m: ModelInfo, system: String, messages: List<Pair<String, String>>): String {
+        if (lm == null || loadedId != m.id) {
+            unload()
+            val path = fileOf(m).absolutePath
+            val e = try {
+                com.google.ai.edge.litertlm.Engine(com.google.ai.edge.litertlm.EngineConfig(modelPath = path, backend = com.google.ai.edge.litertlm.Backend.GPU(), cacheDir = context.cacheDir.path))
+                    .also { it.initialize() }
+            } catch (t: Throwable) {
+                com.google.ai.edge.litertlm.Engine(com.google.ai.edge.litertlm.EngineConfig(modelPath = path, backend = com.google.ai.edge.litertlm.Backend.CPU(), cacheDir = context.cacheDir.path))
+                    .also { it.initialize() }
+            }
+            lm = e; loadedId = m.id
+        }
+        val conv = lm!!.createConversation(
+            com.google.ai.edge.litertlm.ConversationConfig(
+                systemInstruction = com.google.ai.edge.litertlm.Contents.of(system),
+                samplerConfig = com.google.ai.edge.litertlm.SamplerConfig(topK = 1, topP = 1.0, temperature = 0.0),
+            )
+        )
+        try {
+            // Önceki konuşma satırlarını bağlam olarak ekle, son kullanıcı mesajını gönder
+            val prior = messages.dropLast(1).takeLast(4).joinToString("\n") { (r, t) -> (if (r == "assistant") "Asistan: " else "Kullanıcı: ") + t.take(600) }
+            val last = messages.lastOrNull()?.second ?: ""
+            val text = if (prior.isBlank()) last else "Önceki konuşma:\n$prior\n\nŞimdi: $last"
+            return conv.sendMessage(com.google.ai.edge.litertlm.Message.of(text)).toString().trim()
+        } finally {
+            try { conv.close() } catch (_: Throwable) { }
+        }
     }
 
     /** Tercih edilen (ya da indirilmiş en büyük) model için istemci; model yoksa null. */
@@ -134,6 +169,7 @@ class OnDeviceAi(private val context: Context, private val scope: CoroutineScope
 
         override suspend fun complete(system: String, messages: List<Pair<String, String>>, json: Boolean): String = mutex.withLock {
             withContext(Dispatchers.Default) {
+                if (m.file.endsWith(".litertlm")) return@withContext liteRtComplete(m, system, messages)
                 if (engine == null || loadedId != m.id) {
                     unload()
                     val opts = LlmInference.LlmInferenceOptions.builder()
