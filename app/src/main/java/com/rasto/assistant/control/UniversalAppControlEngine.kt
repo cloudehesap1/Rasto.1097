@@ -199,9 +199,15 @@ class UniversalAppControlEngine(private val ctx: Context, private val c: AppCont
                 }
                 return finish(false, "$label ekranından çıkıldı (${snap.pkg}); işlemi tamamlayamadım. Yaptığım adımlar: ${log.joinToString(", ")}.")
             }
-            var action: UiAction? = planner.next(snap)
+            var action: UiAction? = null
             var byLlm = false
-            if (action == null && llmCalls < 8) { action = llmNext(goal, label, snap, log, planner); llmCalls++; byLlm = true }
+            // Seçim gereken anlarda (hangi sonuç, hangi sezon, hangi bölüm) kararı Gemma verir; kurallar yedektir
+            if (gemmaReady() && planner.isChoicePhase() && llmCalls < 14 && !planner.waitingForList()) {
+                action = llmNext(goal, label, snap, log, planner, planner.phaseHint()); llmCalls++
+                if (action != null) byLlm = true
+            }
+            if (action == null) action = planner.next(snap)
+            if (action == null && llmCalls < 14) { action = llmNext(goal, label, snap, log, planner, planner.phaseHint()); llmCalls++; byLlm = true }
             // Aynı düğmeye üst üste basıp duruyorsak (ör. "Diziler") o öğe işe yaramıyor: bir daha seçme
             if (action is UiAction.Click) {
                 val el = snap.elements.firstOrNull { it.id == action.id }
@@ -217,7 +223,10 @@ class UniversalAppControlEngine(private val ctx: Context, private val c: AppCont
                 val why = if (llmCalls == 0 && c.onDevice.readyModels().none { it.id == "gemma4-e2b" }) " Bu ekranı kurallarla çözemedim; telefondaki yapay zekâ (Gemma) indirilirse daha karmaşık ekranları da deneyebilirim." else ""
                 return finish(false, "$label'da \"${goal.query ?: goal.raw}\" için doğru yolu bulamadım.$why Yaptığım adımlar: ${log.joinToString(", ").ifBlank { "yok" }}.")
             }
-            if (byLlm) planner.afterLlmAction(action)
+            if (byLlm) {
+                planner.afterLlmAction(action)
+                (action as? UiAction.Click)?.let { a -> snap.elements.firstOrNull { it.id == a.id }?.let { planner.afterLlmClick(it) } }
+            }
             when (val a: UiAction = action) {
                 is UiAction.Done -> {
                     val playing = if (goal.kind == AppGoal.Kind.PLAY) AppStateVerifier.isPlaying(ctx, pkg) ?: planner.looksPlaying(snap) else null
@@ -284,23 +293,29 @@ class UniversalAppControlEngine(private val ctx: Context, private val c: AppCont
     }
 
     /** Kurallar takıldığında Gemma 4 E2B'ye ekranı ve görevi verip tek bir adım ister; cevap doğrulanır. */
-    private suspend fun llmNext(goal: AppGoal, label: String, snap: ScreenSnapshot, log: List<String>, planner: HeuristicPlanner): UiAction? {
-        if (c.onDevice.readyModels().none { it.id == "gemma4-e2b" }) return null
+    private fun gemmaReady() = c.onDevice.readyModels().any { it.id == "gemma4-e2b" }
+
+    private suspend fun llmNext(goal: AppGoal, label: String, snap: ScreenSnapshot, log: List<String>, planner: HeuristicPlanner, hint: String = ""): UiAction? {
+        if (!gemmaReady()) return null
         val llm = c.onDevice.client("gemma4-e2b") ?: return null
-        val sys = """Sen ROZA'nın uygulama kullanma birimisin. Android'de "$label" uygulaması açık. Görev: "${goal.raw}".
+        val target = listOfNotNull(goal.query?.let { "içerik: $it" }, goal.season?.let { "sezon: $it" }, goal.episode?.let { "bölüm: $it" }).joinToString(", ")
+        val sys = """Sen ROZA'nın uygulama kullanma birimisin. Android'de "$label" uygulaması açık. Görev: "${goal.raw}" ($target).
+Ekrandaki yazıları kelimesi kelimesine değil ANLAMINA göre yorumla: "1.S" = 1. sezon, "S2 E5" = 2. sezon 5. bölüm, "8.7" puan, "7 sezon" toplam sezon sayısıdır, "00:05 / 38:07" bir oynatıcıdır, "Premium ol" ve "Şimdi al" reklamdır.
+${if (hint.isNotBlank()) "ŞU ANKİ ADIM: $hint
+" else ""}
 Ekrandaki öğeler [numara] tür "etiket" biçiminde verilir. Görevi ilerletecek TEK bir adım seç ve yalnızca JSON yaz:
 {"action":"click|type|submit|scroll|back|wait|done|fail","id":numara,"text":"yazılacak metin","reason":"kısa"}
 Kurallar: Yalnızca listedeki numaraları kullan. Aynı düğmeye tekrar tekrar basma; son adımlarda denenen şey işe yaramadıysa başka yol seç.
 Bir şey aramak için genelde üst çubuktaki yazısız simge (büyüteç) arama düğmesidir. Satın alma, ödeme, gönderme, silme gibi işlemleri seçme. Giriş/şifre ekranındaysan fail yaz.
 Görev tamamlandıysa done, yapılamıyorsa fail yaz."""
-        val user = "Son adımlar: ${log.takeLast(6).joinToString(" → ").ifBlank { "yok" }}\nEkran:\n${snap.describe(70) { planner.isFailed(it) }}"
+        val user = "Son adımlar: ${log.takeLast(6).joinToString(" → ").ifBlank { "yok" }}\nEkran (yukarıdan aşağı):\n${snap.describe(80) { planner.isFailed(it) }}"
         val raw = try { withTimeoutOrNull(35_000) { llm.complete(sys, listOf("user" to user)) } } catch (_: Exception) { null } ?: return null
         val js = Regex("\\{[^{}]*\\}").find(raw)?.value ?: return null
         val o = try { JSONObject(js) } catch (_: Exception) { return null }
         val id = o.optInt("id", -1)
         val valid = snap.elements.any { it.id == id && !planner.isFailed(it) }
         return when (o.optString("action")) {
-            "click" -> if (valid) UiAction.Click(id, "gemma: ${o.optString("reason")}") else null
+            "click" -> if (valid && snap.elements.first { it.id == id }.let { it.clickable || it.text.isNotBlank() }) UiAction.Click(id, "gemma: ${o.optString("reason")}") else null
             "type" -> if (valid && o.optString("text").isNotBlank()) UiAction.Type(id, o.optString("text")) else null
             "submit" -> if (valid) UiAction.Submit(id) else null
             "scroll" -> UiAction.Scroll(true)

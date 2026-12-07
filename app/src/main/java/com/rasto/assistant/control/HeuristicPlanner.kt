@@ -37,7 +37,7 @@ class HeuristicPlanner(val goal: AppGoal, private val learnedSearchLabel: String
     fun cancelProbe() { probing?.let { failed += it }; probing = null }
 
     private val SEARCH = Regex("(^|[^a-z])(ara|arama|search|bul|kesfet|explore|find)([^a-z]|$)")
-    private val SEASON = Regex("(?:^|[^a-z])(?:sezon|season|s)\\s*(\\d{1,2})(?:[^0-9]|$)|(?:^|[^0-9])(\\d{1,2})\\s*\\.?\\s*(?:sezon|season)")
+    private val SEASON = Regex("(?:^|[^a-z])(?:sezon|season|s)\\s*(\\d{1,2})(?:[^0-9]|$)|(?:^|[^0-9.])(\\d{1,2})\\s*\\.?\\s*(?:sezon|season|s)(?:[^a-z]|$)")
     private val PLAYRX = Regex("(^|[^a-z])(oynat|izle|play|baslat|devam et|izlemeye devam|resume|watch|dinle|karisik cal|shuffle|cal)([^a-z]|$)")
     private val PAUSERX = Regex("(^|[^a-z])(duraklat|pause|durdur)([^a-z]|$)")
     private val LOGIN = Regex("(giris yap|oturum ac|sign in|log in|login|uye girisi)")
@@ -174,7 +174,8 @@ class HeuristicPlanner(val goal: AppGoal, private val learnedSearchLabel: String
             Phase.SEASON -> {
                 val want = goal.season!!
                 // Oynatıcı kartları ("Prens - 1. Sezon Bölüm 1 00:05 / 38:07") ve bölüm satırları sezon seçici değildir
-                val seasons = s.elements.filter { (it.clickable || it.role == UiElement.Role.TAB) && seasonOf(it) != null && !playerish(it) && !Regex("(bolum|episode)").containsMatchIn(it.norm) && usable(it) }
+                val seasons = s.elements.filter { (it.clickable || it.role == UiElement.Role.TAB) && seasonOf(it) != null && !playerish(it) &&
+                    !Regex("(bolum|episode)").containsMatchIn(it.norm) && !Regex("\\d[.,]\\d").containsMatchIn(it.text) && usable(it) }
                 val exact = seasons.firstOrNull { seasonOf(it) == want }
                 val selector = seasons.firstOrNull { Regex("(sec|select|sezonlar|seasons)").containsMatchIn(it.norm) }
                 when {
@@ -222,6 +223,35 @@ class HeuristicPlanner(val goal: AppGoal, private val learnedSearchLabel: String
                 return UiAction.Done("oynatma başlatıldı ama ekranda doğrulayamadım")
             }
             Phase.DONE -> return UiAction.Done("tamam")
+        }
+    }
+
+    /** Sezon yeni seçildi, liste yenileniyor: Gemma'ya sormadan önce beklenmeli */
+    fun waitingForList() = seasonJustPicked
+
+    /** Kararın (hangi sonuç / sezon / bölüm) Gemma'ya bırakıldığı aşamalar */
+    fun isChoicePhase() = phase in setOf(Phase.PICK_RESULT, Phase.SEASON, Phase.EPISODE) && !(phase == Phase.PICK_RESULT && goal.kind == AppGoal.Kind.SEARCH)
+
+    /** Gemma'ya o anki alt hedef */
+    fun phaseHint(): String = when (phase) {
+        Phase.PICK_RESULT -> "Arama sonuçlarından \"${goal.query}\" içeriğinin KENDİSİNE dokun (oyuncu, bölüm, reklam ya da oynatıcı kartı değil)." +
+            if (goal.season == null && goal.episode == null && goal.kind == AppGoal.Kind.PLAY) " Açıldıktan sonra oynat." else ""
+        Phase.SEASON -> "Şimdi ${goal.season}. sezonu seçmelisin. Sezon listesi açıksa ${goal.season}. sezona dokun (\"${goal.season}.S\", \"S${goal.season}\", \"Sezon ${goal.season}\" gibi yazılabilir; dublaj/altyazı seçenekleri varsa herhangi biri olur). " +
+            "Liste kapalıysa sezon seçiciye (\"Sezon Seçin\" gibi) dokun. Görünmüyorsa aşağı kaydır."
+        Phase.EPISODE -> "Şimdi ${goal.season?.let { "$it. sezonun " } ?: ""}${goal.episode}. bölümüne dokun (\"Bölüm ${goal.episode}\", \"${goal.episode}. Bölüm\", \"E${goal.episode}\" gibi). Görünmüyorsa aşağı kaydır."
+        else -> ""
+    }
+
+    /** Gemma bir öğeye dokunduysa aşamayı ilerlet */
+    fun afterLlmClick(e: UiElement) {
+        when (phase) {
+            Phase.PICK_RESULT -> { resultClicks++; scrolls = 0; phase = when {
+                goal.season != null -> Phase.SEASON; goal.episode != null -> Phase.EPISODE
+                goal.kind == AppGoal.Kind.PLAY -> Phase.PLAY; else -> Phase.DONE } }
+            Phase.SEASON -> if (seasonOf(e) == goal.season || Regex("(^|[^0-9])${goal.season}([^0-9]|$)").containsMatchIn(e.norm) && !Regex("(sec|select)").containsMatchIn(e.norm)) {
+                phase = Phase.EPISODE; scrolls = 0; seasonJustPicked = true }
+            Phase.EPISODE -> { phase = Phase.VERIFY; waits = 0 }
+            else -> {}
         }
     }
 

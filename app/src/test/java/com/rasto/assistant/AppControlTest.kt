@@ -103,6 +103,18 @@ class AppControlTest {
         assertEquals(54, (p.next(screen(mini, el(52, "2.Sezon · Sezon Seçin", top = 1500), el(53, "Bölüm 1", top = 1700), el(54, "Bölüm 2", top = 1980))) as UiAction.Click).id)
     }
 
+    /** Gerçek cihaz bulgusu (REC TV, Black Mirror): sezonlar "1.S Dublaj", "6.S Altyazı"; "8.7 · 7 sezon" puan/sezon sayısıdır */
+    @Test fun kisa_sezon_yazimi() {
+        val p = HeuristicPlanner(goal("REC TV'de Black Mirror'ın 3. sezon 2. bölümünü aç")!!)
+        val field = el(10, "black mirror", edit = true, top = 100)
+        p.next(screen(el(9, "Ara", edit = true, top = 100))); p.next(screen(field))
+        assertEquals(21, (p.next(screen(field, el(21, "Black Mirror", top = 500))) as UiAction.Click).id)
+        val detail = screen(el(30, "8.7 · 7 Sezon", top = 1100), el(32, "1.S Dublaj · Sezon Seçin", top = 2140), el(33, "Bölüm 1", top = 2380))
+        assertEquals(32, (p.next(detail) as UiAction.Click).id)
+        val list = screen(el(40, "1.S Dublaj"), el(41, "1.S Altyazı"), el(42, "2.S Dublaj"), el(43, "3.S Dublaj"), el(44, "3.S Altyazı"))
+        assertEquals(43, (p.next(list) as UiAction.Click).id)
+    }
+
     @Test fun giris_ekrani_ve_hassas_islemler() {
         val p = HeuristicPlanner(goal("Netflix'te Dark aç")!!)
         assertTrue(p.next(screen(el(1, "E-posta", edit = true), el(2, "Şifre", edit = true, pwd = true), el(3, "Oturum Aç"))) is UiAction.Fail)
