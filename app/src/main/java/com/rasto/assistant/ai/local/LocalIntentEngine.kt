@@ -660,8 +660,11 @@ class LocalIntentEngine(
             ?: return null
         val to = m.groupValues[1].trim()
         if (to in setOf("bana", "ban", "sana", "kendime", "ona", "buna", "şuna") || to.split(' ').size > 3) return null
-        var msg = m.groupValues[2].trim()
-            .removePrefix("şunu ").removePrefix("şöyle ").removeSuffix(" diye").removeSuffix(" mesajını").removeSuffix(" mesajı")
+        val rawMsg = m.groupValues[2].trim().removePrefix("şunu ").removePrefix("şöyle ").removeSuffix(" diye")
+        // "güzel bir günaydın mesajı" bir talimattır (RASTO yazacak) → "mesajı" ekini silme
+        val isInstruction = Regex("(^|\\s)(bir|güzel|kısa|uzun|tatlı|romantik|komik|resmi|samimi|hoş|anlamlı)\\s.*mesaj(ı|ını)?$").containsMatchIn(rawMsg) ||
+            Regex("(günaydın|iyi geceler|doğum günü|bayram|yılbaşı|özür|teşekkür|tebrik|kutlama|geçmiş olsun|sevgililer günü)\\s+mesaj(ı|ını)$").containsMatchIn(rawMsg)
+        var msg = if (isInstruction) rawMsg else rawMsg.removeSuffix(" mesajını").removeSuffix(" mesajı")
         if (msg.isBlank()) return null
         // "eve geç geleceğimi" -> "eve geç geleceğim"
         msg = msg.replace(Regex("(ceğim|cağım|diğim|dığım|tiğim|tığım|duğum|düğüm|tuğum|tüğüm)[iıuü]$"), "$1")

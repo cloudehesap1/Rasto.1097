@@ -93,6 +93,15 @@ class LogicTest {
         assertEquals("whatsapp_send", nb.tool); assertEquals("kadir 2", nb.args["contact"]); assertEquals(null, nb.args["message"])
         assertEquals(listOf("whatsapp_send"), tools("Ahmet'e mesaj at"))
         assertEquals(emptyList<String>(), tools("çöpü dışarı at"))
+        val gm = engine.parse("WhatsApp'tan Hakan'a güzel bir günaydın mesajı yaz").calls[0]
+        assertEquals("whatsapp_send", gm.tool); org.junit.Assert.assertTrue(com.rasto.assistant.ai.MessageComposer.isComposeRequest(gm.args["message"] as String))
+        assertEquals("Geliyorum", engine.parse("Ahmet'e geliyorum mesajını gönder").calls[0].args["message"])
+        val rm = com.rasto.assistant.ai.AgentEngine.Companion
+        org.junit.Assert.assertTrue(rm.routineMatches("günaydın", "Günaydın") && rm.routineMatches("rasto günaydın", "Günaydın") && rm.routineMatches("iyi geceler rasto", "iyi geceler"))
+        org.junit.Assert.assertTrue(rm.routineMatches("işe gidiyorum", "işe gidiyorum") && rm.routineMatches("ben işe gidiyorum", "işe gidiyorum"))
+        org.junit.Assert.assertFalse(rm.routineMatches("hakan'a güzel bir günaydın mesajı yaz", "günaydın"))
+        org.junit.Assert.assertFalse(rm.routineMatches("whatsapp'tan hakan'a güzel bir günaydın mesajı yaz", "günaydın"))
+        org.junit.Assert.assertFalse(rm.routineMatches("anneme iyi geceler de", "iyi geceler"))
         val mc = com.rasto.assistant.ai.MessageComposer
         for (t in listOf("halini hatırını soracak güzel bir mesaj yaz", "Halini hatırını soracak güzel bir mesaj", "doğum günü mesajı yaz", "kısa ve tatlı bir mesaj", "sen yaz", "nasıl olduğunu soran bir mesaj"))
             org.junit.Assert.assertTrue("compose: $t", mc.isComposeRequest(t))

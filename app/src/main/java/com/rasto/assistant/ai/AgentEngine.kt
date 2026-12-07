@@ -56,6 +56,24 @@ class AgentEngine(private val c: AppContainer) {
 
     fun hasPending(): Boolean = pendingConfirm != null || pendingClarify != null
 
+    companion object {
+        private val FILLER = setOf("rasto", "hadi", "tamam", "ben", "artık", "şimdi", "evet", "lütfen", "rutini", "rutinini", "başlat", "çalıştır", "modu", "moduna", "geç")
+
+        /**
+         * Rutin yalnızca cümle rutinin kendisiyse çalışır ("iyi geceler", "rasto günaydın", "işe gidiyorum rutini").
+         * "Hakan'a günaydın mesajı yaz" gibi içinde geçtiği başka komutlarda çalışmaz.
+         */
+        fun routineMatches(normText: String, trigger: String): Boolean {
+            val t = TurkishText.normalize(trigger).split(' ').filter { it.isNotBlank() }
+            val w = TurkishText.normalize(normText).split(' ').filter { it.isNotBlank() }
+            if (t.isEmpty() || w.size > t.size + 3) return false
+            // tetik kelimeleri art arda geçmeli
+            val start = (0..(w.size - t.size)).firstOrNull { i -> w.subList(i, i + t.size) == t } ?: return false
+            val rest = w.take(start) + w.drop(start + t.size)
+            return rest.all { it in FILLER }
+        }
+    }
+
     /** Sıradaki cevap uzun bir mesaj metni olabilir mi (dikte modu: kullanıcı durunca kesme) */
     fun wantsDictation(): Boolean =
         pendingClarify?.argName in setOf("message", "text", "hint") ||
@@ -227,7 +245,7 @@ class AgentEngine(private val c: AppContainer) {
         // 3) Kullanıcı rutinleri
         if (allowRoutines) {
             val norm = TurkishText.normalize(text)
-            c.db.routines().enabledOnce().firstOrNull { r -> r.trigger.isNotBlank() && norm.contains(TurkishText.normalize(r.trigger)) }?.let { r ->
+            c.db.routines().enabledOnce().firstOrNull { r -> r.trigger.isNotBlank() && routineMatches(norm, r.trigger) }?.let { r ->
                 val lines = r.commands.lines().map { it.trim() }.filter { it.isNotBlank() }
                 val outs = lines.map { handle(it, allowRoutines = false) }
                 return AgentReply(
