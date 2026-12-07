@@ -34,7 +34,9 @@ class WikipediaProvider : SearchProvider {
     override suspend fun search(ctx: ToolContext, query: String, limit: Int): List<SearchHit> {
         val lang = ctx.c.settings.state.value.language
         val host = "https://$lang.wikipedia.org"
-        val s = JSONObject(Net.get("$host/w/api.php?action=query&list=search&format=json&srlimit=$limit&srsearch=${Net.enc(query)}"))
+        val stop = setOf("ne", "nedir", "neler", "kim", "kimdir", "hangi", "hangisi", "hangisidir", "nasıl", "neden", "nerede", "neresi", "neresidir", "kaç", "mi", "mı", "mu", "mü", "bir", "acaba", "bana", "söyle", "anlat", "araştır", "midir", "mıdır")
+        val cleaned = com.rasto.assistant.core.text.TurkishText.normalize(query).split(' ').filter { it.isNotBlank() && it !in stop }.joinToString(" ").ifBlank { query }
+        val s = JSONObject(Net.get("$host/w/api.php?action=query&list=search&format=json&srlimit=$limit&srsearch=${Net.enc(cleaned)}"))
         val arr = s.getJSONObject("query").getJSONArray("search")
         val out = ArrayList<SearchHit>()
         for (i in 0 until minOf(arr.length(), limit)) {
@@ -181,10 +183,13 @@ class WebSearchTool : Tool() {
         val best = WebSnippets.answer(q, ranked)
         val src = WebSnippets.answerSource(q, ranked)
         val speech = if (best != null) "$best Kaynak: ${hostOf(src?.url ?: "").removePrefix(", ").ifBlank { src?.source ?: "web" }}."
-        else "Bulduğum başlıklar: " + top.take(3).joinToString(". ") { it.title } + "."
+        else if (isNewsLike(q)) "Bulduğum başlıklar: " + top.take(3).joinToString(". ") { it.title } + "."
+        else "Bu soruya güvenilir bir cevap bulamadım. Sohbet ekranındaki kaynaklara bakabilirsin. Daha iyi cevaplar için Ayarlar > Yapay zekâ bölümünden ücretsiz bir Gemini anahtarı ekleyebilirsin."
         return ToolResult(true, speech, data, top.map { Source(it.title.take(90), it.url) }, informational = true)
     }
 }
+
+private fun isNewsLike(q: String) = Regex("(haber|gündem|son dakika|gelişme|bugün|dün|güncel|son durum)").containsMatchIn(q.lowercase())
 
 private fun hostOf(url: String): String = try {
     val h = java.net.URI(url).host?.removePrefix("www.") ?: ""

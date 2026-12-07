@@ -70,7 +70,15 @@ object WebSnippets {
             val a = Regex("<h2[^>]*>\\s*<a[^>]*href=\"([^\"]+)\"[^>]*>(.*?)</a>", RegexOption.DOT_MATCHES_ALL).find(b) ?: continue
             val p = Regex("<p[^>]*>(.*?)</p>", RegexOption.DOT_MATCHES_ALL).find(b)?.groupValues?.get(1)
                 ?: Regex("<div class=\"b_caption\"[^>]*>(.*?)</div>", RegexOption.DOT_MATCHES_ALL).find(b)?.groupValues?.get(1) ?: ""
-            out.add(Hit(clean(a.groupValues[2]), clean(p).replace(Regex("^\\S+ \\d{1,2} \\S+ \\d{4} · "), "").replace(Regex("^(Web|Ağ)\\s+"), ""), a.groupValues[1].replace("&amp;", "&"), "Bing"))
+            var link = a.groupValues[1].replace("&amp;", "&")
+            Regex("[?&]u=a1([^&]+)").find(link)?.let { m ->
+                try {
+                    var b64 = m.groupValues[1]
+                    while (b64.length % 4 != 0) b64 += "="
+                    link = String(java.util.Base64.getUrlDecoder().decode(b64), Charsets.UTF_8)
+                } catch (_: Exception) { }
+            }
+            out.add(Hit(clean(a.groupValues[2]), clean(p).replace(Regex("^\\S+ \\d{1,2} \\S+ \\d{4} · "), "").replace(Regex("^(Web|Ağ)\\s+"), ""), link, "Bing"))
             if (out.size >= limit) break
         }
         return out
@@ -110,23 +118,26 @@ object WebSnippets {
     /** Sesli okumaya uygun kısa cevap: soruyla en çok örtüşen, bilgi içeren cümle. */
     fun answer(query: String, ranked: List<Hit>): String? {
         val kw = keywords(query)
-        data class Sent(val text: String, val score: Int, val hit: Int, val idx: Int)
+        data class Sent(val text: String, val score: Int, val hit: Int, val idx: Int, val matches: Int)
+        // Alakasız sonucu okumamak için: cümle sorunun anahtar kelimelerinin çoğunu içermeli
+        val needed = if (kw.size <= 2) kw.size else Math.ceil(kw.size * 0.6).toInt()
         val all = ArrayList<Sent>()
         ranked.take(6).forEachIndexed { hi, h ->
             val parts = h.snippet.replace("…", ".").replace("...", ".").split(Regex("(?<=[.!?])\\s+")).map { it.trim() }.filter { it.length > 15 }
             parts.forEachIndexed { si, sent ->
                 val low = TurkishText.lower(sent)
                 val folded = TurkishText.asciiFold(low)
-                var sc = kw.count { folded.contains(it) } * 10
+                val m = kw.count { folded.contains(it) }
+                var sc = m * 10
                 if (low.split(Regex("[^\\p{L}]+")).any { it.length > 3 && copula.containsMatchIn(it) }) sc += 6
                 if (Regex("\\d").containsMatchIn(sent)) sc += 2
                 if (sent.trimEnd().endsWith("?")) sc -= 25
                 sc -= vague.count { low.contains(it) } * 4
                 sc -= hi // üst sıradaki kaynağa hafif öncelik
-                all.add(Sent(sent, sc, hi, si))
+                all.add(Sent(sent, sc, hi, si, m))
             }
         }
-        val best = all.maxByOrNull { it.score } ?: return null
+        val best = all.filter { it.matches >= needed }.maxByOrNull { it.score } ?: return null
         val next = all.firstOrNull { it.hit == best.hit && it.idx == best.idx + 1 && !it.text.endsWith("?") }
         val text = (best.text + if (next != null && best.text.length < 140) " " + next.text else "").take(320)
         return text.ifBlank { null }
