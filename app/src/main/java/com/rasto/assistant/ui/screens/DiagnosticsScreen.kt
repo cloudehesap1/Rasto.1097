@@ -95,6 +95,9 @@ object Diagnostics {
             }
         }
         appendLine("Kayıtlı WhatsApp mesajı: ${WhatsAppStore.count()}")
+        appendLine()
+        appendLine("— SON UYGULAMA GÖREVİ —")
+        append(context.getSharedPreferences("rasto_app_control_debug", Context.MODE_PRIVATE).getString("last", null) ?: "henüz yok\n")
     }
 }
 

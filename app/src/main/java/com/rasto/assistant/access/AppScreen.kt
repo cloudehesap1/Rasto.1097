@@ -46,9 +46,26 @@ class AppScreenAnalyzer {
         }
     }
 
-    fun capture(): ScreenSnapshot? {
+    /** Son yakalamada görülen pencereler (tanılama için) */
+    var lastWindows: String = ""
+        private set
+
+    /**
+     * @param pkg hedef uygulama: verilirse etkin pencere yerine o uygulamanın penceresi okunur
+     * (ROZA'nın kendi baloncuğu ya da bir sistem penceresi öndeyse bile).
+     */
+    fun capture(pkg: String? = null): ScreenSnapshot? {
         val svc = RastoAccessibilityService.instance ?: return null
-        val root = svc.rootInActiveWindow ?: return null
+        val active = svc.rootInActiveWindow
+        val wins = try { svc.windows } catch (_: Exception) { emptyList() }
+        lastWindows = wins.joinToString(", ") { w -> "${w.root?.packageName ?: "?"}(t${w.type}${if (w.isActive) ",etkin" else ""})" }
+        val activePkg = active?.packageName?.toString()
+        // Öndeki pencere başka bir uygulamaysa (paylaşım ekranı, izin penceresi) onu oku ki yürütücü fark etsin;
+        // yalnızca ROZA'nın kendi baloncuğu / sistem çubuğu öndeyse ya da etkin pencere boşsa hedef uygulamanın penceresine bak
+        val useTarget = pkg != null && activePkg != pkg &&
+            (active == null || active.childCount == 0 || activePkg == "com.rasto.assistant" || activePkg == "com.android.systemui")
+        val root = (if (useTarget) wins.mapNotNull { it.root }.filter { it.packageName?.toString() == pkg }
+            .maxByOrNull { r -> val b = Rect(); r.getBoundsInScreen(b); b.width() * b.height() } else null) ?: active ?: return null
         nodes.clear()
         val out = ArrayList<UiElement>()
         val screen = Rect(); root.getBoundsInScreen(screen)

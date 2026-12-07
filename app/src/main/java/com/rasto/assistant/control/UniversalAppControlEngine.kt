@@ -58,12 +58,12 @@ class AppMemory(ctx: Context) {
 
 /** AppStateVerifier: ekran değişti mi, medya gerçekten çalıyor mu? */
 object AppStateVerifier {
-    suspend fun waitForChange(an: AppScreenAnalyzer, before: String, ms: Long): ScreenSnapshot? {
+    suspend fun waitForChange(an: AppScreenAnalyzer, before: String, ms: Long, pkg: String? = null): ScreenSnapshot? {
         var waited = 0L
         while (waited < ms) {
             delay(300); waited += 300
-            val s = an.capture() ?: continue
-            if (s.signature != before) { delay(400); return an.capture() ?: s }
+            val s = an.capture(pkg) ?: continue
+            if (s.signature != before) { delay(400); return an.capture(pkg) ?: s }
         }
         return null
     }
@@ -91,6 +91,22 @@ class UniversalAppControlEngine(private val ctx: Context, private val c: AppCont
     companion object { @Volatile private var pending: Pending? = null }
 
     private val an = AppScreenAnalyzer()
+    /** Okunacak uygulama paketi (pencere seçimi için) */
+    private var capPkg: String? = null
+
+    /** Tanılama için son görevin özeti (Ayarlar > Tanılama'da görünür) */
+    private fun saveDebug(goal: AppGoal, log: List<String>, result: String, snap: ScreenSnapshot?) {
+        try {
+            ctx.getSharedPreferences("rasto_app_control_debug", Context.MODE_PRIVATE).edit().putString("last", buildString {
+                appendLine("Görev: ${goal.raw} → ${goal.app}/${goal.kind} sorgu=${goal.query} sezon=${goal.season} bölüm=${goal.episode}")
+                appendLine("Sonuç: $result")
+                appendLine("Adımlar: ${log.joinToString(", ").ifBlank { "yok" }}")
+                appendLine("Pencereler: ${an.lastWindows}")
+                appendLine("Son ekran (${snap?.pkg ?: "okunamadı"}, ${snap?.elements?.size ?: 0} öğe):")
+                appendLine(snap?.describe(40) ?: "-")
+            }.take(6000)).apply()
+        } catch (_: Exception) { }
+    }
     private val memory = AppMemory(ctx)
 
     private suspend fun foreground(pkg: String, ms: Long): Boolean {
@@ -119,6 +135,7 @@ class UniversalAppControlEngine(private val ctx: Context, private val c: AppCont
         delay(1800)
         if (goal.kind == AppGoal.Kind.OPEN) return Outcome(true, "${app.label} açıldı.")
         val planner = HeuristicPlanner(goal, memory.searchLabel(app.pkg))
+        capPkg = app.pkg
         return loop(goal, app.pkg, app.label, planner, ArrayList(), 0)
     }
 
@@ -126,14 +143,15 @@ class UniversalAppControlEngine(private val ctx: Context, private val c: AppCont
     suspend fun resume(approved: Boolean): Outcome {
         val p = pending ?: return Outcome(false, "Onay bekleyen bir uygulama işlemi yok.")
         pending = null
+        capPkg = p.pkg
         if (!approved) return Outcome(true, "Tamam, \"${p.label}\" düğmesine basmadım.")
-        val snap = an.capture() ?: return Outcome(false, "Ekranı okuyamadım.")
+        val snap = an.capture(capPkg) ?: return Outcome(false, "Ekranı okuyamadım.")
         val el = snap.elements.firstOrNull { it.clickable && it.label == p.label } ?: snap.elements.firstOrNull { it.label == p.label }
             ?: return Outcome(false, "\"${p.label}\" düğmesi artık ekranda değil; işlemi yapmadım.")
         val node = an.nodes[el.id] ?: return Outcome(false, "Düğmeye ulaşamadım.")
         AccessibilityActionEngine.click(node)
         p.log += "onaylı: ${p.label}"
-        val changed = AppStateVerifier.waitForChange(an, snap.signature, 4000)
+        val changed = AppStateVerifier.waitForChange(an, snap.signature, 4000, capPkg)
         if (changed == null) return Outcome(false, "\"${p.label}\" düğmesine bastım ama ekranda bir değişiklik olmadı; işlemin gerçekleştiğini doğrulayamadım.")
         return loop(p.goal, p.pkg, p.appLabel, p.planner, p.log, p.llmCalls)
     }
@@ -149,16 +167,26 @@ class UniversalAppControlEngine(private val ctx: Context, private val c: AppCont
             val pi = ctx.packageManager.getPackageInfo(pkg, 0)
             if (android.os.Build.VERSION.SDK_INT >= 28) pi.longVersionCode else @Suppress("DEPRECATION") pi.versionCode.toLong()
         } catch (_: Exception) { 0L }
+        var lastSnap: ScreenSnapshot? = null
         fun finish(ok: Boolean, msg: String): Outcome {
             memory.record(pkg, version, ok, if (ok) planner.usedSearchLabel else null, msg)
+            saveDebug(goal, log, msg, lastSnap ?: an.capture(capPkg))
             return Outcome(ok, msg)
         }
         for (step in 0 until 24) {
-            val snap = an.capture()
-            if (snap == null || snap.elements.isEmpty()) {
-                if (++empty >= 4) { memory.a11yBlocked(pkg, true); return finish(false, "$label ekranını okuyamıyorum; uygulama erişilebilirlik okumasını engelliyor olabilir. Yaptığım adımlar: ${log.joinToString(", ").ifBlank { "yok" }}.") }
-                delay(800); continue
+            val snap = an.capture(capPkg)
+            if (snap == null || snap.elements.size < 2) {
+                empty++
+                // Açılış ekranı / tam ekran reklam / video oynatıcı: önce bekle, sonra ekrana dokun (kontroller görünsün), sonra geri
+                when (empty) {
+                    in 1..5 -> { delay(1200); continue }
+                    6 -> { log += "ekrana dokun"; val b = android.content.res.Resources.getSystem().displayMetrics; AccessibilityActionEngine.tap(b.widthPixels / 2f, b.heightPixels / 2f); delay(1500); continue }
+                    7, 8 -> { log += "geri (boş ekran)"; AccessibilityActionEngine.back(); delay(1800); continue }
+                }
+                memory.a11yBlocked(pkg, true)
+                return finish(false, "$label ekranını okuyamıyorum (ekranda okunabilir düğme yok: reklam, video ya da uygulama erişilebilirlik okumasını kapatmış olabilir). Yaptığım adımlar: ${log.joinToString(", ").ifBlank { "yok" }}. Ayrıntı Ayarlar > Tanılama'da.")
             }
+            lastSnap = snap
             empty = 0
             if (snap.pkg == pkg) backedOut = false
             if (snap.pkg != pkg) {
@@ -207,7 +235,7 @@ class UniversalAppControlEngine(private val ctx: Context, private val c: AppCont
                 is UiAction.Scroll -> {
                     log += if (a.forward) "aşağı kaydır" else "yukarı kaydır"
                     AccessibilityActionEngine.scroll(a.forward)
-                    if (AppStateVerifier.waitForChange(an, snap.signature, 2500) == null) noEffect++
+                    if (AppStateVerifier.waitForChange(an, snap.signature, 2500, capPkg) == null) noEffect++
                 }
                 is UiAction.Confirm -> { /* planlayıcı üretmez; tıklama denetiminde oluşur */ }
                 is UiAction.Click -> {
@@ -220,10 +248,10 @@ class UniversalAppControlEngine(private val ctx: Context, private val c: AppCont
                     val node = an.nodes[a.id] ?: continue
                     log += "dokun: ${el.label.take(40)}"
                     AccessibilityActionEngine.click(node)
-                    if (AppStateVerifier.waitForChange(an, snap.signature, 3500) == null) {
+                    if (AppStateVerifier.waitForChange(an, snap.signature, 3500, capPkg) == null) {
                         // Erişilebilirlik tıklaması etkisizse öğenin ortasına dokun
                         AccessibilityActionEngine.tap(((el.left + el.right) / 2).toFloat(), ((el.top + el.bottom) / 2).toFloat())
-                        if (AppStateVerifier.waitForChange(an, snap.signature, 2500) == null) { planner.markNoEffect(el); noEffect++ }
+                        if (AppStateVerifier.waitForChange(an, snap.signature, 2500, capPkg) == null) { planner.markNoEffect(el); noEffect++ }
                     } else noEffect = 0
                 }
                 is UiAction.Type -> {
@@ -243,7 +271,7 @@ class UniversalAppControlEngine(private val ctx: Context, private val c: AppCont
                         snap.elements.firstOrNull { it.clickable && !it.editable && Regex("^(ara|search|git|go)$").matches(it.norm) }
                             ?.let { b -> an.nodes[b.id]?.let { AccessibilityActionEngine.click(it) } }
                     }
-                    AppStateVerifier.waitForChange(an, snap.signature, 3500)
+                    AppStateVerifier.waitForChange(an, snap.signature, 3500, capPkg)
                 }
             }
             if (noEffect >= 3) {
