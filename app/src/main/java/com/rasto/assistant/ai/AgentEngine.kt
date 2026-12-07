@@ -219,7 +219,15 @@ class AgentEngine(private val c: AppContainer) {
             !online -> " İnternet olmadığı için yapay zekâya soramadım."
             else -> ""
         }
-        return AgentReply("Bunu tam anlayamadım.$hint", success = false)
+        val n = TurkishText.normalize(text)
+        val example = when {
+            listOf("yaz", "mesaj", "gönder", "whatsapp").any { n.contains(it) } -> " Mesaj için örneğin \"Kadir 2 kişisine WhatsApp'tan yaz\" de, sonra mesajı söyle."
+            listOf("ara", "telefon").any { n.contains(it) } -> " Arama için örneğin \"annemi ara\" de."
+            listOf("alarm", "uyandır", "hatırlat").any { n.contains(it) } -> " Örneğin \"yarın sabah 8'e alarm kur\" ya da \"10 dakika sonra hatırlat\" de."
+            listOf("şarkı", "müzik", "youtube").any { n.contains(it) } -> " Örneğin \"Tarkan Kuzu Kuzu aç\" de."
+            else -> " Yapabildiklerimin listesi ve örnek cümleler Yetenekler sekmesinde."
+        }
+        return AgentReply("\"$text\" cümlesini bir komuta çeviremedim.$example$hint", success = false)
     }
 
     /** Cümle bilinen bir komut gibi mi duruyor? (taslak akışında yeni komutu cevap sanmamak için) */
@@ -231,6 +239,14 @@ class AgentEngine(private val c: AppContainer) {
         val words = text.trim().split(Regex("\\s+"))
         if (words.size < 2) return null
         val lower = TurkishText.normalize(text)
+        // "Evet gönder", "tamam yolla", "evet gönder lütfen" → düz onay, düzeltme değil
+        val confirmWords = setOf(
+            "evet", "evt", "tamam", "olur", "gönder", "gonder", "yolla", "at", "onayla", "onaylıyorum", "aynen", "doğru",
+            "kesinlikle", "tabii", "tabi", "elbette", "devam", "ok", "okey", "lütfen", "hadi", "bas", "onu", "bunu",
+            "mesajı", "mesaj", "şimdi", "hemen", "et", "gönderebilirsin", "gönderin", "yap"
+        )
+        if (lower.split(' ').filter { it.isNotBlank() }.all { it.trim('.', ',', '!') in confirmWords }) return null
+        if (TurkishText.yesNo(text) == true && words.size <= 4 && !Regex("\\s(yaz|diye)").containsMatchIn(lower)) return null
         val startsNo = Regex("^(hayır|yok|değil|olmaz)([\\s,.!]|$)").containsMatchIn(lower)
         var rest = text.trim()
             .replace(Regex("^(?i)(hayır|yok|değil|olmaz|onun yerine|şunu|şöyle|bunun yerine)(?=[\\s,.!]|$)[,.!]?\\s*"), "")

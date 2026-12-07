@@ -477,7 +477,12 @@ class LocalIntentEngine(
             return ToolCall("web_search", mapOf("query" to q.ifBlank { c }, "deep" to deep))
         }
         // Tanınmayan her cümle: anlamadım demek yerine internette ara (yapay zekâ varsa önce o yorumlar)
-        if (c.split(' ').size >= 2) return ToolCall("web_search", mapOf("query" to c, "deep" to false, "_fallback" to true))
+        // Ama açıkça bir KOMUT gibiyse ("... yaz", "... aç") internetten saçma cevap getirme: anlamadığını söyle
+        val ws = c.split(' ').filter { it.isNotBlank() }
+        val imperative = setOf("yaz", "gönder", "yolla", "at", "ara", "aç", "kapat", "kur", "ekle", "sil", "yap", "çal", "oynat", "başlat", "durdur", "hatırlat", "söyle", "oku", "göster", "bul", "kaydet", "değiştir", "ayarla")
+        val question = c.endsWith("?") || ws.any { it in setOf("mi", "mı", "mu", "mü", "ne", "kim", "nasıl", "neden", "niye", "kaç", "nerede", "hangi") }
+        if (!question && ws.lastOrNull() in imperative) return null
+        if (ws.size >= 2) return ToolCall("web_search", mapOf("query" to c, "deep" to false, "_fallback" to true))
         return null
     }
 
