@@ -113,6 +113,16 @@ class CommandMatrixTest {
         assertEquals("sms_send", engine.parse("Kadir'e SMS ile yarın geliyorum yaz").calls[0].tool)
         assertEquals(listOf("hakan", "ayşe"), engine.parse("Hakan ve Ayşe'ye instagramdan selam yaz").calls.map { it.args["contact"] })
         assertEquals("open_app", engine.parse("instagramı aç").calls[0].tool)
+        // Sosyal medya istatistikleri
+        assertEquals(mapOf("app" to "instagram", "what" to "likes"), engine.parse("Instagram'daki beğenileri analiz et").calls[0].args)
+        assertEquals(mapOf("app" to "tiktok", "what" to "last_post"), engine.parse("TikTok'taki son videomun durumu nedir?").calls[0].args)
+        assertEquals("profile", engine.parse("Instagram'da kaç takipçim var").calls[0].args["what"])
+        assertEquals(listOf("instagram", "tiktok"), engine.parse("Instagram'daki beğenileri analiz et tiktoktaki son videomun durumu nedir?").calls.map { it.args["app"] })
+        val sr = com.rasto.assistant.access.SocialReader
+        assertEquals(12500L, sr.parseCount("12,5 B")); assertEquals(1234L, sr.parseCount("1.234")); assertEquals(1200000L, sr.parseCount("1,2 Mn"))
+        assertEquals(124L, sr.extract(listOf("ahmet ve diğer 123 kişi beğendi"))["likes"])
+        assertEquals(mapOf("posts" to 12L, "followers" to 1234L, "following" to 321L), sr.extract(listOf("12", "gönderi", "1.234", "takipçi", "321", "takip")))
+        assertEquals(null, sr.extract(listOf("View all 7 comments"))["views"])
         // WhatsApp grubu ve mesajın içindeki nokta
         val g = engine.parse("WhatsApp'tan üçşebeke grubuna biz öyle şeylerle ilgilenmiyoruz. Koçum yazar mısın?").calls
         assertEquals(1, g.size); assertEquals("üçşebeke grubu", g[0].args["contact"]); assertEquals(true, g[0].args["group"])

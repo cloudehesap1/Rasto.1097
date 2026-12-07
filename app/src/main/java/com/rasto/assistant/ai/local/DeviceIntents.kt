@@ -58,6 +58,8 @@ object DeviceIntents {
     private val sendVerb = Regex("(gönder|yolla|paylaş|ilet|at)(ir misin|sana|ın|)$")
 
     fun parse(c: String): List<ToolCall>? {
+        // "TikTok'taki son videomun durumu" sosyal medya istatistiğidir, galeri araması değil
+        if (Regex("(instagram|instegram|insta|tiktok|tik tok|tiktak)").containsMatchIn(c) && !Regex("(gönder|paylaş|yolla|ilet)").containsMatchIn(c)) return null
         camera(c)?.let { return listOf(it) }
 
         val kind = mediaKind(c) ?: return null

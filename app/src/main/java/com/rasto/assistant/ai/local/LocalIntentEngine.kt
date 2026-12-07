@@ -75,7 +75,17 @@ class LocalIntentEngine(
     private val timeUnits = setOf("dakika", "saat", "saniye", "gün", "hafta", "dk")
 
     fun splitClauses(input: String): List<String> =
-        input.split(Regex("[.!?;]+(?=\\s|$)|\\n")).filter { it.isNotBlank() }.flatMap { splitSentence(it) }
+        input.split(Regex("[.!?;]+(?=\\s|$)|\\n")).filter { it.isNotBlank() }.flatMap { splitSentence(it) }.flatMap { splitSocial(it) }
+
+    /** "instagram'daki beğenileri analiz et tiktoktaki son videom nasıl" → iki ayrı istek */
+    private fun splitSocial(c: String): List<String> {
+        val ig = Regex("(instagram|instegram|ınstagram|insta)").find(c)
+        val tt = Regex("(tiktok|tik tok|tiktak)").find(c)
+        if (ig == null || tt == null) return listOf(c)
+        val cut = maxOf(ig.range.first, tt.range.first)
+        val a = c.substring(0, cut).trim(); val b = c.substring(cut).trim()
+        return if (a.split(' ').size >= 2 && b.split(' ').size >= 2) listOf(a, b) else listOf(c)
+    }
 
     private fun splitSentence(input: String): List<String> {
         val t = stripPrefix(TurkishText.normalize(input))
@@ -142,6 +152,7 @@ class LocalIntentEngine(
 
     fun parseClause(raw: String): ToolCall? {
         val c = stripPrefix(TurkishText.normalize(raw))
+        socialCall(c)?.let { return it }
         if (c.isBlank()) return null
 
         // 1) Asistan kontrolü
@@ -542,6 +553,28 @@ class LocalIntentEngine(
         has(c, "ekranı kilitle", "telefonu kilitle", "ekranı kapat") -> "lock"
         has(c, "ekran görüntüsü al", "ekran resmi al", "ss al", "screenshot") -> "screenshot"
         else -> null
+    }
+
+    /** "Instagram'daki beğenileri analiz et", "TikTok'taki son videomun durumu", "Instagram'da kaç takipçim var" */
+    private fun socialCall(c: String): ToolCall? {
+        val app = when {
+            Regex("(instagram|instegram|ınstagram|insta)").containsMatchIn(c) -> "instagram"
+            Regex("(tiktok|tik tok|tiktak)").containsMatchIn(c) -> "tiktok"
+            else -> return null
+        }
+        // Mesaj gönderme / açma komutları değil
+        if (Regex(" (yaz|gönder|yolla|at)$").containsMatchIn(c) || Regex("^\\S+ (aç|kapat)$").matches(c)) return null
+        val lastPost = has(c, "son video", "son gönderi", "son paylaşım", "son post", "son reel", "videomun", "videom ", "gönderimin", "son attığım", "son paylaştığım", "en son video")
+        val likes = has(c, "beğeni") && has(c, "analiz", "incele", "ortalama", "karşılaştır", "nasıl", "durum", "rapor")
+        val profile = has(c, "takipçi", "takip ettiğim", "profilim", "istatistik", "hesabım", "durumum")
+        val asks = has(c, "analiz", "durum", "nasıl", "kaç", "ne kadar", "incele", "rapor", "istatistik", "göster", "söyle", "bak")
+        val what = when {
+            lastPost -> "last_post"
+            likes -> "likes"
+            profile && asks -> "profile"
+            else -> return null
+        }
+        return ToolCall("social_stats", mapOf("app" to app, "what" to what))
     }
 
     private fun smsCall(c: String): ToolCall? {
