@@ -299,10 +299,10 @@ class UniversalAppControlEngine(private val ctx: Context, private val c: AppCont
         if (!gemmaReady()) return null
         val llm = c.onDevice.client("gemma4-e2b") ?: return null
         val target = listOfNotNull(goal.query?.let { "içerik: $it" }, goal.season?.let { "sezon: $it" }, goal.episode?.let { "bölüm: $it" }).joinToString(", ")
+        val stepLine = if (hint.isNotBlank()) "ŞU ANKİ ADIM: $hint" else ""
         val sys = """Sen ROZA'nın uygulama kullanma birimisin. Android'de "$label" uygulaması açık. Görev: "${goal.raw}" ($target).
 Ekrandaki yazıları kelimesi kelimesine değil ANLAMINA göre yorumla: "1.S" = 1. sezon, "S2 E5" = 2. sezon 5. bölüm, "8.7" puan, "7 sezon" toplam sezon sayısıdır, "00:05 / 38:07" bir oynatıcıdır, "Premium ol" ve "Şimdi al" reklamdır.
-${if (hint.isNotBlank()) "ŞU ANKİ ADIM: $hint
-" else ""}
+$stepLine
 Ekrandaki öğeler [numara] tür "etiket" biçiminde verilir. Görevi ilerletecek TEK bir adım seç ve yalnızca JSON yaz:
 {"action":"click|type|submit|scroll|back|wait|done|fail","id":numara,"text":"yazılacak metin","reason":"kısa"}
 Kurallar: Yalnızca listedeki numaraları kullan. Aynı düğmeye tekrar tekrar basma; son adımlarda denenen şey işe yaramadıysa başka yol seç.
