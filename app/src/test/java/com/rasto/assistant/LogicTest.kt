@@ -93,6 +93,12 @@ class LogicTest {
         assertEquals("whatsapp_send", nb.tool); assertEquals("kadir 2", nb.args["contact"]); assertEquals(null, nb.args["message"])
         assertEquals(listOf("whatsapp_send"), tools("Ahmet'e mesaj at"))
         assertEquals(emptyList<String>(), tools("çöpü dışarı at"))
+        val mc = com.rasto.assistant.ai.MessageComposer
+        for (t in listOf("halini hatırını soracak güzel bir mesaj yaz", "Halini hatırını soracak güzel bir mesaj", "doğum günü mesajı yaz", "kısa ve tatlı bir mesaj", "sen yaz", "nasıl olduğunu soran bir mesaj"))
+            org.junit.Assert.assertTrue("compose: $t", mc.isComposeRequest(t))
+        for (t in listOf("Burada da kar yağıyor", "Hakan nasılsın iyi misin", "sana bir şey soracağım", "Geliyorum", "Eve geç geleceğim"))
+            org.junit.Assert.assertFalse("literal: $t", mc.isComposeRequest(t))
+        assertEquals("Anneciğim", mc.addressOf("annem")); assertEquals("Hakan", mc.addressOf("hakan"))
         val hk = engine.parse("Hakan'a WhatsApp üzerinden mesaj yaz Hakan nasılsın iyi misin yaz").calls[0]
         assertEquals("hakan", hk.args["contact"]); assertEquals("Hakan nasılsın iyi misin", hk.args["message"])
         val lg = engine.parse("Kadir iki kişisine WhatsApp'tan yaz eğer bu mesaj sana geldiyse anla ki proje işe yarıyordur").calls[0]

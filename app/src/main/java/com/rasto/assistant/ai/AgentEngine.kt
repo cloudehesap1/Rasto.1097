@@ -110,6 +110,21 @@ class AgentEngine(private val c: AppContainer) {
             }
             // Mesaj onayı beklerken düzeltme: "Hayır, burada da kar yağıyor yaz" / mesajı yeniden söyleme
             if (pc.call.tool in setOf("whatsapp_send", "sms_send")) {
+                val tn = TurkishText.lower(text)
+                val wantsRewrite = MessageComposer.isComposeRequest(text) ||
+                    Regex("(daha|biraz) (kısa|uzun|samimi|resmi|komik|güzel|tatlı|romantik|kibar|esprili|duygusal)|başka (bir )?(şey|mesaj|türlü)|değiştir|yeniden yaz|tekrar yaz").containsMatchIn(tn)
+                if (wantsRewrite && TurkishText.yesNo(text) != true) {
+                    val prev = pc.call.args["message"]?.toString()
+                    val instr = listOfNotNull(pc.call.args["_instruction"]?.toString(), text).joinToString(". ")
+                    val composed = MessageComposer.compose(c, pc.call.args["contact"]?.toString() ?: "", instr, prev)
+                    if (composed != null) {
+                        val nc = pc.call.copy(args = pc.call.args + ("message" to composed) + ("_instruction" to instr))
+                        pendingConfirm = Pending(nc, pc.rest)
+                        val v = c.registry.validate(nc)
+                        val prompt = if (v is ToolRegistry.Validation.Ok) v.tool.confirmationPrompt(v.args) else "Göndereyim mi?"
+                        return AgentReply(prompt, expectReply = true, tools = listOf(nc.tool))
+                    }
+                }
                 fixMessageConfirm(pc, text)?.let { return it }
             }
             val yn = TurkishText.yesNo(text)
@@ -467,13 +482,25 @@ Kurallar: Mesaj metnini kullanıcının söylediği gibi koru; "WhatsApp üzerin
         var prevData: String? = null
         for ((i, rawCall) in calls.withIndex()) {
             // Önceki adımın sonucunu sonraki adıma aktar: "son mesajı oku ve Türkçeye çevir"
-            val call = rawCall.copy(args = rawCall.args.mapValues { (_, v) ->
+            var call = rawCall.copy(args = rawCall.args.mapValues { (_, v) ->
                 when (v) {
                     "__previous_result__" -> prevData ?: lastData ?: c.controller.lastSpokenReply()
                     "__last_data__" -> lastData ?: c.controller.lastSpokenReply()
                     else -> v
                 }
             })
+            // "Halini hatırını soran güzel bir mesaj yaz" → mesajı RASTO yazar (göndermeden önce yine onay sorulur)
+            if (call.tool in setOf("whatsapp_send", "sms_send") && call.args["_confirmed"] != true) {
+                val m = call.args["message"] as? String
+                if (m != null && MessageComposer.isComposeRequest(m)) {
+                    val composed = MessageComposer.compose(c, call.args["contact"]?.toString() ?: "", m)
+                    if (composed == null) {
+                        pendingClarify = Pending(call.copy(args = call.args - "message"), calls.drop(i + 1), "message", emptyList())
+                        return AgentReply("Bu mesajı kendim yazamadım (telefondaki yapay zekâ modeli henüz hazır değil). Ne yazmamı istediğini kelimesi kelimesine söyler misin?", expectReply = true, tools = used + call.tool)
+                    }
+                    call = call.copy(args = call.args + ("message" to composed) + ("_instruction" to m))
+                }
+            }
             used.add(call.tool)
             when (val v = c.registry.validate(call)) {
                 is ToolRegistry.Validation.Bad -> { spoken.add("Bir adımı yapamadım: ${v.message}."); ok = false }
