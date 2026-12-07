@@ -120,7 +120,7 @@ object WebSnippets {
         val kw = keywords(query)
         data class Sent(val text: String, val score: Int, val hit: Int, val idx: Int, val matches: Int)
         // Alakasız sonucu okumamak için: cümle sorunun anahtar kelimelerinin çoğunu içermeli
-        val needed = if (kw.size <= 2) kw.size else Math.ceil(kw.size * 0.6).toInt()
+        val needed = if (kw.size <= 2) kw.size else minOf(4, Math.ceil(kw.size * 0.5).toInt())
         val all = ArrayList<Sent>()
         ranked.take(6).forEachIndexed { hi, h ->
             val parts = h.snippet.replace("…", ".").replace("...", ".").split(Regex("(?<=[.!?])\\s+")).map { it.trim() }.filter { it.length > 15 }
@@ -141,6 +141,16 @@ object WebSnippets {
         val next = all.firstOrNull { it.hit == best.hit && it.idx == best.idx + 1 && !it.text.endsWith("?") }
         val text = (best.text + if (next != null && best.text.length < 140) " " + next.text else "").take(320)
         return text.ifBlank { null }
+    }
+
+    /** Yapay zekânın cevabı soruyla gerçekten ilgili mi? (küçük modelin saçmalamasını eler) */
+    fun relevant(question: String, answer: String): Boolean {
+        val a = TurkishText.asciiFold(TurkishText.lower(answer))
+        if (a.length < 8) return false
+        if (listOf("nasil yardimci", "yardimci olabilirim", "size nasil", "ben bir yapay", "uzgunum", "anlamadim").any { a.contains(it) }) return false
+        val kw = keywords(question)
+        if (kw.isEmpty()) return true
+        return kw.count { a.contains(it.take(4)) } >= 1
     }
 
     /** answer() cümlesinin geldiği kaynak. */

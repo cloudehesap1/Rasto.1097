@@ -130,6 +130,7 @@ class OnDeviceAi(private val context: Context, private val scope: CoroutineScope
 
     private inner class Client(val m: ModelInfo) : LlmClient {
         override val label = m.title
+        override val onDevice = true
 
         override suspend fun complete(system: String, messages: List<Pair<String, String>>, json: Boolean): String = mutex.withLock {
             withContext(Dispatchers.Default) {

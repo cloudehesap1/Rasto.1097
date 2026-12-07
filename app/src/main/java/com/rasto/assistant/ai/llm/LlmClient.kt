@@ -8,6 +8,8 @@ import org.json.JSONObject
 /** Yapay zekâ sağlayıcı arayüzü. Yeni sağlayıcı eklemek için bu arayüzü uygulamak yeterli. */
 interface LlmClient {
     val label: String
+    /** Telefonda çalışan küçük model mi? (daha sıkı denetlenir) */
+    val onDevice: Boolean get() = false
     /** messages: (role "user"|"assistant", metin) */
     suspend fun complete(system: String, messages: List<Pair<String, String>>, json: Boolean = false): String
 }

@@ -301,17 +301,26 @@ KURALLAR:
         // Araştırma sonuçlarını yapay zekâ ile özetle (varsa)
         if (infos.isNotEmpty()) {
             val llm = c.answerLlm()
-            if (llm != null) {
+            val question = userText ?: previousUserText ?: infos.first().first.args["query"]?.toString() ?: ""
+            // Telefondaki küçük model: internetten bulunmuş iyi bir cevap varsa ona dokunma
+            val extractiveOk = infos.all { (_, r) -> !r.speech.startsWith("Bu soruya güvenilir") && !r.speech.startsWith("Bulduğum başlıklar") }
+            if (llm != null && !(llm.onDevice && extractiveOk)) {
                 try {
-                    val question = userText ?: previousUserText ?: infos.first().first.args["query"]?.toString() ?: ""
                     val data = infos.joinToString("\n\n") { it.second.data ?: "" }
-                    val summary = llm.complete(
-                        "Sen RASTO'sun. Aşağıdaki arama sonuçlarına dayanarak kullanıcının sorusunu sesli okunacak şekilde, en fazla 3 cümleyle, " +
-                            "düz metinle yanıtla. Sonuçlar soruyla ilgisizse kendi genel bilginle kısa cevap ver; emin değilsen bilmediğini söyle. Uydurma. " +
-                            "Markdown ve emoji kullanma. ${if (c.settings.state.value.language == "tr") "Türkçe yaz." else ""}",
-                        listOf("user" to "Soru: $question\n\nSonuçlar:\n${data.take(2200)}")
-                    ).trim()
-                    if (summary.isNotBlank()) {
+                    val summary = if (llm.onDevice) {
+                        llm.complete(
+                            "Kısa ve doğru Türkçe cevap ver. Yalnızca soruyu cevapla.",
+                            listOf("user" to "Bilgiler:\n${data.take(1400)}\n\nSoru: $question\nCevap (en fazla 2 cümle):")
+                        ).trim()
+                    } else {
+                        llm.complete(
+                            "Sen RASTO'sun. Aşağıdaki arama sonuçlarına dayanarak kullanıcının sorusunu sesli okunacak şekilde, en fazla 3 cümleyle, " +
+                                "düz metinle yanıtla. Sonuçlar soruyla ilgisizse kendi genel bilginle kısa cevap ver; emin değilsen bilmediğini söyle. Uydurma. " +
+                                "Markdown ve emoji kullanma. ${if (c.settings.state.value.language == "tr") "Türkçe yaz." else ""}",
+                            listOf("user" to "Soru: $question\n\nSonuçlar:\n${data.take(2200)}")
+                        ).trim()
+                    }
+                    if (summary.isNotBlank() && (!llm.onDevice || com.rasto.assistant.tools.WebSnippets.relevant(question, summary))) {
                         infos.forEach { (_, r) -> spoken.remove(r.speech) }
                         spoken.add(summary)
                     }
