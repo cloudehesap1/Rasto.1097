@@ -83,6 +83,10 @@ class AgentEngine(private val c: AppContainer) {
         val pc = pendingConfirm
         if (pc != null) {
             pendingConfirm = null
+            // Mesaj onayı beklerken düzeltme: "Hayır, burada da kar yağıyor yaz" / mesajı yeniden söyleme
+            if (pc.call.tool in setOf("whatsapp_send", "sms_send")) {
+                fixMessageConfirm(pc, text)?.let { return it }
+            }
             val yn = TurkishText.yesNo(text)
             if (yn == true) return execute(listOf(pc.call.copy(args = pc.call.args + ("_confirmed" to true))) + pc.rest, "onay")
             if (yn == false) return AgentReply("Tamam, iptal ettim.", tools = listOf(pc.call.tool))
@@ -193,6 +197,51 @@ class AgentEngine(private val c: AppContainer) {
     }
 
     /** Cümle bilinen bir komut gibi mi duruyor? (taslak akışında yeni komutu cevap sanmamak için) */
+    /**
+     * Mesaj gönderme onayında kullanıcı evet/hayır yerine düzeltme yaptıysa mesajı günceller ve yeniden onay ister.
+     * Hiçbir zaman onaysız göndermez.
+     */
+    private fun fixMessageConfirm(pc: Pending, text: String): AgentReply? {
+        val words = text.trim().split(Regex("\\s+"))
+        if (words.size < 2) return null
+        val lower = TurkishText.normalize(text)
+        val startsNo = Regex("^(hayır|yok|değil|olmaz)([\\s,.!]|$)").containsMatchIn(lower)
+        var rest = text.trim()
+            .replace(Regex("^(?i)(hayır|yok|değil|olmaz|onun yerine|şunu|şöyle|bunun yerine)(?=[\\s,.!]|$)[,.!]?\\s*"), "")
+            .replace(Regex("^(?i)(onun yerine|şunu|şöyle)\\s+"), "")
+            .trim().trimEnd('.', '!', ',')
+        val ask = { call: ToolCall ->
+            val v = c.registry.validate(call)
+            if (v is ToolRegistry.Validation.Ok) {
+                pendingConfirm = Pending(call, pc.rest)
+                AgentReply(v.tool.confirmationPrompt(v.args), expectReply = true, tools = listOf(call.tool))
+            } else null
+        }
+        // "... yaz" / "... diye yaz" / "... olarak yaz" → yeni mesaj
+        val suffix = Regex("\\s+(diye yaz|olarak yaz|diye gönder|yaz|yazsın|gönder)$", RegexOption.IGNORE_CASE)
+        if (suffix.containsMatchIn(rest)) {
+            val body = rest.replace(suffix, "").trim()
+            // "Ahmet'e merhaba yaz" gibi alıcısı da olan yeni bir komutsa düzeltme sayma
+            val p = local.parse(text)
+            val newRecipient = p.calls.firstOrNull { it.tool == pc.call.tool }?.args?.get("contact")?.toString()
+            val sameContact = newRecipient == null || TurkishText.normalize(newRecipient) == TurkishText.normalize(pc.call.args["contact"]?.toString() ?: "")
+            if (body.isNotBlank() && (startsNo || sameContact || !body.contains('\''))) {
+                return ask(pc.call.copy(args = pc.call.args + ("message" to body.replaceFirstChar { it.uppercase() })))
+            }
+        }
+        val contact = TurkishText.normalize(pc.call.args["contact"]?.toString() ?: "")
+        // "Hayır, Kadir 2 kişisine" → alıcı doğru, mesajı yeniden sor
+        if (startsNo && rest.isNotBlank() && contact.isNotBlank() && TurkishText.normalize(rest).split(' ').any { it.length >= 3 && contact.contains(it.take(4)) }) {
+            pendingClarify = Pending(pc.call.copy(args = pc.call.args - "message"), pc.rest, "message", emptyList())
+            return AgentReply("Tamam, ${TurkishText.stripName(pc.call.args["contact"].toString()).replaceFirstChar { it.uppercase() }} kişisine ne yazayım?", expectReply = true)
+        }
+        // Evet/hayır yok, komut da değil: mesajı yeniden söyledi say
+        if (!startsNo && TurkishText.yesNo(text) == null && words.size >= 3 && !looksLikeCommand(text)) {
+            return ask(pc.call.copy(args = pc.call.args + ("message" to text.trim().replaceFirstChar { it.uppercase() })))
+        }
+        return null
+    }
+
     private fun looksLikeCommand(text: String): Boolean {
         val p = local.parse(text)
         return p.confident && p.calls.none { it.tool == "web_search" || it.tool == "say" }
