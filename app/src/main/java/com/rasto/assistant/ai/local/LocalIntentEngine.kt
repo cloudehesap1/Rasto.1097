@@ -64,8 +64,8 @@ class LocalIntentEngine(
         val expanded = ArrayList<ToolCall>()
         for (call in calls) {
             val who = call.args["contact"] as? String
-            if (call.tool in setOf("whatsapp_send", "sms_send", "telegram_send") && who != null && Regex(" (ve|hem de|ile) |, ").containsMatchIn(who)) {
-                who.split(Regex(",| ve | hem de | hem | ile ")).map { it.trim().replace(Regex("'?(y[ae]|n[ae]|[ae])$"), "") }.filter { it.isNotBlank() }
+            if (call.tool in setOf("whatsapp_send", "sms_send", "telegram_send", "app_message") && who != null && Regex(" (ve|hem de|ile) |, ").containsMatchIn(who)) {
+                who.split(Regex(",| ve | hem de | hem | ile ")).map { it.trim().replace(Regex("'(y[ae]|n[ae]|[ae])$"), "") }.filter { it.isNotBlank() }
                     .forEach { n -> expanded.add(call.copy(args = call.args + ("contact" to cleanName(n)))) }
             } else expanded.add(call)
         }
@@ -681,14 +681,37 @@ class LocalIntentEngine(
         return ToolCall("currency", mapOf("amount" to amount, "from" to from, "to" to to))
     }
 
-    private val TG = Regex("(?:^| )(?:telegram|telgram|telegıram|tele gram|tel ekran)(?:'?(?:dan|tan|den|ten|da|ta))?(?: (?:üzerinden|aracılığıyla|ile|yoluyla))?(?= |$)")
+    private fun appRx(names: String) = Regex("(?:^| )(?:$names)(?:'?(?:dan|tan|den|ten|da|ta|le|la))?(?: (?:üzerinden|aracılığıyla|ile|yoluyla|olarak))?(?= |$)")
+    private val TG = appRx("telegram|telgram|telegıram|tele gram|tel ekran")
+    /** Mesaj gönderilebilen diğer uygulamalar (ses tanımanın sık yaptığı yazımlarla) */
+    private val MSG_APPS = listOf(
+        "sms" to appRx("sms|kısa mesaj|es em es"),
+        "instagram" to appRx("instagram|instegram|ınstagram|insta|instagramdan"),
+        "tiktok" to appRx("tiktok|tik tok|tiktak|tik tak"),
+        "messenger" to appRx("messenger|mesencır|mesenger|facebook messenger"),
+        "signal" to appRx("signal"),
+        "viber" to appRx("viber|vayber"),
+        "discord" to appRx("discord|diskord"),
+        "snapchat" to appRx("snapchat|snap"),
+    )
 
     private fun sendMessage(raw: String): ToolCall? {
         // "Telegram'dan" (ses tanıma bazen "tel ekrandan" yazıyor) → Telegram'dan gönder
         val viaTg = TG.containsMatchIn(raw)
-        val c = if (viaTg) TG.replace(raw, " ").replace(Regex("\\s+"), " ").trim() else raw
+        val other = if (viaTg) null else MSG_APPS.firstOrNull { it.second.containsMatchIn(raw) }
+        val c = when {
+            viaTg -> TG.replace(raw, " ")
+            other != null -> other.second.replace(raw, " ")
+            else -> raw
+        }.replace(Regex("\\s+"), " ").trim()
         val call = sendMessageMulti(c) ?: return null
-        return if (viaTg && call.tool == "whatsapp_send") call.copy(tool = "telegram_send") else call
+        if (call.tool != "whatsapp_send") return call
+        return when {
+            viaTg -> call.copy(tool = "telegram_send")
+            other?.first == "sms" -> call.copy(tool = "sms_send", args = call.args - "group")
+            other != null -> call.copy(tool = "app_message", args = call.args - "group" + ("app" to other.first))
+            else -> call
+        }
     }
 
     private fun sendMessageMulti(c: String): ToolCall? {

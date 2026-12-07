@@ -105,6 +105,14 @@ class CommandMatrixTest {
         assertEquals(listOf("kadir", "hakan"), engine.parse("WhatsApp'tan Kadir ve Hakan'a mesaj gönderelim").calls.map { it.args["contact"] })
         assertEquals(listOf("kadir", "hakan"), engine.parse("Kadir ile Hakan'a merhaba gönder").calls.map { it.args["contact"] })
         assertEquals("open_app", engine.parse("telegramı aç").calls[0].tool)
+        // Diğer uygulamalar ve SMS
+        val ig = engine.parse("Instagram'dan Hakan'a merhaba yaz").calls[0]
+        assertEquals("app_message", ig.tool); assertEquals("instagram", ig.args["app"]); assertEquals("Merhaba", ig.args["message"])
+        assertEquals("tiktok", engine.parse("TikTok'tan Ayşe'ye selam gönder").calls[0].args["app"])
+        assertEquals("messenger", engine.parse("Messenger'dan Ali'ye naber yaz").calls[0].args["app"])
+        assertEquals("sms_send", engine.parse("Kadir'e SMS ile yarın geliyorum yaz").calls[0].tool)
+        assertEquals(listOf("hakan", "ayşe"), engine.parse("Hakan ve Ayşe'ye instagramdan selam yaz").calls.map { it.args["contact"] })
+        assertEquals("open_app", engine.parse("instagramı aç").calls[0].tool)
         // WhatsApp grubu ve mesajın içindeki nokta
         val g = engine.parse("WhatsApp'tan üçşebeke grubuna biz öyle şeylerle ilgilenmiyoruz. Koçum yazar mısın?").calls
         assertEquals(1, g.size); assertEquals("üçşebeke grubu", g[0].args["contact"]); assertEquals(true, g[0].args["group"])

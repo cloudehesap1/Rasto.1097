@@ -127,8 +127,8 @@ class SmsTool : Tool() {
     override val name = "sms_send"
     override val description = "Bir kişiye SMS gönderir (onay alınır)"
     override val params = listOf(Param("contact", ParamType.STRING, "alıcı", true), Param("message", ParamType.STRING, "mesaj", true))
-    override fun needsConfirmation(args: ToolArgs) = true
-    override fun confirmationPrompt(args: ToolArgs) = "${args.str("contact")} kişisine SMS olarak \"${args.str("message")}\" göndereyim mi?"
+    override fun needsConfirmation(args: ToolArgs) = !args.str("contact").isNullOrBlank() && !args.str("message").isNullOrBlank()
+    override fun confirmationPrompt(args: ToolArgs) = "${args.str("contact")?.let { TurkishText.stripName(it).replaceFirstChar { c -> c.uppercase() } }} kişisine SMS olarak \"${args.str("message")}\" göndereyim mi?"
 
     override suspend fun run(ctx: ToolContext, args: ToolArgs): ToolResult {
         val who = args.str("contact") ?: return ToolResult.ask("Kime SMS göndereyim?", "contact", emptyList())
@@ -139,8 +139,20 @@ class SmsTool : Tool() {
         else ToolResult.ask("Hangisi: ${many.joinToString(", ") { it.name }}?", "contact", many.map { it.name })
         if (!ctx.app.granted(Manifest.permission.SEND_SMS)) {
             val i = Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:${Contacts.normalizeNumber(c.number)}")).putExtra("sms_body", msg)
+            val pkg = android.provider.Telephony.Sms.getDefaultSmsPackage(ctx.app)
+            if (pkg != null) i.setPackage(pkg)
             val o = ActivityLauncher.launch(ctx.app, i, "SMS hazır")
-            return launchedResult(o, "SMS izni olmadığı için mesaj uygulamasında ${c.name} için mesajı hazırladım, gönder tuşuna basman gerekiyor.")
+            // Erişilebilirlik açıksa gönder tuşuna ROZA basar ve mesajın gittiğini ekranda doğrular
+            if (o == ActivityLauncher.Outcome.OPENED && pkg != null && com.rasto.assistant.access.RastoAccessibilityService.instance != null) {
+                return when (com.rasto.assistant.access.MessengerSender.pressComposerSend(ctx.app, pkg, msg)) {
+                    com.rasto.assistant.access.MessengerSender.Result.SENT -> ToolResult.ok("Gönderdim. ${c.name} kişisine SMS ile \"$msg\" yazdım.")
+                    com.rasto.assistant.access.MessengerSender.Result.LOCKED -> ToolResult.ok("Ekran kilitli olduğu için SMS'i gönderemedim; kilidi açıp gönder tuşuna dokun.").copy(needsUserTap = true)
+                    com.rasto.assistant.access.MessengerSender.Result.NOT_VERIFIED -> ToolResult.ok("SMS uygulamasında gönder'e bastım ama gittiğini doğrulayamadım; bir bakar mısın?")
+                    else -> ToolResult.ok("${c.name} için SMS'i hazırladım ama gönder tuşunu bulamadım; gönder'e dokun.").copy(needsUserTap = true)
+                }
+            }
+            val r = launchedResult(o, "Mesaj uygulamasında ${c.name} için SMS'i hazırladım, gönder tuşuna dokun.")
+            return if (r.ok) r.copy(needsUserTap = true) else r
         }
         return try {
             @Suppress("DEPRECATION")

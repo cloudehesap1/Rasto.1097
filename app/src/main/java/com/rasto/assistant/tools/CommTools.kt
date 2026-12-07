@@ -365,6 +365,80 @@ class TelegramSendTool : Tool() {
     }
 }
 
+/** Yazılı mesaj gönderilebilen uygulamalar (paylaşım ekranı üzerinden). */
+object MessagingApps {
+    data class App(val key: String, val label: String, val packages: List<String>)
+    val ALL = listOf(
+        App("instagram", "Instagram", listOf("com.instagram.android", "com.instagram.lite")),
+        App("tiktok", "TikTok", listOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill", "com.zhiliaoapp.musically.go")),
+        App("messenger", "Messenger", listOf("com.facebook.orca", "com.facebook.mlite")),
+        App("signal", "Signal", listOf("org.thoughtcrime.securesms")),
+        App("viber", "Viber", listOf("com.viber.voip")),
+        App("discord", "Discord", listOf("com.discord")),
+        App("snapchat", "Snapchat", listOf("com.snapchat.android")),
+        App("line", "LINE", listOf("jp.naver.line.android")),
+        App("x", "X", listOf("com.twitter.android")),
+    )
+    fun byKey(k: String?) = ALL.firstOrNull { it.key == k }
+}
+
+/**
+ * Instagram, TikTok, Messenger, Signal, Viber, Discord, Snapchat… için yazılı mesaj:
+ * uygulamanın paylaşım ekranı mesaj hazır açılır; erişilebilirlik açıksa ROZA kişiyi bulur (gerekirse arar),
+ * gönder'e basar. Uygulama ekranda "Gönderildi" göstermezse başarı iddia edilmez.
+ */
+class AppMessageTool : Tool() {
+    override val name = "app_message"
+    override val description = "Instagram, TikTok, Messenger, Signal, Viber, Discord, Snapchat gibi bir uygulamadan bir kişiye yazılı mesaj gönderir (onay alınır)"
+    override val params = listOf(
+        Param("app", ParamType.STRING, "uygulama", true, MessagingApps.ALL.map { it.key }),
+        Param("contact", ParamType.STRING, "alıcı (o uygulamadaki adı)", true),
+        Param("message", ParamType.STRING, "gönderilecek mesaj", true),
+    )
+    override fun needsConfirmation(args: ToolArgs) = !args.str("contact").isNullOrBlank() && !args.str("message").isNullOrBlank()
+    override fun confirmationPrompt(args: ToolArgs): String {
+        val app = MessagingApps.byKey(args.str("app"))?.label ?: "uygulama"
+        val who = args.str("contact")?.let { TurkishText.stripName(it).replaceFirstChar { c -> c.uppercase() } }
+        return "$who kişisine $app üzerinden \"${args.str("message")}\" mesajını göndereyim mi?"
+    }
+
+    override suspend fun run(ctx: ToolContext, args: ToolArgs): ToolResult {
+        val app = MessagingApps.byKey(args.str("app")) ?: return ToolResult.ask("Hangi uygulamadan göndereyim?", "app", MessagingApps.ALL.map { it.label })
+        val who = args.str("contact") ?: return ToolResult.ask("${app.label}'da kime yazayım?", "contact", emptyList())
+        val name = TurkishText.stripName(who)
+        val shown = name.replaceFirstChar { it.uppercase(TurkishText.TR) }
+        val msg = args.str("message")?.takeIf { it.isNotBlank() }
+            ?: return ToolResult.ask("$shown kişisine ${app.label}'dan ne yazayım?", "message", emptyList())
+        val pm = ctx.app.packageManager
+        val pkg = app.packages.firstOrNull { p -> try { pm.getPackageInfo(p, 0); true } catch (_: Exception) { false } }
+            ?: return ToolResult.fail("${app.label} yüklü görünmüyor.")
+        val intent = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, msg); setPackage(pkg) }
+        @Suppress("DEPRECATION")
+        val accepts = try { pm.queryIntentActivities(intent, 0).isNotEmpty() } catch (_: Exception) { false }
+        if (!accepts) {
+            // Uygulama yazı paylaşımını kabul etmiyor (ör. TikTok): mesajı panoya koy, uygulamayı aç; dürüstçe söyle
+            try {
+                ctx.app.getSystemService(android.content.ClipboardManager::class.java)
+                    ?.setPrimaryClip(android.content.ClipData.newPlainText("ROZA mesajı", msg))
+            } catch (_: Exception) { }
+            val launch = pm.getLaunchIntentForPackage(pkg)
+            if (launch != null) ActivityLauncher.launch(ctx.app, launch, app.label)
+            return ToolResult.ok("${app.label} dışarıdan yazı gönderilmesine izin vermiyor, bu yüzden kendim gönderemiyorum. Mesajı panoya kopyaladım ve ${app.label}'u açtım; $shown sohbetine yapıştırıp gönderebilirsin.").copy(needsUserTap = true)
+        }
+        val o = ActivityLauncher.launch(ctx.app, intent, "${app.label} mesajı hazır")
+        if (o == ActivityLauncher.Outcome.NOT_FOUND) return ToolResult.fail("${app.label} paylaşım ekranı açılamadı.")
+        if (o != ActivityLauncher.Outcome.OPENED) return launchedResult(o, "${app.label}'da mesaj hazır; $shown kişisini seçip gönder'e dokun.").let { if (it.ok) it.copy(needsUserTap = true) else it }
+        if (com.rasto.assistant.access.RastoAccessibilityService.instance == null)
+            return ToolResult.ok("${app.label}'da mesajı hazırladım; $shown kişisini seçip gönder'e dokun.").copy(needsUserTap = true)
+        return when (com.rasto.assistant.access.MessengerSender.pickAndSend(ctx.app, pkg, name, null, closeMeansSent = false, markerOnly = true)) {
+            com.rasto.assistant.access.MessengerSender.Result.SENT -> ToolResult.ok("Gönderdim. $shown kişisine ${app.label} üzerinden \"$msg\" yazdım.")
+            com.rasto.assistant.access.MessengerSender.Result.NOT_FOUND -> ToolResult.ok("${app.label}'da \"$shown\" adını bulamadım; mesaj hazır, kişiyi sen seçip gönder'e dokun. Gönderim doğrulanmadı.").copy(needsUserTap = true)
+            com.rasto.assistant.access.MessengerSender.Result.LOCKED -> ToolResult.ok("Ekran kilitli olduğu için gönderemedim; kilidi açınca kişiyi seçip gönder'e dokun.").copy(needsUserTap = true)
+            else -> ToolResult.ok("${app.label}'da $shown kişisini seçip gönder'e bastım ama gönderildiğini ekranda göremedim; ${app.label}'a bir bakar mısın?")
+        }
+    }
+}
+
 /** Gelen WhatsApp mesajına cevap taslağı hazırlar; göndermeden önce mutlaka onay alınır. */
 class WhatsAppDraftTool : Tool() {
     override val name = "whatsapp_draft"

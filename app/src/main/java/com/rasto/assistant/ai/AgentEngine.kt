@@ -129,7 +129,7 @@ class AgentEngine(private val c: AppContainer) {
     /** Sıradaki cevap uzun bir mesaj metni olabilir mi (dikte modu: kullanıcı durunca kesme) */
     fun wantsDictation(): Boolean =
         pendingClarify?.argName in setOf("message", "text", "hint") ||
-            pendingConfirm?.call?.tool in setOf("whatsapp_send", "sms_send", "telegram_send") ||
+            pendingConfirm?.call?.tool in setOf("whatsapp_send", "sms_send", "telegram_send", "app_message") ||
             c.convo.draftContact != null
 
     /** "Ne yazayım?" cevabındaki tekrar edilmiş komutu ve "şunu yaz" gibi kalıpları temizler. */
@@ -182,7 +182,7 @@ class AgentEngine(private val c: AppContainer) {
                 return AgentReply("$prompt Evet ya da hayır de.", expectReply = true, tools = listOf(pc.call.tool))
             }
             // Aynı mesajı başka kişilere de: "Hakan'a hem de Kadir'e gönder", "Kadir'e de gönder", "ikisine de yolla"
-            if (pc.call.tool in setOf("whatsapp_send", "sms_send", "telegram_send") && pc.call.args["message"] != null && TurkishText.yesNo(text) == null) {
+            if (pc.call.tool in setOf("whatsapp_send", "sms_send", "telegram_send", "app_message") && pc.call.args["message"] != null && TurkishText.yesNo(text) == null) {
                 recipients(text)?.takeIf { (names, _) -> names.all { isKnownContact(it) } }?.let { (names, also) ->
                     val current = pc.call.args["contact"]?.toString()
                     val all = (if (also && current != null) listOf(current) + names else names).distinctBy { TurkishText.asciiFold(TurkishText.normalize(it)) }
@@ -199,10 +199,10 @@ class AgentEngine(private val c: AppContainer) {
                 (MessageComposer.isComposeRequest(text) && fresh?.args?.get("contact") == null)
             val newCommand = fresh != null && fresh.args["_fallback"] != true && TurkishText.yesNo(text) != true && !editLike &&
                 ((fresh.args["contact"] != null && fresh.tool != "share_file" && isKnownContact(fresh.args["contact"].toString())) ||
-                    (fresh.tool !in setOf("whatsapp_send", "sms_send", "telegram_send", "say") && looksLikeCommand(text) && TurkishText.yesNo(text) == null))
+                    (fresh.tool !in setOf("whatsapp_send", "sms_send", "telegram_send", "app_message", "say") && looksLikeCommand(text) && TurkishText.yesNo(text) == null))
             if (!newCommand) {
             // Mesaj onayı beklerken düzeltme: "Hayır, burada da kar yağıyor yaz" / mesajı yeniden söyleme
-            if (pc.call.tool in setOf("whatsapp_send", "sms_send", "telegram_send")) {
+            if (pc.call.tool in setOf("whatsapp_send", "sms_send", "telegram_send", "app_message")) {
                 val tn = TurkishText.lower(text)
                 val prev = pc.call.args["message"]?.toString() ?: ""
                 val who = MessageComposer.addressOf(pc.call.args["contact"]?.toString() ?: "")
@@ -285,7 +285,7 @@ class AgentEngine(private val c: AppContainer) {
                 }
             } else if (arg == "message" && pq.options.isEmpty()) {
                 // Kullanıcı komutu tekrar ederek mesajı söylediyse ("Kadir 2'ye yaz eğer bu mesaj...") yalnızca mesajı al
-                val sends = setOf("whatsapp_send", "sms_send", "telegram_send")
+                val sends = setOf("whatsapp_send", "sms_send", "telegram_send", "app_message")
                 val again = local.parse(text).calls.firstOrNull { it.tool in sends && it.args["contact"] != null }
                 val sameTarget = again != null && again.tool == pq.call.tool &&
                     TurkishText.asciiFold(TurkishText.stripName(again.args["contact"].toString())) ==
@@ -547,6 +547,7 @@ camera {"action":"open|photo|video_start|video_stop","facing":"front|back","dela
 whatsapp_send {"contact","message","group":true|false}  (yazılı mesaj; WhatsApp grubuna yazılıyorsa group:true ve contact grubun adı; "güzel bir mesaj yaz" gibi isteklerde message alanına isteği aynen yaz)
 sms_send {"contact","message"}
 telegram_send {"contact","message"}  (Telegram'dan yazılı mesaj)
+app_message {"app":"instagram|tiktok|messenger|signal|viber|discord|snapchat","contact","message"}  (bu uygulamalardan yazılı mesaj)
 phone_call {"contact"}
 whatsapp_read {"contact"}
 notifications {"action":"read|summary"}
@@ -649,7 +650,7 @@ Kurallar: Kişi adını yalın yaz (Hakan'a -> Hakan). Dosya göndermek için ö
                 }
             })
             // "Halini hatırını soran güzel bir mesaj yaz" → mesajı ROZA yazar (göndermeden önce yine onay sorulur)
-            if (call.tool in setOf("whatsapp_send", "sms_send", "telegram_send") && call.args["_confirmed"] != true) {
+            if (call.tool in setOf("whatsapp_send", "sms_send", "telegram_send", "app_message") && call.args["_confirmed"] != true) {
                 val m = call.args["message"] as? String
                 if (m != null && MessageComposer.isComposeRequest(m)) {
                     val composed = MessageComposer.compose(c, call.args["contact"]?.toString() ?: "", m)
@@ -667,7 +668,7 @@ Kurallar: Kişi adını yalın yaz (Hakan'a -> Hakan). Dosya göndermek için ö
                     if (v.tool.needsConfirmation(v.args) && !v.args.confirmed) {
                         // Aynı mesaj birden çok kişiye: tek onay sor
                         val same = calls.drop(i + 1).takeWhile { it.tool == call.tool && it.args["message"] == call.args["message"] && it.args["contact"] != null }
-                        if (call.tool in setOf("whatsapp_send", "sms_send", "telegram_send") && same.isNotEmpty()) {
+                        if (call.tool in setOf("whatsapp_send", "sms_send", "telegram_send", "app_message") && same.isNotEmpty()) {
                             val names = (listOf(call) + same).map { TurkishText.stripName(it.args["contact"].toString()).replaceFirstChar { ch -> ch.uppercase(TurkishText.TR) } }
                             pendingConfirm = Pending(call, same.map { it.copy(args = it.args + ("_confirmed" to true)) } + calls.drop(i + 1 + same.size))
                             spoken.add("${names.joinToString(" ve ")} kişilerine \"${call.args["message"]}\" mesajını göndereyim mi?")
@@ -685,7 +686,7 @@ Kurallar: Kişi adını yalın yaz (Hakan'a -> Hakan). Dosya göndermek için ö
                     val cl = r.clarification
                     if (cl != null) {
                         pendingClarify = Pending(call, calls.drop(i + 1), cl.argName, cl.options)
-                        val others = if (cl.argName == "message" && call.tool in setOf("whatsapp_send", "sms_send", "telegram_send"))
+                        val others = if (cl.argName == "message" && call.tool in setOf("whatsapp_send", "sms_send", "telegram_send", "app_message"))
                             calls.drop(i + 1).takeWhile { it.tool == call.tool && it.args["message"] == null && it.args["contact"] != null } else emptyList()
                         if (others.isNotEmpty()) {
                             val names = (listOf(call) + others).map { TurkishText.stripName(it.args["contact"].toString()).replaceFirstChar { ch -> ch.uppercase(TurkishText.TR) } }
@@ -707,7 +708,7 @@ Kurallar: Kişi adını yalın yaz (Hakan'a -> Hakan). Dosya göndermek için ö
                     if (r.needsUserTap && next != null) {
                         pendingConfirm = Pending(next.copy(args = next.args + ("_confirmed" to true)), calls.drop(i + 2))
                         val who = next.args["contact"]?.toString()?.let { TurkishText.stripName(it).replaceFirstChar { ch -> ch.uppercase(TurkishText.TR) } }
-                        spoken.add(if (who != null && next.tool in setOf("whatsapp_send", "sms_send", "telegram_send"))
+                        spoken.add(if (who != null && next.tool in setOf("whatsapp_send", "sms_send", "telegram_send", "app_message"))
                             "Gönderince \"devam\" de, $who sohbetini açayım." else "Bitince \"devam\" de, sıradaki adıma geçeyim.")
                         return AgentReply(spoken.joinToString(" "), expectReply = true, sources = sources, success = ok, engine = engine, tools = used)
                     }

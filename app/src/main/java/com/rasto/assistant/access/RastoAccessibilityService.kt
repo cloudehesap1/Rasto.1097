@@ -131,11 +131,46 @@ object MessengerSender {
             root.findAccessibilityNodeInfosByViewId(id)?.firstOrNull { it.isVisibleToUser }?.let { return it }
         }
         val c = ArrayList<AccessibilityNodeInfo>()
-        for (d in listOf("Gönder", "Send", "GÖNDER", "SEND")) root.findAccessibilityNodeInfosByText(d)?.let { c.addAll(it) }
+        for (d in listOf("Gönder", "Send", "GÖNDER", "SEND", "SMS gönder", "Send SMS", "Mesaj gönder", "Send message")) root.findAccessibilityNodeInfosByText(d)?.let { c.addAll(it) }
+        val exact = setOf("gönder", "send", "sms gönder", "send sms", "mesaj gönder", "send message", "mesajı gönder", "gönder düğmesi")
         return c.firstOrNull { n ->
-            n.isVisibleToUser && ((n.contentDescription?.toString()?.trim()?.let { it.equals("Gönder", true) || it.equals("Send", true) } == true) ||
-                (n.text?.toString()?.trim()?.let { it.equals("Gönder", true) || it.equals("Send", true) } == true))
+            n.isVisibleToUser && n.className?.toString()?.contains("EditText") != true &&
+                ((n.contentDescription?.toString()?.trim()?.lowercase()?.let { it in exact } == true) ||
+                    (n.text?.toString()?.trim()?.lowercase()?.let { it in exact } == true))
         }
+    }
+
+    /** Gönderildi işareti: Instagram/Messenger vb. paylaşım ekranında satır "Gönderildi" olur */
+    private val SENT_MARKERS = listOf("Gönderildi", "Sent", "Gönderilen")
+    private fun sentMarker(root: AccessibilityNodeInfo): Boolean =
+        SENT_MARKERS.any { m -> root.findAccessibilityNodeInfosByText(m)?.any { n ->
+            n.isVisibleToUser && (n.text ?: n.contentDescription)?.toString()?.trim()?.equals(m, true) == true } == true }
+
+    /**
+     * Açılmış bir mesaj yazma ekranında (ör. SMS uygulaması, mesaj hazır) gönder'e basar.
+     * Doğrulama: yazı kutusu boşalır ve mesaj ekranda balon olarak görünür.
+     */
+    suspend fun pressComposerSend(context: Context, pkg: String, message: String): Result {
+        val svc = RastoAccessibilityService.instance ?: return Result.NO_SERVICE
+        if (locked(context)) return Result.LOCKED
+        val probe = message.trim().take(30)
+        var clicked = false
+        for (i in 0 until 48) {
+            delay(250)
+            val root = svc.rootInActiveWindow ?: continue
+            if (root.packageName?.toString() != pkg) continue
+            if (!clicked) {
+                if (i < 3) continue
+                visibleSend(root, pkg)?.let { clicked = click(it) }
+                if (!clicked && i > 30) return Result.NOT_FOUND
+                continue
+            }
+            val nodes = root.findAccessibilityNodeInfosByText(probe) ?: emptyList()
+            val inBox = nodes.any { it.isVisibleToUser && it.className?.toString()?.contains("EditText") == true }
+            val bubble = nodes.any { it.isVisibleToUser && it.className?.toString()?.contains("EditText") != true }
+            if (!inBox && bubble) return Result.SENT
+        }
+        return if (clicked) Result.NOT_VERIFIED else Result.NOT_FOUND
     }
 
     private fun click(n: AccessibilityNodeInfo): Boolean {
@@ -218,7 +253,7 @@ object MessengerSender {
      * [message] verilirse gönderimden sonra mesajın sohbette göründüğü doğrulanır (WhatsApp gönderince sohbeti açar);
      * verilmezse paylaşım penceresinin kapanması gönderim sayılır (Telegram).
      */
-    suspend fun pickAndSend(context: Context, pkg: String, name: String, message: String?): Result {
+    suspend fun pickAndSend(context: Context, pkg: String, name: String, message: String?, closeMeansSent: Boolean = message == null, markerOnly: Boolean = false): Result {
         val svc = RastoAccessibilityService.instance ?: return Result.NO_SERVICE
         if (locked(context)) return Result.LOCKED
         var picked = false
@@ -227,7 +262,7 @@ object MessengerSender {
         for (i in 0 until 80) {
             delay(250)
             val root = svc.rootInActiveWindow ?: continue
-            if (root.packageName?.toString() != pkg) { if (sent) return if (message == null) Result.SENT else Result.NOT_VERIFIED else continue }
+            if (root.packageName?.toString() != pkg) { if (sent) return if (closeMeansSent) Result.SENT else Result.NOT_VERIFIED else continue }
             if (!picked) {
                 val target = findTarget(root, name)
                 if (target != null) { picked = click(target); continue }
@@ -241,6 +276,7 @@ object MessengerSender {
                 if (!sent && i > 60) return Result.NOT_VERIFIED
                 continue
             }
+            if (sentMarker(root)) return Result.SENT
             if (message != null) {
                 // Sohbet açıldı mı ve mesaj balonu görünüyor mu?
                 val probe = message.trim().take(40)
@@ -249,7 +285,7 @@ object MessengerSender {
                 } == true
                 val inChat = root.findAccessibilityNodeInfosByViewId("$pkg:id/entry")?.any { it.isVisibleToUser } == true
                 if (bubble && inChat) return Result.SENT
-            } else if (visibleSend(root, pkg) == null) return Result.SENT
+            } else if (!markerOnly && visibleSend(root, pkg) == null) return Result.SENT
         }
         return if (sent || picked) Result.NOT_VERIFIED else Result.NOT_FOUND
     }
