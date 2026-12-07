@@ -46,6 +46,7 @@ class AppControlTest {
         assertEquals(20, (r as UiAction.Click).id)
         assertEquals(31, (p.next(screen(el(30, "Oynat"), el(31, "1. Sezon", top = 900))) as UiAction.Click).id)
         assertEquals(42, (p.next(screen(el(40, "1. Sezon"), el(41, "2. Sezon"), el(42, "3. Sezon"))) as UiAction.Click).id)
+        assertTrue(p.next(screen(el(50, "3. Sezon", sel = true), el(51, "1. Bölüm"))) is UiAction.Wait)
         assertTrue(p.next(screen(el(50, "3. Sezon", sel = true), el(51, "1. Bölüm"))) is UiAction.Scroll)
         assertEquals(54, (p.next(screen(el(53, "4. Bölüm"), el(54, "5. Bölüm Masum"))) as UiAction.Click).id)
         assertTrue(p.next(screen(el(60, "Duraklat"))) is UiAction.Done)
@@ -75,6 +76,16 @@ class AppControlTest {
         assertEquals(UiAction.Back, p.next(screen(el(9, "Bağlantıyı kopyala"))))
         assertEquals(4, (p.next(home) as UiAction.Click).id)          // sıradaki: büyüteç
         assertEquals(UiAction.Type(10, "doğu"), p.next(screen(el(10, "Ara", edit = true, top = 100))))
+        assertEquals(UiAction.Submit(10), p.next(screen(el(10, "doğu", edit = true, top = 100))))
+        // Sonuç: "Doğu" dizisi (oyuncu "Doğu Demirkol" değil)
+        assertEquals(21, (p.next(screen(el(10, "doğu", edit = true, top = 100), el(20, "Doğu Demirkol", top = 900), el(21, "Doğu", top = 400))) as UiAction.Click).id)
+        // REC TV dizi sayfası (gerçek ekran görüntüsünden): "1.Sezon · Sezon Seçin" açılır listesi
+        val detail = screen(el(30, "Paylaş"), el(31, "Ailesi ve çevresi, Doğu'yu 7 yıldır okuduğu mühendislik bölümünü bitirip", click = false),
+            el(32, "1.Sezon · Sezon Seçin", top = 1500), el(33, "Bölüm 1", top = 1700), el(34, "Bölüm 2", top = 1980))
+        assertEquals(32, (p.next(detail) as UiAction.Click).id)
+        assertEquals(42, (p.next(screen(el(40, "1.Sezon"), el(41, "2.Sezon"), el(42, "3.Sezon"))) as UiAction.Click).id)
+        assertTrue(p.next(detail) is UiAction.Wait)   // bölüm listesi yenilensin
+        assertEquals(53, (p.next(screen(el(51, "3.Sezon · Sezon Seçin", top = 1500), el(52, "Bölüm 1", top = 1700), el(53, "Bölüm 2", top = 1980))) as UiAction.Click).id)
     }
 
     @Test fun giris_ekrani_ve_hassas_islemler() {

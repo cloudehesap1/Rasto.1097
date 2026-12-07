@@ -21,6 +21,8 @@ class HeuristicPlanner(val goal: AppGoal, private val learnedSearchLabel: String
     private var scrolls = 0
     private var waits = 0
     private var resultClicks = 0
+    /** Sezon değişti: bölüm listesi yenilenene kadar bir kez bekle */
+    private var seasonJustPicked = false
     /** Arama yolu için kullanılan etiket (başarıda öğrenilir) */
     var usedSearchLabel: String? = null
         private set
@@ -166,7 +168,7 @@ class HeuristicPlanner(val goal: AppGoal, private val learnedSearchLabel: String
                 val exact = seasons.firstOrNull { seasonOf(it) == want }
                 when {
                     seasons.size == 1 && exact != null && (exact.selected || !exact.clickable) -> { phase = Phase.EPISODE; scrolls = 0; return next(s) }
-                    seasons.size >= 2 && exact != null -> { phase = Phase.EPISODE; scrolls = 0; return UiAction.Click(exact.id, "sezon $want") }
+                    seasons.size >= 2 && exact != null -> { phase = Phase.EPISODE; scrolls = 0; seasonJustPicked = true; return UiAction.Click(exact.id, "sezon $want") }
                     seasons.size == 1 && exact != null -> { // tek görünen sezon istenen: zaten seçili say, ama listeyse aç
                         phase = Phase.EPISODE; scrolls = 0; return next(s)
                     }
@@ -177,6 +179,7 @@ class HeuristicPlanner(val goal: AppGoal, private val learnedSearchLabel: String
                 return null
             }
             Phase.EPISODE -> {
+                if (seasonJustPicked) { seasonJustPicked = false; return UiAction.Wait(1800) }
                 val want = goal.episode ?: run { phase = Phase.PLAY; return next(s) }
                 s.elements.firstOrNull { it.clickable && usable(it) && episodeMatch(it, want) }
                     ?.let { phase = Phase.VERIFY; waits = 0; return UiAction.Click(it.id, "bölüm $want") }
