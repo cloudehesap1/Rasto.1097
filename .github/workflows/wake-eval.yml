@@ -1,0 +1,38 @@
+name: Wake word değerlendirmesi
+on:
+  workflow_dispatch:
+  push:
+    paths: ["tools/wake-eval/**", ".github/workflows/wake-eval.yml"]
+permissions:
+  contents: write
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Araçlar
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng ffmpeg >/dev/null
+          pip install -q vosk edge-tts
+      - name: Vosk Türkçe modeli (telefondakiyle aynı)
+        run: |
+          curl -sSL -o m.zip https://alphacephei.com/vosk/models/vosk-model-small-tr-0.3.zip
+          unzip -q m.zip -d model && ls model/*
+      - name: Sentetik konuşmalar
+        run: python tools/wake-eval/synth.py audio
+      - name: Değerlendirme
+        run: |
+          mkdir -p out
+          python tools/wake-eval/eval.py model/vosk-model-small-tr-0.3 audio out
+          M=model/vosk-model-small-tr-0.3; W=$(find $M -name words.txt | head -1)
+          if [ -n "$W" ]; then grep -E "^(ro|ru|rı|ra)[a-zçğıöşü]{0,4} " $W | cut -d' ' -f1 | tr '\n' ' ' > out/ro_words.txt; fi
+      - name: Sonuçları wake-eval dalına yaz
+        if: always()
+        run: |
+          cd out
+          git init -q -b wake-eval
+          git config user.name "rasto-ci"; git config user.email "ci@rasto.local"
+          git add -A && git commit -qm "wake eval ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" wake-eval:wake-eval

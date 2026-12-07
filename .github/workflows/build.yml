@@ -3,6 +3,7 @@ name: RASTO APK
 on:
   push:
     branches: [ main ]
+    paths-ignore: [ "tools/wake-eval/**", ".github/workflows/wake-eval.yml" ]
   workflow_dispatch:
 
 permissions:
