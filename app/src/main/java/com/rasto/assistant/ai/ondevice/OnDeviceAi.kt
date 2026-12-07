@@ -218,12 +218,13 @@ class OnDeviceAi(private val context: Context, private val scope: CoroutineScope
         if (lm != null && loadedId == m.id) return
         unload()
         val path = fileOf(m).absolutePath
-        val L = com.google.ai.edge.litertlm.Backend
-        val tries = listOf(
-            Triple(L.GPU() as com.google.ai.edge.litertlm.Backend, L.CPU() as com.google.ai.edge.litertlm.Backend?, true),
-            Triple(L.CPU(), L.CPU(), true),
-            Triple(L.GPU(), null, false),
-            Triple(L.CPU(), null, false),
+        val gpu: com.google.ai.edge.litertlm.Backend = com.google.ai.edge.litertlm.Backend.GPU()
+        val cpu: com.google.ai.edge.litertlm.Backend = com.google.ai.edge.litertlm.Backend.CPU()
+        val tries: List<Triple<com.google.ai.edge.litertlm.Backend, com.google.ai.edge.litertlm.Backend?, Boolean>> = listOf(
+            Triple(gpu, com.google.ai.edge.litertlm.Backend.CPU(), true),
+            Triple(cpu, com.google.ai.edge.litertlm.Backend.CPU(), true),
+            Triple(com.google.ai.edge.litertlm.Backend.GPU(), null, false),
+            Triple(com.google.ai.edge.litertlm.Backend.CPU(), null, false),
         )
         var last: Throwable? = null
         for ((b, audio, hasAudio) in tries) {
