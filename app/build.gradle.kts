@@ -44,6 +44,7 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        isCoreLibraryDesugaringEnabled = true
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures {
@@ -92,6 +93,12 @@ dependencies {
 
     // Telefonda çalışan açık kaynak dil modeli (Qwen 2.5, Apache-2.0) için Google MediaPipe LLM çalıştırıcısı
     implementation("com.google.mediapipe:tasks-genai:0.10.24")
+
+    // Ekran kapalıyken arka planda müzik: kendi oynatıcı + YouTube ses akışı
+    implementation("androidx.media3:media3-exoplayer:1.5.1")
+    implementation("androidx.media3:media3-session:1.5.1")
+    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.26.5")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.5")
 
     testImplementation("junit:junit:4.13.2")
 }

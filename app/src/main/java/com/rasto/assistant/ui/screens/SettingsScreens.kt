@@ -378,6 +378,14 @@ fun MusicAppScreen(vm: MainViewModel, nav: NavController) {
                 if (apps.isEmpty()) Text("YouTube linklerini açabilen bir uygulama bulunamadı; şarkılar tarayıcıda açılır.", color = RastoColors.Warning)
             }
         }
+        SectionTitle("Şarkı nerede çalsın?")
+        SectionCard {
+            Column {
+                ChoiceRow("Otomatik (önerilen)", "Ekran açıkken seçtiğin YouTube uygulamasında; ekran kapalı/kilitliyse ya da uygulama açılamazsa RASTO kendi çalarında arka planda çalar", s.musicPlayer == 0) { vm.update { it.copy(musicPlayer = 0) } }
+                ChoiceRow("Hep RASTO içinde (yalnızca ses)", "Video açılmaz; şarkı arka planda, ekran kapalıyken de çalar", s.musicPlayer == 1) { vm.update { it.copy(musicPlayer = 1) } }
+                ChoiceRow("Hep YouTube uygulamasında", "Ekran kapalıyken Android uygulama açtırmadığı için çalmayabilir", s.musicPlayer == 2) { vm.update { it.copy(musicPlayer = 2) } }
+            }
+        }
         Button(onClick = { vm.send("Tarkan Şımarık şarkısını aç") }, modifier = Modifier.padding(top = 12.dp)) { Text("Dene: Tarkan – Şımarık") }
     }
 }

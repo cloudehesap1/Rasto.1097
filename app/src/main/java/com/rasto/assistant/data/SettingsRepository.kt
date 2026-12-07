@@ -76,6 +76,8 @@ data class AppSettings(
     val headsetWake: Boolean = true,
     /** Müzik çalarken de kulaklıktan dinle (müzik telefon kalitesine düşer) */
     val headsetWakeMusic: Boolean = false,
+    /** Şarkılar nerede çalsın: 0 = otomatik (ekran kapalı/kilitliyse RASTO içinde), 1 = hep RASTO içinde, 2 = hep YouTube uygulaması */
+    val musicPlayer: Int = 0,
 ) {
     val effectiveBaseUrl: String get() = aiBaseUrl.ifBlank { aiProvider.defaultBaseUrl }
     val effectiveModel: String get() = aiModel.ifBlank { aiProvider.defaultModel }
@@ -118,6 +120,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val headsetMic = booleanPreferencesKey("headset_mic")
         val headsetWake = booleanPreferencesKey("headset_wake")
         val headsetWakeMusic = booleanPreferencesKey("headset_wake_music")
+        val musicPlayer = intPreferencesKey("music_player")
     }
 
     val flow: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -157,6 +160,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             headsetMic = p[K.headsetMic] ?: d.headsetMic,
             headsetWake = p[K.headsetWake] ?: d.headsetWake,
             headsetWakeMusic = p[K.headsetWakeMusic] ?: d.headsetWakeMusic,
+            musicPlayer = p[K.musicPlayer] ?: d.musicPlayer,
         )
     }
 
@@ -199,6 +203,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             p[K.headsetMic] = n.headsetMic
             p[K.headsetWake] = n.headsetWake
             p[K.headsetWakeMusic] = n.headsetWakeMusic
+            p[K.musicPlayer] = n.musicPlayer
         }
     }
 }

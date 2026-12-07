@@ -166,10 +166,26 @@ class YouTubeTool : Tool() {
                     target != null -> Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=$id")).setPackage(target)
                     else -> Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=$id"))
                 }
+                // Ekran kapalı/kilitliyse ya da kullanıcı öyle seçtiyse: RASTO'nun kendi çalarında arka planda çal
+                val pm = ctx.app.getSystemService(android.os.PowerManager::class.java)
+                val km = ctx.app.getSystemService(android.app.KeyguardManager::class.java)
+                val screenOff = pm?.isInteractive == false || km?.isKeyguardLocked == true
+                val playerMode = ctx.c.settings.state.value.musicPlayer
+                if (playerMode == 1 || (playerMode == 0 && screenOff)) {
+                    val err = com.rasto.assistant.media.RastoPlayer.play(ctx.app, id, title)
+                    if (err == null) return ToolResult.ok("\"${com.rasto.assistant.media.RastoPlayer.nowPlaying}\" arka planda çalıyor.")
+                    if (playerMode == 1) return ToolResult.fail("Şarkıyı arka planda çalamadım: $err.")
+                }
                 var o = ActivityLauncher.launch(ctx.app, intent, "$appLabel: $title")
                 if (o == ActivityLauncher.Outcome.NOT_FOUND) {
                     o = ActivityLauncher.launch(ctx.app, Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=$id")), "YouTube: $title")
                 }
+                // Uygulama açılamadıysa (arka plan engeli, kilit ekranı) kendi çalarımızla dene
+                if (playerMode == 0 && o in setOf(ActivityLauncher.Outcome.BLOCKED, ActivityLauncher.Outcome.NOTIFIED, ActivityLauncher.Outcome.FAILED, ActivityLauncher.Outcome.OPENED_LOCKED)) {
+                    val err = com.rasto.assistant.media.RastoPlayer.play(ctx.app, id, title)
+                    if (err == null) return ToolResult.ok("$appLabel ekrana gelemedi; \"${com.rasto.assistant.media.RastoPlayer.nowPlaying}\" şarkısını arka planda kendim çalıyorum.")
+                }
+                if (o == ActivityLauncher.Outcome.OPENED) com.rasto.assistant.media.RastoPlayer.pause()
                 return launchedResult(o, "$appLabel ile \"$title\" açılıyor.")
             }
         }

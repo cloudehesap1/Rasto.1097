@@ -14,6 +14,22 @@ class YouTubeLiveTest {
         }
     }
 
+    /** Arka plan çalar: ses akışı çözülüyor ve indirilebiliyor mu? (CI IP'si engellenebilir: sonucu yazdırır, derlemeyi durdurmaz) */
+    @Test fun liveAudioStream() {
+        val id = YouTubeSearch.search("tarkan şımarık", 3).firstOrNull()?.id ?: run { println("AUDIO: arama sonucu yok"); return }
+        try {
+            val t = com.rasto.assistant.media.YouTubeAudio.resolve(id)
+            val c = java.net.URL(t.url).openConnection() as java.net.HttpURLConnection
+            c.setRequestProperty("User-Agent", t.userAgent)
+            c.setRequestProperty("Range", "bytes=0-65535")
+            val code = c.responseCode
+            val n = try { c.inputStream.use { it.readBytes().size } } catch (e: Exception) { -1 }
+            println("AUDIO OK: '${t.title}' ua=${t.userAgent.take(40)} http=$code bytes=$n url=${t.url.take(80)}")
+        } catch (e: Throwable) {
+            println("AUDIO HATA: ${e.javaClass.name}: ${e.message?.take(300)}")
+        }
+    }
+
     @Test fun parseEscaped() {
         val html = """x = '{\x22videoRenderer\x22:{\x22videoId\x22:\x22AbC_12-xyZ9\x22,\x22title\x22:{\x22runs\x22:[{\x22text\x22:\x22Tarkan - Şımarık\x22}]}}}'"""
         val r = YouTubeSearch.parse(html)

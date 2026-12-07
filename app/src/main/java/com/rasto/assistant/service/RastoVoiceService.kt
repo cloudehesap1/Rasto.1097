@@ -18,6 +18,7 @@ import com.rasto.assistant.R
 import com.rasto.assistant.RastoApp
 import com.rasto.assistant.TileTrampolineActivity
 import com.rasto.assistant.audio.HeadsetMic
+import com.rasto.assistant.media.MusicPause
 import com.rasto.assistant.audio.AudioCapture
 import com.rasto.assistant.audio.AudioFocus
 import com.rasto.assistant.audio.SttResult
@@ -252,6 +253,20 @@ class RastoVoiceService : Service() {
                 }
             }
 
+            // Konuşma boyunca müziği tamamen durdur (yalnızca kısma değil); iş bitince devam ettir
+            val convFocus = AudioFocus(this).also { it.request(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT) }
+            val ourPlayerWasPlaying = com.rasto.assistant.media.RastoPlayer.isPlaying
+            MusicPause.pauseAll(this)
+            com.rasto.assistant.media.RastoPlayer.pause()
+            var musicHandled = false
+            val endConversation = {
+                convFocus.abandon()
+                if (musicHandled) MusicPause.forget() else {
+                    MusicPause.resumeAll()
+                    if (ourPlayerWasPlaying) com.rasto.assistant.media.RastoPlayer.resume()
+                }
+            }
+
             var command = pending
             pending = null
             if (command == null) {
@@ -261,7 +276,7 @@ class RastoVoiceService : Service() {
                 if (s.sayListening) { ctl.setState(AssistantState.SPEAKING); ctl.speak("Dinliyorum.") }
                 ctl.setState(AssistantState.LISTENING)
                 command = listen(s, 7000)
-                if (command == null) continue
+                if (command == null) { endConversation(); continue }
             }
 
             var turns = 0
@@ -275,6 +290,8 @@ class RastoVoiceService : Service() {
                 // Uzun sürecek işlerde JARVIS gibi kısa bir ara cevap
                 if (detail == "Araştırıyor") ctl.speak(listOf("Hemen bakıyorum.", "Kontrol ediyorum.", "Bir saniye, bakıyorum.").random())
                 val reply = ctl.process(command, fromVoice = true)
+                // Kullanıcı müziği kendisi yönettiyse (durdur / yeni şarkı / sonraki) eski müziği geri açma
+                if (reply.tools.any { it == "youtube" || it.startsWith("media") }) musicHandled = true
                 command = null
                 ctl.setState(AssistantState.SPEAKING)
                 val interrupted = speakWithBargeIn(reply.speech, s)
@@ -296,6 +313,7 @@ class RastoVoiceService : Service() {
                     command = listen(s, 5000)
                 }
             }
+            endConversation()
             lastTurnAt = System.currentTimeMillis()
         }
     }
@@ -405,6 +423,7 @@ class RastoVoiceService : Service() {
 
     override fun onDestroy() {
         HeadsetMic.stop(this)
+        com.rasto.assistant.media.RastoPlayer.release()
         loop?.cancel()
         scope.cancel()
         releaseWakeLock()

@@ -10,6 +10,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // NewPipe Extractor (YouTube ses akışı, anahtarsız)
+        maven { url = uri("https://jitpack.io") }
     }
 }
 rootProject.name = "RASTO"
