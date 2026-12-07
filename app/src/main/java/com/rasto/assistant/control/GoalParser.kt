@@ -94,7 +94,7 @@ object GoalParser {
         val episode = ordinalBefore(rest, "bölüm")
         rest = rest.replace(PLAY_V, "").replace(SEARCH_V, "").trim()
             .replace(Regex("(\\d{1,2}\\s*\\.?|birinci|ikinci|üçüncü|dördüncü|beşinci|altıncı|yedinci|sekizinci|dokuzuncu|onuncu|ilk|son)?\\s*(sezonunun|sezonun|sezon|bölümünü|bölümü|bölüm)(?![\\p{L}])\\s*(\\d{1,2})?"), " ")
-            .replace(Regex("(?<![\\p{L}\\d])(bana|bir|şu|şunu|hemen|lütfen|uygulamasında|üzerinden|içinde|bölümünü|dizisini|filmini|şarkısını|şarkıyı|videosunu|videoyu|albümünü|profilini|sayfasını)(?![\\p{L}\\d])"), " ")
+            .replace(Regex("(?<![\\p{L}\\d])(bana|bir|şu|şunu|hemen|lütfen|uygulamasında|üzerinden|içinde|bölümünü|dizisinin|dizisini|dizisinde|dizisi|filminin|filmini|filmi|programını|programının|şarkısını|şarkıyı|videosunu|videoyu|albümünü|profilini|sayfasını)(?![\\p{L}\\d])"), " ")
             .replace(Regex("'(in|ın|un|ün|nin|nın|nun|nün|i|ı|u|ü|yi|yı|yu|yü|ni|nı)(?=\\s|$)"), "")
             .replace(Regex("\\s+"), " ").trim()
         val query = rest.takeIf { it.isNotBlank() && it !in setOf("film", "dizi", "müzik", "şarkı", "video", "bir film", "bir dizi") }

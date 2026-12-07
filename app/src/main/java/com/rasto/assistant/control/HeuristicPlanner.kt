@@ -13,7 +13,11 @@ class HeuristicPlanner(val goal: AppGoal, private val learnedSearchLabel: String
 
     var phase = Phase.START
         private set
-    private val failed = HashSet<String>()   // işe yaramayan öğe etiketleri
+    private val failed = HashSet<String>()   // işe yaramayan öğeler (etiket ya da yazısız simgede konum)
+    /** Yazısız simge deneniyor (arama olabilir): sonraki ekranda yazı kutusu çıkmazsa geri dönülür */
+    private var probing: String? = null
+    fun keyOf(e: UiElement) = e.norm.ifBlank { "@${e.left / 20}x${e.top / 20}" }
+    fun isFailed(e: UiElement) = keyOf(e) in failed
     private var scrolls = 0
     private var waits = 0
     private var resultClicks = 0
@@ -21,7 +25,9 @@ class HeuristicPlanner(val goal: AppGoal, private val learnedSearchLabel: String
     var usedSearchLabel: String? = null
         private set
 
-    fun markNoEffect(e: UiElement) { failed += e.norm }
+    fun markNoEffect(e: UiElement) { failed += keyOf(e) }
+    /** Denenen simge başka bir pencere açtı ve yürütücü zaten geri döndü: simgeyi işaretle, ayrıca geri basma */
+    fun cancelProbe() { probing?.let { failed += it }; probing = null }
 
     private val SEARCH = Regex("(^|[^a-z])(ara|arama|search|bul|kesfet|explore|find)([^a-z]|$)")
     private val SEASON = Regex("(?:^|[^a-z])(?:sezon|season|s)\\s*(\\d{1,2})(?:[^0-9]|$)|(?:^|[^0-9])(\\d{1,2})\\s*\\.?\\s*(?:sezon|season)")
@@ -44,7 +50,14 @@ class HeuristicPlanner(val goal: AppGoal, private val learnedSearchLabel: String
         return CONCEPTS.firstOrNull { it.first.containsMatchIn(q.lowercase()) }?.second
     }
 
-    private fun usable(e: UiElement) = e.norm !in failed
+    private fun usable(e: UiElement) = keyOf(e) !in failed
+    private val NOT_SEARCH_ICON = Regex("(paylas|share|menu|menü|geri|back|bildirim|notification|profil|profile|ayar|setting|kapat|close|cast|yayınla|more|daha fazla)")
+
+    /** Üst çubuktaki yazısız simgeler (arama büyüteci çoğu zaman böyledir), sağdan sola */
+    private fun unlabeledTopIcons(s: ScreenSnapshot): List<UiElement> = s.elements
+        .filter { it.clickable && !it.editable && usable(it) && it.top < s.screenHeight * 0.16 && (it.right - it.left) < 260 }
+        .filter { it.text.isBlank() && it.desc.isBlank() && !NOT_SEARCH_ICON.containsMatchIn(it.viewId.lowercase()) }
+        .sortedByDescending { it.right }
 
     private fun searchField(s: ScreenSnapshot): UiElement? {
         val edits = s.elements.filter { it.editable && usable(it) }
@@ -107,8 +120,11 @@ class HeuristicPlanner(val goal: AppGoal, private val learnedSearchLabel: String
                 return next(s)
             }
             Phase.FIND_SEARCH -> {
-                searchField(s)?.let { phase = Phase.TYPE; return next(s) }
+                searchField(s)?.let { probing = null; phase = Phase.TYPE; return next(s) }
+                // Denenen simge arama değilmiş: işaretle, geri dön
+                probing?.let { k -> failed += k; probing = null; return UiAction.Back }
                 searchButton(s)?.let { usedSearchLabel = it.norm; return UiAction.Click(it.id, "arama") }
+                unlabeledTopIcons(s).firstOrNull()?.let { probing = keyOf(it); return UiAction.Click(it.id, "arama simgesi olabilir") }
                 if (waits < 2) { waits++; return UiAction.Wait(1200) }
                 return null
             }

@@ -144,6 +144,7 @@ class UniversalAppControlEngine(private val ctx: Context, private val c: AppCont
         var recoveries = 0
         var empty = 0
         var relaunched = false
+        var backedOut = false
         val version = try {
             val pi = ctx.packageManager.getPackageInfo(pkg, 0)
             if (android.os.Build.VERSION.SDK_INT >= 28) pi.longVersionCode else @Suppress("DEPRECATION") pi.versionCode.toLong()
@@ -159,8 +160,10 @@ class UniversalAppControlEngine(private val ctx: Context, private val c: AppCont
                 delay(800); continue
             }
             empty = 0
+            if (snap.pkg == pkg) backedOut = false
             if (snap.pkg != pkg) {
-                // Başka uygulamaya/izin penceresine düştük
+                // Başka uygulamaya/paylaşım ya da izin penceresine düştük: önce geri, olmazsa yeniden aç
+                if (!backedOut) { backedOut = true; planner.cancelProbe(); log += "geri (yanlış pencere)"; AccessibilityActionEngine.back(); delay(1200); continue }
                 if (!relaunched) {
                     relaunched = true; log += "uygulamaya geri dön"
                     ctx.packageManager.getLaunchIntentForPackage(pkg)?.let { ActivityLauncher.launch(ctx, it, label) }
@@ -170,7 +173,16 @@ class UniversalAppControlEngine(private val ctx: Context, private val c: AppCont
             }
             var action: UiAction? = planner.next(snap)
             var byLlm = false
-            if (action == null && llmCalls < 8) { action = llmNext(goal, label, snap, log); llmCalls++; byLlm = true }
+            if (action == null && llmCalls < 8) { action = llmNext(goal, label, snap, log, planner); llmCalls++; byLlm = true }
+            // Aynı düğmeye üst üste basıp duruyorsak (ör. "Diziler") o öğe işe yaramıyor: bir daha seçme
+            if (action is UiAction.Click) {
+                val el = snap.elements.firstOrNull { it.id == action.id }
+                if (el != null && log.takeLast(2).count { it == "dokun: ${el.label.take(40)}" } >= 2) {
+                    planner.markNoEffect(el); action = null
+                    if (llmCalls < 8) { action = llmNext(goal, label, snap, log, planner); llmCalls++; byLlm = true }
+                    if (action is UiAction.Click && snap.elements.firstOrNull { it.id == action.id }?.let { planner.isFailed(it) } == true) action = null
+                }
+            }
             if (action == null) {
                 // AppErrorRecoveryEngine: bir geri dön, yeniden dene; olmazsa dürüstçe bırak
                 if (recoveries < 2) { recoveries++; log += "geri"; AccessibilityActionEngine.back(); delay(1200); continue }
@@ -244,20 +256,21 @@ class UniversalAppControlEngine(private val ctx: Context, private val c: AppCont
     }
 
     /** Kurallar takıldığında Gemma 4 E2B'ye ekranı ve görevi verip tek bir adım ister; cevap doğrulanır. */
-    private suspend fun llmNext(goal: AppGoal, label: String, snap: ScreenSnapshot, log: List<String>): UiAction? {
+    private suspend fun llmNext(goal: AppGoal, label: String, snap: ScreenSnapshot, log: List<String>, planner: HeuristicPlanner): UiAction? {
         if (c.onDevice.readyModels().none { it.id == "gemma4-e2b" }) return null
         val llm = c.onDevice.client("gemma4-e2b") ?: return null
         val sys = """Sen ROZA'nın uygulama kullanma birimisin. Android'de "$label" uygulaması açık. Görev: "${goal.raw}".
 Ekrandaki öğeler [numara] tür "etiket" biçiminde verilir. Görevi ilerletecek TEK bir adım seç ve yalnızca JSON yaz:
 {"action":"click|type|submit|scroll|back|wait|done|fail","id":numara,"text":"yazılacak metin","reason":"kısa"}
-Kurallar: Yalnızca listedeki numaraları kullan. Satın alma, ödeme, gönderme, silme gibi işlemleri seçme. Giriş/şifre ekranındaysan fail yaz.
+Kurallar: Yalnızca listedeki numaraları kullan. Aynı düğmeye tekrar tekrar basma; son adımlarda denenen şey işe yaramadıysa başka yol seç.
+Bir şey aramak için genelde üst çubuktaki yazısız simge (büyüteç) arama düğmesidir. Satın alma, ödeme, gönderme, silme gibi işlemleri seçme. Giriş/şifre ekranındaysan fail yaz.
 Görev tamamlandıysa done, yapılamıyorsa fail yaz."""
-        val user = "Son adımlar: ${log.takeLast(6).joinToString(" → ").ifBlank { "yok" }}\nEkran:\n${snap.describe(70)}"
+        val user = "Son adımlar: ${log.takeLast(6).joinToString(" → ").ifBlank { "yok" }}\nEkran:\n${snap.describe(70) { planner.isFailed(it) }}"
         val raw = try { withTimeoutOrNull(35_000) { llm.complete(sys, listOf("user" to user)) } } catch (_: Exception) { null } ?: return null
         val js = Regex("\\{[^{}]*\\}").find(raw)?.value ?: return null
         val o = try { JSONObject(js) } catch (_: Exception) { return null }
         val id = o.optInt("id", -1)
-        val valid = snap.elements.any { it.id == id }
+        val valid = snap.elements.any { it.id == id && !planner.isFailed(it) }
         return when (o.optString("action")) {
             "click" -> if (valid) UiAction.Click(id, "gemma: ${o.optString("reason")}") else null
             "type" -> if (valid && o.optString("text").isNotBlank()) UiAction.Type(id, o.optString("text")) else null

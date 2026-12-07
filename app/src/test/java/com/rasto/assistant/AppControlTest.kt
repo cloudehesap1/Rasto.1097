@@ -64,6 +64,19 @@ class AppControlTest {
         assertEquals(9, (sp.next(screen(el(8, "Ana sayfa"), el(9, "Son çalınanlar"))) as UiAction.Click).id)
     }
 
+    /** Gerçek cihaz bulgusu (REC TV): arama büyüteci yazısız; ROZA "Diziler"e takılıyordu */
+    @Test fun yazisiz_arama_simgesi() {
+        val g = GoalParser.parse(TurkishText.normalize("güreş TV'de Doğu dizisinin 3 sezonunun 2 bölümünü aç")) { it == "güreş tv" }!!
+        assertEquals(listOf("doğu", 3, 2), listOf(g.query, g.season, g.episode))
+        val p = HeuristicPlanner(g)
+        fun ic(id: Int, l: Int, r: Int, t: String = "") = UiElement(id, UiElement.Role.BUTTON, t, "", "", "", true, false, false, false, false, l, 60, r, 160)
+        val home = ScreenSnapshot("rec", listOf(ic(1, 40, 150), ic(2, 460, 560), ic(3, 580, 910, "Premium ol"), ic(4, 930, 1020), ic(5, 1040, 1140), el(6, "Diziler", top = 2300)), 2560)
+        assertEquals(5, (p.next(home) as UiAction.Click).id)          // en sağdaki yazısız simge (paylaş çıktı)
+        assertEquals(UiAction.Back, p.next(screen(el(9, "Bağlantıyı kopyala"))))
+        assertEquals(4, (p.next(home) as UiAction.Click).id)          // sıradaki: büyüteç
+        assertEquals(UiAction.Type(10, "doğu"), p.next(screen(el(10, "Ara", edit = true, top = 100))))
+    }
+
     @Test fun giris_ekrani_ve_hassas_islemler() {
         val p = HeuristicPlanner(goal("Netflix'te Dark aç")!!)
         assertTrue(p.next(screen(el(1, "E-posta", edit = true), el(2, "Şifre", edit = true, pwd = true), el(3, "Oturum Aç"))) is UiAction.Fail)

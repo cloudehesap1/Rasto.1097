@@ -33,13 +33,17 @@ data class ScreenSnapshot(val pkg: String, val elements: List<UiElement>, val sc
     /** Ekran değişti mi anlamak için kaba imza */
     val signature: String get() = pkg + "|" + elements.filter { it.text.isNotBlank() || it.desc.isNotBlank() }
         .take(40).joinToString("|") { (it.text + it.desc).take(24) }
-    fun describe(max: Int = 70): String = elements
-        .filter { it.clickable || it.editable || it.scrollable || it.text.isNotBlank() }
+    fun describe(max: Int = 70, skip: (UiElement) -> Boolean = { false }): String = elements
+        .filter { (it.clickable || it.editable || it.scrollable || it.text.isNotBlank()) && !skip(it) }
         .sortedBy { it.top }
         .take(max)
         .joinToString("\n") { e ->
             val kind = when { e.editable -> "yazı-kutusu"; e.scrollable -> "liste"; e.clickable -> "düğme"; else -> "metin" }
-            "[${e.id}] $kind \"${e.label.take(60)}\"" + (if (e.selected) " (seçili)" else "")
+            val lbl = e.label.ifBlank {
+                val where = if (e.top < screenHeight * 0.16) "üst çubukta" else if (e.top > screenHeight * 0.85) "alt çubukta" else "ortada"
+                "yazısız simge, $where, soldan ${e.left}px"
+            }
+            "[${e.id}] $kind \"${lbl.take(60)}\"" + (if (e.selected) " (seçili)" else "")
         }
 }
 
