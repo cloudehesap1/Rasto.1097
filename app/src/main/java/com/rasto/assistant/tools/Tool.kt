@@ -29,6 +29,8 @@ data class ToolResult(
     val clarification: Clarification? = null,
     /** true ise sonuç yapay zekâ tarafından özetlenmeye uygundur (araştırma, hava vb.) */
     val informational: Boolean = false,
+    /** Uygulama açıldı ama son adımı (gönder tuşu) kullanıcı yapmalı; ardışık işlemler bunu beklemeli */
+    val needsUserTap: Boolean = false,
 ) {
     companion object {
         fun ok(speech: String, data: String? = null, info: Boolean = false, sources: List<Source> = emptyList()) =

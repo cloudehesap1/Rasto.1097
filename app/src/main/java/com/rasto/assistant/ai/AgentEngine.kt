@@ -702,6 +702,15 @@ Kurallar: Kişi adını yalın yaz (Hakan'a -> Hakan). Dosya göndermek için ö
                     sources.addAll(r.sources)
                     if (!r.ok) ok = false
                     if (r.ok && r.informational && call.tool in summarizeTools) infos.add(call to r)
+                    // Sohbet açıldı, gönder'e kullanıcı basacak: sıradaki sohbeti hemen açarsak bu ekran kaybolur → bekle
+                    val next = calls.getOrNull(i + 1)
+                    if (r.needsUserTap && next != null) {
+                        pendingConfirm = Pending(next.copy(args = next.args + ("_confirmed" to true)), calls.drop(i + 2))
+                        val who = next.args["contact"]?.toString()?.let { TurkishText.stripName(it).replaceFirstChar { ch -> ch.uppercase(TurkishText.TR) } }
+                        spoken.add(if (who != null && next.tool in setOf("whatsapp_send", "sms_send", "telegram_send"))
+                            "Gönderince \"devam\" de, $who sohbetini açayım." else "Bitince \"devam\" de, sıradaki adıma geçeyim.")
+                        return AgentReply(spoken.joinToString(" "), expectReply = true, sources = sources, success = ok, engine = engine, tools = used)
+                    }
                 }
             }
         }

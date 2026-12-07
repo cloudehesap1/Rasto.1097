@@ -133,7 +133,7 @@ object TurkishText {
 
     private val yes = listOf(
         "evet", "evt", "tamam", "olur", "gönder", "onayla", "onaylıyorum", "aynen", "doğru", "yap",
-        "kesinlikle", "hıhı", "he", "tabii", "tabi", "elbette", "ara", "sil", "devam", "ok", "okey", "yes", "да"
+        "kesinlikle", "hıhı", "he", "tabii", "tabi", "elbette", "ara", "sil", "devam", "sıradaki", "sonraki", "devam et", "ok", "okey", "yes", "да"
     )
     private val no = listOf(
         "hayır", "hayir", "iptal", "vazgeç", "vazgec", "gönderme", "yapma", "istemiyorum", "dur", "boşver",

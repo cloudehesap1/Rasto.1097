@@ -235,6 +235,7 @@ class WhatsAppReadTool : Tool() {
 }
 
 class WhatsAppSendTool : Tool() {
+    companion object { @Volatile private var hintGiven = false }
     override val name = "whatsapp_send"
     override val description = "Bir kişiye WhatsApp mesajı gönderir (her zaman kullanıcı onayı alınır)"
     override val params = listOf(
@@ -287,9 +288,12 @@ class WhatsAppSendTool : Tool() {
                 else -> return ToolResult.ok("${c.name} sohbetini mesaj yazılmış halde açtım ama gönder tuşunu bulamadım; göndermek için gönder tuşuna dokun.")
             }
         }
-        val hint = if (!com.rasto.assistant.access.RastoAccessibilityService.isEnabled(ctx.app))
-            " Benim göndermemi istersen Ayarlar > İzin yönetimi'nden 'WhatsApp okuyucu (erişilebilirlik)' iznini aç." else ""
-        return launchedResult(o, "${c.name} sohbetini mesaj yazılmış halde açtım; göndermek için gönder tuşuna dokun.$hint")
+        // Erişilebilirlik ipucu oturumda yalnızca bir kez söylenir
+        val hint = if (!com.rasto.assistant.access.RastoAccessibilityService.isEnabled(ctx.app) && !hintGiven) {
+            hintGiven = true; " Gönder tuşuna benim basabilmem için erişilebilirlik izni gerekiyor (Ayarlar > Tanılama)."
+        } else ""
+        val r = launchedResult(o, "${c.name} sohbetini mesaj yazılmış halde açtım; gönder tuşuna dokun.$hint")
+        return if (r.ok) r.copy(needsUserTap = true) else r
     }
 
     /** WhatsApp paylaşım ekranı: mesaj hazır gelir; erişilebilirlik açıksa ROZA sohbeti/grubu seçip gönderir ve sohbette doğrular. */
@@ -304,7 +308,7 @@ class WhatsAppSendTool : Tool() {
         if (o == ActivityLauncher.Outcome.NOT_FOUND) return ToolResult.fail("WhatsApp'ın paylaşım ekranı açılamadı.")
         if (o != ActivityLauncher.Outcome.OPENED) return launchedResult(o, "WhatsApp'ta mesaj hazır; $shown sohbetini seçip gönder'e dokun.")
         if (com.rasto.assistant.access.RastoAccessibilityService.instance == null)
-            return ToolResult.ok("WhatsApp'ta mesajı hazırladım; $shown sohbetini seçip gönder'e dokun. Benim göndermem için erişilebilirlik izni açık olmalı (Ayarlar > Tanılama).")
+            return ToolResult.ok("WhatsApp'ta mesajı hazırladım; $shown sohbetini seçip gönder'e dokun.").copy(needsUserTap = true)
         return when (com.rasto.assistant.access.MessengerSender.pickAndSend(ctx.app, pkg, name, msg)) {
             com.rasto.assistant.access.MessengerSender.Result.SENT -> ToolResult.ok("Gönderdim. $shown sohbetine WhatsApp'tan \"$msg\" yazdım.")
             com.rasto.assistant.access.MessengerSender.Result.NOT_FOUND -> ToolResult.ok("WhatsApp'ta \"$shown\" adlı sohbeti bulamadım; mesaj hazır, sohbeti sen seçip gönder'e dokun. Gönderim doğrulanmadı.")
@@ -349,7 +353,7 @@ class TelegramSendTool : Tool() {
         if (o == ActivityLauncher.Outcome.NOT_FOUND) return ToolResult.fail("Telegram'ın paylaşım ekranı açılamadı.")
         if (o != ActivityLauncher.Outcome.OPENED) return launchedResult(o, "Telegram'da mesaj hazır; $name sohbetini seçip gönder'e dokun.")
         if (com.rasto.assistant.access.RastoAccessibilityService.instance == null) {
-            return ToolResult.ok("Telegram'da mesajı hazırladım; $name sohbetini seçip gönder'e dokun. Benim göndermem için erişilebilirlik izni açık olmalı (Ayarlar > İzin yönetimi).")
+            return ToolResult.ok("Telegram'da mesajı hazırladım; $name sohbetini seçip gönder'e dokun.").copy(needsUserTap = true)
         }
         val tName = TurkishText.stripName(name)
         return when (com.rasto.assistant.access.MessengerSender.telegramPickAndSend(ctx.app, pkg, tName)) {
