@@ -96,6 +96,15 @@ class LogicTest {
         val gm = engine.parse("WhatsApp'tan Hakan'a güzel bir günaydın mesajı yaz").calls[0]
         assertEquals("whatsapp_send", gm.tool); org.junit.Assert.assertTrue(com.rasto.assistant.ai.MessageComposer.isComposeRequest(gm.args["message"] as String))
         assertEquals("Geliyorum", engine.parse("Ahmet'e geliyorum mesajını gönder").calls[0].args["message"])
+        // Cihaz operatörü
+        assertEquals(listOf("media_find", "share_file"), tools("Rasto, galerimdeki en son fotoğrafı bul ve WhatsApp'tan Angelica'ya gönder"))
+        assertEquals("telegram", engine.parse("Telefonumdaki müziği Telegram'dan Angelica'ya gönder").calls[1].args["app"])
+        assertEquals("telegram", engine.parse("Telegram'dan bana gelen son ses dosyasını bul").calls[0].args["source"])
+        val sf = engine.parse("10 saniye sonra selfie çek").calls[0]
+        assertEquals("camera", sf.tool); assertEquals("front", sf.args["facing"]); assertEquals(10, sf.args["delay"])
+        assertEquals("video_stop", engine.parse("video kaydını durdur").calls[0].args["action"])
+        assertEquals(listOf("media_find", "share_file", "youtube"), tools("galerideki son fotoğrafımı Angelica'ya gönder, ardından YouTube'u aç ve müzik çal"))
+        assertEquals(listOf("whatsapp_send"), tools("Hakan'a fotoğrafını çok beğendim yaz"))
         val rm = com.rasto.assistant.ai.AgentEngine.Companion
         org.junit.Assert.assertTrue(rm.routineMatches("günaydın", "Günaydın") && rm.routineMatches("rasto günaydın", "Günaydın") && rm.routineMatches("iyi geceler rasto", "iyi geceler"))
         org.junit.Assert.assertTrue(rm.routineMatches("işe gidiyorum", "işe gidiyorum") && rm.routineMatches("ben işe gidiyorum", "işe gidiyorum"))

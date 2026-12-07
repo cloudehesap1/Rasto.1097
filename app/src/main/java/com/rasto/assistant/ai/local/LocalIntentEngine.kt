@@ -31,7 +31,8 @@ class LocalIntentEngine(
             if (clauses.size > 1 && c.contains(" ve ")) {
                 val parts = c.split(" ve ").map { it.trim() }.filter { it.isNotBlank() }
                 val sub = parts.map { DeviceIntents.parse(it) ?: listOfNotNull(parseClause(it)?.takeIf { p -> p.args["_fallback"] != true }) }
-                if (parts.size > 1 && sub.all { it.isNotEmpty() }) { sub.forEach { calls.addAll(it) }; continue }
+                // "şarkıyı bul ve oynat" gibi tek fiilli ikinci parça ayrı komut değildir
+                if (parts.size > 1 && parts.all { it.split(' ').size >= 2 } && sub.all { it.isNotEmpty() }) { sub.forEach { calls.addAll(it) }; continue }
             }
             val call = parseClause(c)
             // Çok cümleli komutlarda tanınmayan cümle ("birazdan çıkacağım") aramaya gönderilmez
