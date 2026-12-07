@@ -179,7 +179,8 @@ class WebSearchTool : Tool() {
         }
         // Yapay zekâ yoksa: soruyla en iyi örtüşen özeti oku
         val best = WebSnippets.answer(q, ranked)
-        val speech = if (best != null) "$best Kaynak: ${ranked.first().source}${hostOf(ranked.first().url)}."
+        val src = WebSnippets.answerSource(q, ranked)
+        val speech = if (best != null) "$best Kaynak: ${hostOf(src?.url ?: "").removePrefix(", ").ifBlank { src?.source ?: "web" }}."
         else "Bulduğum başlıklar: " + top.take(3).joinToString(". ") { it.title } + "."
         return ToolResult(true, speech, data, top.map { Source(it.title.take(90), it.url) }, informational = true)
     }

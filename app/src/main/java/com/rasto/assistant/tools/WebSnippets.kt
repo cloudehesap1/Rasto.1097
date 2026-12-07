@@ -21,7 +21,6 @@ object WebSnippets {
             c.connectTimeout = 8000; c.readTimeout = 10000
             c.setRequestProperty("User-Agent", UA)
             c.setRequestProperty("Accept-Language", "tr-TR,tr;q=0.9,en;q=0.5")
-            c.setRequestProperty("Accept", "text/html")
             val code = c.responseCode
             if (code !in 200..299) throw RuntimeException("HTTP $code")
             return c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
@@ -37,7 +36,13 @@ object WebSnippets {
         return t.replace(Regex("\\s+"), " ").trim()
     }
 
-    fun duckduckgo(query: String, limit: Int = 6): List<Hit> = parseDdgLite(get("https://lite.duckduckgo.com/lite/?q=${URLEncoder.encode(query, "UTF-8")}&kl=tr-tr"), limit)
+    fun duckduckgo(query: String, limit: Int = 6): List<Hit> {
+        val url = "https://lite.duckduckgo.com/lite/?q=${URLEncoder.encode(query, "UTF-8")}&kl=tr-tr"
+        val first = try { parseDdgLite(get(url), limit) } catch (e: Exception) { emptyList() }
+        if (first.isNotEmpty()) return first
+        Thread.sleep(1200) // DuckDuckGo bazen ilk isteğe 202 döner
+        return parseDdgLite(get(url), limit)
+    }
 
     fun parseDdgLite(html: String, limit: Int = 6): List<Hit> {
         val links = Regex("<a[^>]*href=[\"']([^\"']+)[\"'][^>]*class=[\"']result-link[\"'][^>]*>(.*?)</a>", RegexOption.DOT_MATCHES_ALL).findAll(html).toList()
@@ -99,12 +104,37 @@ object WebSnippets {
         return all.distinctBy { it.url }
     }
 
-    /** Sesli okumaya uygun kısa cevap (en iyi özetin ilk 1-2 cümlesi). */
+    private val copula = Regex("(dır|dir|dur|dür|tır|tir|tur|tür|dırlar|dirler|dı|di|du|dü|tı|ti|olan|olarak|eder|yapar|bulunur)$")
+    private val vague = listOf("liste", "farklı", "pek çok", "özellikle", "merak", "hakkında", "tıklayın", "detaylar", "haberimizde", "yazımızda", "öğrenmek için")
+
+    /** Sesli okumaya uygun kısa cevap: soruyla en çok örtüşen, bilgi içeren cümle. */
     fun answer(query: String, ranked: List<Hit>): String? {
-        val best = ranked.firstOrNull() ?: return null
-        val s = best.snippet.replace("...", ".").replace("…", ".").trim()
-        val sentences = s.split(Regex("(?<=[.!?])\\s+")).filter { it.length > 15 }
-        val text = (if (sentences.isEmpty()) s else sentences.take(2).joinToString(" ")).take(320)
+        val kw = keywords(query)
+        data class Sent(val text: String, val score: Int, val hit: Int, val idx: Int)
+        val all = ArrayList<Sent>()
+        ranked.take(6).forEachIndexed { hi, h ->
+            val parts = h.snippet.replace("…", ".").replace("...", ".").split(Regex("(?<=[.!?])\\s+")).map { it.trim() }.filter { it.length > 15 }
+            parts.forEachIndexed { si, sent ->
+                val low = TurkishText.lower(sent)
+                val folded = TurkishText.asciiFold(low)
+                var sc = kw.count { folded.contains(it) } * 10
+                if (low.split(Regex("[^\\p{L}]+")).any { it.length > 3 && copula.containsMatchIn(it) }) sc += 6
+                if (Regex("\\d").containsMatchIn(sent)) sc += 2
+                if (sent.trimEnd().endsWith("?")) sc -= 25
+                sc -= vague.count { low.contains(it) } * 4
+                sc -= hi // üst sıradaki kaynağa hafif öncelik
+                all.add(Sent(sent, sc, hi, si))
+            }
+        }
+        val best = all.maxByOrNull { it.score } ?: return null
+        val next = all.firstOrNull { it.hit == best.hit && it.idx == best.idx + 1 && !it.text.endsWith("?") }
+        val text = (best.text + if (next != null && best.text.length < 140) " " + next.text else "").take(320)
         return text.ifBlank { null }
+    }
+
+    /** answer() cümlesinin geldiği kaynak. */
+    fun answerSource(query: String, ranked: List<Hit>): Hit? {
+        val a = answer(query, ranked) ?: return null
+        return ranked.firstOrNull { h -> h.snippet.contains(a.take(40).trim()) } ?: ranked.firstOrNull()
     }
 }
