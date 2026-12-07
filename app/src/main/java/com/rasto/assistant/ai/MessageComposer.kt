@@ -40,6 +40,12 @@ object MessageComposer {
         }
     }
 
+    /** Mesajı serbestçe yazabilecek bir yapay zekâ (bulut ya da Gemma 4) var mı? */
+    fun hasWriter(c: AppContainer): Boolean {
+        val llm = c.answerLlm() ?: return false
+        return !llm.onDevice || c.onDevice.readyModels().any { it.id == "gemma4-e2b" }
+    }
+
     /** Mesajı yazar; yazamazsa null. previous: önceki taslak (ör. "daha kısa yaz" düzeltmesi için) */
     suspend fun compose(c: AppContainer, contact: String, instruction: String, previous: String? = null): String? {
         val who = addressOf(contact)
@@ -133,7 +139,7 @@ object MessageComposer {
     /** Yapay zekâ yoksa: hazır mesajlar; "kısa/uzun" isteğine uyar, öncekinden farklısını seçer */
     private fun template(who: String, instruction: String, previous: String?): String? {
         val i = TurkishText.lower(instruction)
-        val list = TEMPLATES.firstOrNull { it.first.containsMatchIn(i) }?.second ?: return null
+        val list = TEMPLATES.firstOrNull { it.first.containsMatchIn(i.substringBefore("şu mesajı yeniden yaz")) }?.second ?: return null
         val filled = list.map { fill(it, who) }.sortedBy { it.length }
         val short = Regex("kısa|az|tek cümle|basit").containsMatchIn(i)
         val long = Regex("uzun|detaylı|ayrıntılı|daha çok").containsMatchIn(i)
@@ -156,4 +162,97 @@ object MessageComposer {
     private fun fill(t: String, who: String): String =
         if (who.isBlank()) t.replace(" {Ad}", "").replace("{Ad}, ", "").replace("{Ad}", "").replaceFirstChar { it.uppercase() }
         else t.replace("{Ad}", who)
+}
+
+/**
+ * Herhangi bir mesajı, kime giderse gitsin, kullanıcının sözlü düzeltmesine göre değiştirir.
+ * Yapay zekâ olmadan da çalışan kesin işlemler: değiştir, sil, ekle, emoji, kısalt, uzat, samimi/resmi yap.
+ */
+object MessageEditor {
+    private val EMOJI = Regex("[\\x{1F300}-\\x{1FAFF}\\x{2600}-\\x{27BF}\\x{FE0F}\\x{200D}]")
+    private const val SUF = "('?(y)?[ıiuü]|'?(n)?[ıiuü]n)?"
+
+    /** Kesin (yapısal) bir düzenleme isteği mi? */
+    fun isStructural(instr: String): Boolean {
+        val i = TurkishText.lower(instr).trim().trimEnd('.', '!')
+        return Regex(" yerine .+").containsMatchIn(i) ||
+            Regex("^(.*[, ])?(sonuna|en sona|sona|başına|en başa|başa) .+ ekle$").containsMatchIn(i) ||
+            Regex("(kısmını|kelimesini|cümlesini|lafını)? ?(çıkar|sil|kaldır|yazma|olmasın)$").containsMatchIn(i) ||
+            Regex("(emoji|kalp|gülen yüz|surat) (ekle|koy|olsun)").containsMatchIn(i) ||
+            Regex("(ismini|adını|ismiyle|adıyla|hitap)").containsMatchIn(i) ||
+            Regex(" (diye|de|da) ekle$").containsMatchIn(i)
+    }
+
+    /** Stil isteği: kısa, uzun, samimi, resmi */
+    fun isStyle(instr: String): Boolean =
+        Regex("(kısa|kısalt|uzun|uzat|samimi|resmi|ciddi|kibar|sıcak|soğuk|soru|emoji)").containsMatchIn(TurkishText.lower(instr))
+
+    /** Düzenlenmiş mesajı döner; istek anlaşılmazsa null. */
+    fun edit(message: String, instruction: String, who: String, structuralOnly: Boolean = false): String? {
+        val i = TurkishText.lower(instruction).trim().trimEnd('.', '!')
+            .replace(Regex("^(hayır|yok|olmadı|beğenmedim|şöyle|şunu)[, ]+"), "").trim()
+        var m = message.trim()
+        // "X yerine Y yaz/de/koy"
+        Regex("(.+?)$SUF yerine (.+?)( (yaz|de|koy|olsun|kullan))?$").find(i)?.let { r ->
+            val from = r.groupValues[1].trim(); val to = r.groupValues[5].trim()
+            val idx = TurkishText.lower(m).indexOf(from)
+            if (idx >= 0 && to.isNotBlank()) return tidy(m.substring(0, idx) + to + m.substring(idx + from.length))
+        }
+        // "sonuna X ekle" / "başına X ekle"
+        Regex("^(sonuna|en sona|sona) (.+?) ekle$").find(i)?.let { return joinEnd(m, it.groupValues[2]) }
+        Regex("^(başına|en başa|başa) (.+?) ekle$").find(i)?.let { return it.groupValues[2].trim().replaceFirstChar { c -> c.uppercase() } + " " + m.replaceFirstChar { c -> c.lowercase() } }
+        // "X kısmını / kelimesini çıkar|sil|kaldır"
+        Regex("^(.+?)$SUF( (kısmını|kelimesini|cümlesini|lafını))? (çıkar|sil|kaldır|yazma|olmasın)$").find(i)?.let { r ->
+            val what = r.groupValues[1].trim()
+            if (what.startsWith("emoji")) return m.replace(EMOJI, "").replace(Regex("\\s+"), " ").trim()
+            val idx = TurkishText.lower(m).indexOf(what)
+            if (idx >= 0) return tidy(m.substring(0, idx) + m.substring(idx + what.length))
+        }
+        // "emoji ekle", "kalp koy"
+        if (Regex("(emoji|kalp|gülen yüz|surat) (ekle|koy|olsun)").containsMatchIn(i)) {
+            val e = when { i.contains("kalp") -> "❤️"; Regex("sev|aşk|canım").containsMatchIn(TurkishText.lower(m)) -> "❤️"; else -> "😊" }
+            return if (m.contains(e)) m else "$m $e"
+        }
+        // "ismini/adını ekle", "hitap et"
+        if (Regex("(ismini|adını|ismiyle|adıyla|hitap)").containsMatchIn(i) && who.isNotBlank() && !m.startsWith(who)) return "$who, " + m.replaceFirstChar { it.lowercase() }
+        // "X diye ekle" / "X de ekle"
+        Regex("^(.+?) (diye|de|da) ekle$").find(i)?.let { return joinEnd(m, it.groupValues[1]) }
+        if (structuralOnly) return null
+        // Stil
+        when {
+            Regex("kısa|kısalt|özetle|tek cümle").containsMatchIn(i) -> {
+                val sentences = m.split(Regex("(?<=[.!?])\\s+")).filter { it.isNotBlank() }
+                val shortened = if (sentences.size > 1) sentences.dropLast(1).joinToString(" ")
+                else m.split(',').first().trim().let { if (it.length < m.length) it.trimEnd() + if (m.trim().endsWith("?")) "?" else "." else m }
+                val cut = shortened.replace(Regex("(?<![\\p{L}])(gerçekten|cidden|aslında|çok çok|biraz) "), "")
+                return cut.takeIf { it.isNotBlank() && it != m }
+            }
+            Regex("uzun|uzat|detay|ayrıntı").containsMatchIn(i) -> {
+                val add = listOf("Kendine iyi bak.", "Görüşmek üzere!", "Haberleşelim.").firstOrNull { !m.contains(it) } ?: return null
+                return joinEnd(m, add)
+            }
+            Regex("samimi|sıcak|içten|tatlı").containsMatchIn(i) -> {
+                var r = m.replace(Regex("^Merhaba"), "Selam").replace(" Saygılarımla.", "")
+                if (!r.contains(EMOJI)) r = "$r 😊"
+                return r.takeIf { it != m }
+            }
+            Regex("resmi|ciddi|kibar").containsMatchIn(i) -> {
+                var r = m.replace(EMOJI, "").replace(Regex("^Selam"), "Merhaba").replace(Regex("\\s+"), " ").trim()
+                if (!r.endsWith("Saygılarımla.")) r = joinEnd(r, "Saygılarımla.")
+                return r.takeIf { it != m }
+            }
+            Regex("soru (yap|olsun|şeklinde)").containsMatchIn(i) ->
+                return m.trimEnd('.', '!').let { if (it.endsWith("?")) it else "$it?" }
+        }
+        return null
+    }
+
+    private fun joinEnd(m: String, add: String): String {
+        val a = add.trim().replaceFirstChar { it.uppercase() }
+        val base = m.trimEnd()
+        return if (base.endsWith(".") || base.endsWith("!") || base.endsWith("?") || EMOJI.containsMatchIn(base.takeLast(2))) "$base $a" else "$base. $a"
+    }
+
+    private fun tidy(s: String) = s.replace(Regex("\\s+([,.!?])"), "$1").replace(Regex("\\s+"), " ").replace(Regex("^[,. ]+"), "").trim()
+        .replaceFirstChar { it.uppercase() }
 }

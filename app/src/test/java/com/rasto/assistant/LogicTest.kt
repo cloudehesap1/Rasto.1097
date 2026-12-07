@@ -102,6 +102,14 @@ class LogicTest {
         val long = "Merhaba Hakan, nasılsın? Uzun zamandır konuşamadık, iyisindir umarım. Neler yapıyorsun, işler nasıl gidiyor?"
         val shorter = tm.invoke(mc, "Hakan", "halini hatırını sor. daha kısa", long) as String
         org.junit.Assert.assertTrue("kısa: $shorter", shorter.length < long.length)
+        val me = com.rasto.assistant.ai.MessageEditor
+        val base = "Merhaba Ali, yarın maça gidelim mi? Saat 8'de buluşuruz."
+        assertEquals("Selam Ali, yarın maça gidelim mi? Saat 8'de buluşuruz.", me.edit(base, "merhaba yerine selam yaz", "Ali"))
+        assertEquals("$base Görüşürüz", me.edit(base, "sonuna görüşürüz ekle", "Ali"))
+        assertEquals("Merhaba Ali, yarın maça gidelim mi?", me.edit(base, "daha kısa yap", "Ali"))
+        org.junit.Assert.assertTrue(me.edit(base, "emoji ekle", "Ali")!!.endsWith("😊"))
+        assertEquals("Merhaba Ali, maça gidelim mi? Saat 8'de buluşuruz.", me.edit(base, "yarın kısmını çıkar", "Ali"))
+        org.junit.Assert.assertTrue(me.isStructural("hayır, merhaba yerine selam yaz") && me.isStructural("sonuna görüşürüz ekle"))
         assertEquals("Anneciğim", mc.addressOf("annem")); assertEquals("Hakan", mc.addressOf("hakan"))
         val hk = engine.parse("Hakan'a WhatsApp üzerinden mesaj yaz Hakan nasılsın iyi misin yaz").calls[0]
         assertEquals("hakan", hk.args["contact"]); assertEquals("Hakan nasılsın iyi misin", hk.args["message"])

@@ -111,19 +111,40 @@ class AgentEngine(private val c: AppContainer) {
             // Mesaj onayı beklerken düzeltme: "Hayır, burada da kar yağıyor yaz" / mesajı yeniden söyleme
             if (pc.call.tool in setOf("whatsapp_send", "sms_send")) {
                 val tn = TurkishText.lower(text)
-                val wantsRewrite = MessageComposer.isComposeRequest(text) ||
-                    Regex("(daha|biraz) (kısa|uzun|samimi|resmi|komik|güzel|tatlı|romantik|kibar|esprili|duygusal)|başka (bir )?(şey|mesaj|türlü)|değiştir|yeniden yaz|tekrar yaz").containsMatchIn(tn)
-                if (wantsRewrite && TurkishText.yesNo(text) != true) {
-                    val prev = pc.call.args["message"]?.toString()
-                    val instr = listOfNotNull(pc.call.args["_instruction"]?.toString(), text).joinToString(". ")
-                    val composed = MessageComposer.compose(c, pc.call.args["contact"]?.toString() ?: "", instr, prev)
-                    if (composed != null) {
-                        val nc = pc.call.copy(args = pc.call.args + ("message" to composed) + ("_instruction" to instr))
-                        pendingConfirm = Pending(nc, pc.rest)
-                        val v = c.registry.validate(nc)
-                        val prompt = if (v is ToolRegistry.Validation.Ok) v.tool.confirmationPrompt(v.args) else "Göndereyim mi?"
-                        return AgentReply(prompt, expectReply = true, tools = listOf(nc.tool))
+                val prev = pc.call.args["message"]?.toString() ?: ""
+                val who = MessageComposer.addressOf(pc.call.args["contact"]?.toString() ?: "")
+                val reask = { nc: ToolCall ->
+                    pendingConfirm = Pending(nc, pc.rest)
+                    val v = c.registry.validate(nc)
+                    AgentReply(if (v is ToolRegistry.Validation.Ok) v.tool.confirmationPrompt(v.args) else "Göndereyim mi?", expectReply = true, tools = listOf(nc.tool))
+                }
+                // 1) Kesin düzenleme: "X yerine Y yaz", "sonuna ... ekle", "... kısmını çıkar", "emoji ekle", "ismini ekle"
+                if (TurkishText.yesNo(text) != true || tn.split(' ').size > 3) {
+                    if (MessageEditor.isStructural(text)) {
+                        MessageEditor.edit(prev, text, who)?.let { return reask(pc.call.copy(args = pc.call.args + ("message" to it))) }
                     }
+                }
+                // 2) Yeniden yazma / stil: "daha kısa", "daha samimi", "başka bir şey yaz", "değiştir", "beğenmedim"
+                val wantsRewrite = MessageComposer.isComposeRequest(text) || MessageEditor.isStyle(text) ||
+                    Regex("başka (bir )?(şey|mesaj|türlü)|değiştir|yeniden yaz|tekrar yaz|beğenmedim|olmamış|olmadı|güzel değil|daha iyi").containsMatchIn(tn)
+                if (wantsRewrite && TurkishText.yesNo(text) != true) {
+                    val original = pc.call.args["_instruction"]?.toString()
+                    val instr = listOfNotNull(original ?: "Şu mesajı yeniden yaz: $prev", text).joinToString(". ")
+                    // Kullanıcının kendi söylediği mesajsa önce kesin düzenleme; serbest yeniden yazmayı yalnızca yapay zekâ yapar
+                    val composed = if (original == null) {
+                        MessageEditor.edit(prev, text, who)
+                            ?: if (MessageComposer.hasWriter(c)) MessageComposer.compose(c, pc.call.args["contact"]?.toString() ?: "", instr, prev) else null
+                    } else {
+                        MessageComposer.compose(c, pc.call.args["contact"]?.toString() ?: "", instr, prev) ?: MessageEditor.edit(prev, text, who)
+                    }
+                    if (composed != null && composed != prev) {
+                        return reask(pc.call.copy(args = pc.call.args + ("message" to composed) + ("_instruction" to instr)))
+                    }
+                    pendingConfirm = pc
+                    return AgentReply(
+                        "Nasıl değiştireyim? Örneğin \"daha kısa yap\", \"sonuna görüşürüz ekle\", \"merhaba yerine selam yaz\", \"emoji ekle\" diyebilir ya da mesajı baştan kendin söyleyebilirsin.",
+                        expectReply = true, tools = listOf(pc.call.tool)
+                    )
                 }
                 fixMessageConfirm(pc, text)?.let { return it }
             }
