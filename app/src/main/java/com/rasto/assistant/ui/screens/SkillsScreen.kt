@@ -133,6 +133,15 @@ private fun skills(vm: MainViewModel): List<Skill> {
                 else -> null
             }
         },
+        Skill("Galeri, müzik ve dosyalar", "Son fotoğrafı/videoyu, telefondaki şarkıları, ses kayıtlarını, PDF'leri bulur; tarihe, isme, WhatsApp/Telegram klasörüne göre arar.", listOf("galerideki son fotoğrafı göster", "telefonumdaki şarkıları listele", "dün çektiğim fotoğraflar"), Need.NONE) { ctx ->
+            if (Build.VERSION.SDK_INT >= 33 && !Caps.has(ctx, Manifest.permission.READ_MEDIA_IMAGES)) "Fotoğraf, video ve müzik izni" else null
+        },
+        Skill("Dosya gönderme", "Bulduğu ya da çektiği dosyayı WhatsApp/Telegram'dan kişiye gönderir; onay ister, gönderimi doğrulamaya çalışır.", listOf("son fotoğrafı WhatsApp'tan Angelica'ya gönder", "son çektiğim fotoğrafı Telegram'dan gönder"), Need.NONE) { ctx ->
+            if (!Caps.access(ctx)) "Erişilebilirlik (gönder tuşu için)" else null
+        },
+        Skill("Kamera", "Ön/arka kamera, geri sayımlı selfie, fotoğraf ve video; galeriye kaydeder.", listOf("10 saniye sonra selfie çek", "fotoğraf çek", "5 saniye sonra video kaydına başla"), Need.NONE) { ctx ->
+            if (!Caps.has(ctx, Manifest.permission.CAMERA)) "Kamera izni" else null
+        },
         Skill("Bildirimler", "Gelen bildirimleri okur, uygulamaya göre özetler, onayla temizler.", listOf("bildirimlerimi oku", "bildirimleri özetle", "bildirimleri temizle"), Need.NONE) { ctx ->
             if (!Caps.listener(ctx)) "Bildirim erişimi" else null
         },

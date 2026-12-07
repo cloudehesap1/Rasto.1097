@@ -81,6 +81,7 @@ class AppContainer(val app: Application) {
             com.rasto.assistant.tools.TodoTool(), com.rasto.assistant.tools.AgendaTool(), com.rasto.assistant.tools.SmsTool(),
             com.rasto.assistant.tools.CalendarTool(), com.rasto.assistant.tools.NotificationsTool(), com.rasto.assistant.tools.ScreenActionTool(),
             com.rasto.assistant.tools.WebPageTool(), com.rasto.assistant.tools.WhatsAppDraftTool(),
+            com.rasto.assistant.tools.MediaFindTool(), com.rasto.assistant.tools.ShareFileTool(), com.rasto.assistant.tools.CameraTool(),
         )
     )
 

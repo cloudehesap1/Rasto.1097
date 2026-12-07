@@ -200,6 +200,12 @@ class RastoVoiceService : Service() {
             acquireWakeLock(s.keepCpuAwake)
             if (pending == null) {
                 ctl.setState(AssistantState.STANDBY, if (wakeReady) "" else "Uyandırma modeli yüklü değil")
+                // Sesli video kaydı sürerken mikrofon kameraya ait: uyandırma bekler
+                if (com.rasto.assistant.camera.CameraBridge.isRecording) {
+                    ctl.setState(AssistantState.STANDBY, "Video kaydediliyor")
+                    while (com.rasto.assistant.camera.CameraBridge.isRecording && scope.isActive) delay(500)
+                    continue
+                }
                 // Kulaklık bağlıysa "Rasto"yu kulaklıktan dinle; müzik başlayınca/bitince mikrofonu otomatik değiştir
                 val useHs = wantHeadsetWake(s)
                 if (useHs) HeadsetMic.start(this) else HeadsetMic.stop(this)

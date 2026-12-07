@@ -102,6 +102,85 @@ object WhatsAppSender {
     }
 }
 
+/**
+ * Dosya gönderimi (WhatsApp medya önizlemesi / Telegram sohbet seçici) için kontrollü dokunuşlar.
+ * Yalnızca kullanıcının sesli olarak onayladığı share_file adımında kullanılır; sonucu doğrular.
+ */
+object MessengerSender {
+    enum class Result { SENT, NO_SERVICE, LOCKED, NOT_FOUND, NOT_VERIFIED }
+
+    private fun visibleSend(root: AccessibilityNodeInfo, pkg: String): AccessibilityNodeInfo? {
+        for (id in listOf("$pkg:id/send", "$pkg:id/send_button", "$pkg:id/send_btn")) {
+            root.findAccessibilityNodeInfosByViewId(id)?.firstOrNull { it.isVisibleToUser }?.let { return it }
+        }
+        val c = ArrayList<AccessibilityNodeInfo>()
+        for (d in listOf("Gönder", "Send", "GÖNDER", "SEND")) root.findAccessibilityNodeInfosByText(d)?.let { c.addAll(it) }
+        return c.firstOrNull { n ->
+            n.isVisibleToUser && ((n.contentDescription?.toString()?.trim()?.let { it.equals("Gönder", true) || it.equals("Send", true) } == true) ||
+                (n.text?.toString()?.trim()?.let { it.equals("Gönder", true) || it.equals("Send", true) } == true))
+        }
+    }
+
+    private fun click(n: AccessibilityNodeInfo): Boolean {
+        var x: AccessibilityNodeInfo? = n
+        while (x != null && !x.isClickable) x = x.parent
+        return (x ?: n).performAction(AccessibilityNodeInfo.ACTION_CLICK)
+    }
+
+    private fun locked(context: Context) = context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
+
+    /** WhatsApp medya önizleme ekranında gönder'e basar; ekran kapanırsa (sohbete dönerse) gönderildi sayar. */
+    suspend fun pressSendMedia(context: Context, pkg: String): Result {
+        val svc = RastoAccessibilityService.instance ?: return Result.NO_SERVICE
+        if (locked(context)) return Result.LOCKED
+        var clicked = false
+        for (i in 0 until 50) {
+            delay(200)
+            val root = svc.rootInActiveWindow ?: continue
+            if (root.packageName?.toString() != pkg) { if (clicked) return Result.NOT_VERIFIED else continue }
+            val send = visibleSend(root, pkg)
+            if (!clicked) {
+                if (send != null && i >= 3) clicked = click(send)
+                continue
+            }
+            // Gönderildikten sonra önizleme kapanır, sohbet ekranında "gönder" yerine mikrofon tuşu görünür
+            if (send == null || root.findAccessibilityNodeInfosByViewId("$pkg:id/voice_note_btn")?.any { it.isVisibleToUser } == true) {
+                delay(400)
+                svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+                return Result.SENT
+            }
+        }
+        return if (clicked) Result.NOT_VERIFIED else Result.NOT_FOUND
+    }
+
+    /** Telegram paylaşım ekranında kişiyi bulup seçer ve gönderir. */
+    suspend fun telegramPickAndSend(context: Context, pkg: String, name: String): Result {
+        val svc = RastoAccessibilityService.instance ?: return Result.NO_SERVICE
+        if (locked(context)) return Result.LOCKED
+        var picked = false
+        var sent = false
+        for (i in 0 until 60) {
+            delay(250)
+            val root = svc.rootInActiveWindow ?: continue
+            // Telegram paylaşım penceresi gönderimden sonra kapanır ve önceki uygulamaya döner
+            if (root.packageName?.toString() != pkg) { if (sent) return Result.SENT else continue }
+            if (!picked) {
+                val target = root.findAccessibilityNodeInfosByText(name.split(' ').first().replaceFirstChar { it.uppercase() })
+                    ?.firstOrNull { it.isVisibleToUser && WhatsAppScreenReader.matches((it.text ?: it.contentDescription ?: "").toString(), name) }
+                if (target != null) { picked = click(target); continue }
+                if (i > 24) return Result.NOT_FOUND
+                continue
+            }
+            if (!sent) {
+                visibleSend(root, pkg)?.let { sent = click(it) }
+                continue
+            }
+            if (visibleSend(root, pkg) == null) return Result.SENT
+        }
+        return if (sent) Result.NOT_VERIFIED else if (picked) Result.NOT_VERIFIED else Result.NOT_FOUND
+    }
+}
+
 object WhatsAppScreenReader {
     data class Row(val name: String, val preview: String, val time: String, val unread: Int, val mine: Boolean)
 

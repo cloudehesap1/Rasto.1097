@@ -22,8 +22,17 @@ class LocalIntentEngine(
         val calls = ArrayList<ToolCall>()
         val unparsed = ArrayList<String>()
         for (c in clauses) {
+            // Cihaz operatörü: galeri/müzik/dosya, paylaşım, kamera (bir cümleden birden çok adım)
+            val dev = DeviceIntents.parse(c)
+            if (dev != null) { calls.addAll(dev); continue }
             val chain = translateChain(c)
             if (chain != null) { calls.addAll(chain); continue }
+            // "YouTube'u aç ve müzik çal": "ve" ile bağlı iki komut (her parça tek başına komutsa)
+            if (clauses.size > 1 && c.contains(" ve ")) {
+                val parts = c.split(" ve ").map { it.trim() }.filter { it.isNotBlank() }
+                val sub = parts.map { DeviceIntents.parse(it) ?: listOfNotNull(parseClause(it)?.takeIf { p -> p.args["_fallback"] != true }) }
+                if (parts.size > 1 && sub.all { it.isNotEmpty() }) { sub.forEach { calls.addAll(it) }; continue }
+            }
             val call = parseClause(c)
             // Çok cümleli komutlarda tanınmayan cümle ("birazdan çıkacağım") aramaya gönderilmez
             if (call != null && call.args["_fallback"] == true && clauses.size > 1) { if (!isFiller(c)) unparsed.add(c); continue }

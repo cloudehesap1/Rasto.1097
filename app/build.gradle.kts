@@ -103,6 +103,12 @@ dependencies {
     // Telefonda Gemma 4 (anlama katmanı), Apache-2.0
     implementation("com.google.ai.edge.litertlm:litertlm-android:latest.release")
     implementation("androidx.media3:media3-exoplayer:1.5.1")
+    // Kamera motoru (geri sayımlı selfie, fotoğraf, video)
+    implementation("androidx.camera:camera-core:1.4.1")
+    implementation("androidx.camera:camera-camera2:1.4.1")
+    implementation("androidx.camera:camera-lifecycle:1.4.1")
+    implementation("androidx.camera:camera-video:1.4.1")
+    implementation("androidx.camera:camera-view:1.4.1")
     implementation("androidx.media3:media3-session:1.5.1")
     implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.26.5")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.5")

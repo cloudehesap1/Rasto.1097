@@ -61,6 +61,7 @@ private fun pkgUri(c: Context) = Uri.parse("package:${c.packageName}")
 private fun items(): List<PermItem> = buildList {
     add(PermItem("Mikrofon", "Uyandırma kelimesi ve sesli komutlar için. Zorunlu.", { it.has(Manifest.permission.RECORD_AUDIO) }, listOf(Manifest.permission.RECORD_AUDIO), required = true))
     if (Build.VERSION.SDK_INT >= 33) add(PermItem("Bildirimler", "Servis bildirimi, hatırlatıcılar. Android 13+ için zorunlu.", { it.has(Manifest.permission.POST_NOTIFICATIONS) }, listOf(Manifest.permission.POST_NOTIFICATIONS), required = true))
+    add(PermItem("Kamera", "\"10 saniye sonra selfie çek\", \"fotoğraf çek\", \"video kaydına başla\" için. Yalnızca sen isteyince açılır.", { it.has(Manifest.permission.CAMERA) }, listOf(Manifest.permission.CAMERA)))
     add(PermItem("Kişiler", "\"Annemi ara\", \"Ahmet'in numarası ne\" için.", { it.has(Manifest.permission.READ_CONTACTS) }, listOf(Manifest.permission.READ_CONTACTS)))
     add(PermItem("Telefon araması", "Onay ekranı olmadan doğrudan arama başlatmak için.", { it.has(Manifest.permission.CALL_PHONE) }, listOf(Manifest.permission.CALL_PHONE)))
     add(PermItem("Arama kaydı", "\"Son aradığım kişi kim\" için.", { it.has(Manifest.permission.READ_CALL_LOG) }, listOf(Manifest.permission.READ_CALL_LOG)))
@@ -70,7 +71,7 @@ private fun items(): List<PermItem> = buildList {
     add(PermItem("Konum (yaklaşık)", "Hava durumunu bulunduğun yere göre vermek için. Verilmezse varsayılan şehir kullanılır.", { it.has(Manifest.permission.ACCESS_COARSE_LOCATION) }, listOf(Manifest.permission.ACCESS_COARSE_LOCATION)))
     add(
         PermItem(
-            "Medya dosyaları", "Fotoğraf/video/müzik dosyası arama için.",
+            "Fotoğraf, video ve müzik", "\"Son fotoğrafı bul ve Angelica'ya gönder\", \"telefonumdaki şarkıları listele\" için.",
             { if (Build.VERSION.SDK_INT >= 33) it.has(Manifest.permission.READ_MEDIA_IMAGES) else it.has(Manifest.permission.READ_EXTERNAL_STORAGE) },
             if (Build.VERSION.SDK_INT >= 33) listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_AUDIO) else listOf(Manifest.permission.READ_EXTERNAL_STORAGE)
         )

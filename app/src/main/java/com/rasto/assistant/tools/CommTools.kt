@@ -67,7 +67,7 @@ suspend fun loadAliases(ctx: ToolContext): Map<String, String> =
         TurkishText.asciiFold(TurkishText.normalize(a.trim())) to b.trim()
     }
 
-private suspend fun resolveContact(ctx: ToolContext, query: String, argName: String): Pair<ContactMatcher.Candidate?, ToolResult?> {
+internal suspend fun resolveContact(ctx: ToolContext, query: String, argName: String): Pair<ContactMatcher.Candidate?, ToolResult?> {
     if (!ctx.app.has(Manifest.permission.READ_CONTACTS)) {
         return null to ToolResult.fail("Rehberine erişmem için Kişiler izni gerekiyor. RASTO'nun İzinler ekranından verebilirsin.")
     }

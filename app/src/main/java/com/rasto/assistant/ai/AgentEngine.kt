@@ -49,6 +49,7 @@ class AgentEngine(private val c: AppContainer) {
         "timer", "alarm", "bluetooth", "wifi", "mobile_data", "airplane_mode", "open_settings", "assistant_control",
         "calculator", "unit_convert", "phone_call", "open_app", "notes", "whatsapp_read", "call_log", "contact_lookup",
         "currency", "weather", "navigation", "say", "news", "youtube", "phone_mode",
+        "media_find", "share_file", "camera", "file_search",
         "todo", "agenda", "notifications", "screen_action", "calendar_add", "memory", "reminder",
     )
 
@@ -442,14 +443,21 @@ KURALLAR:
         val s = c.settings.state.value
         if (!s.useOnDeviceAi) return null
         // En iyi anlayan model (Gemma 4) indirildiyse o, yoksa indirilmiş en büyük model
+        // Planlama için yalnızca Gemma 4 (küçük modeller araç seçiminde güvenilir değil)
+        if (c.onDevice.readyModels().none { it.id == "gemma4-e2b" }) return null
         val client = c.onDevice.client("gemma4-e2b") ?: return null
-        val sys = """Sen RASTO adlı Türkçe telefon asistanının anlama birimisin. Kullanıcının söylediği cümlenin NE DEMEK İSTEDİĞİNİ anla ve aşağıdaki araçlardan birine çevir. Yalnızca tek satır JSON yaz, açıklama yazma.
+        val sys = """Sen RASTO adlı Türkçe telefon operatörünün karar birimisin. Kullanıcının cümlesinin NE DEMEK İSTEDİĞİNİ anla ve telefonda yapılacak ADIMLARA çevir.
+Yalnızca JSON yaz: {"steps":[{"tool":"...","args":{...}}, ...]} — açıklama yazma. Birden çok iş istenmişse sırayla birden çok adım yaz.
 Araçlar:
-whatsapp_send {"contact":kişi,"message":gönderilecek metin}  (WhatsApp'tan mesaj yaz/at/gönder)
+media_find {"kind":"photo|screenshot|video|music|audio|pdf|document","query","source":"camera|whatsapp|telegram|download","date":"today|yesterday|this_week","count","action":"find|show|info"}  (galeride/telefonda dosya bul, göster)
+share_file {"app":"whatsapp|telegram|any","contact"}  (bir ÖNCEKİ adımda bulunan/çekilen dosyayı gönder)
+camera {"action":"open|photo|video_start|video_stop","facing":"front|back","delay":saniye,"duration":saniye}
+whatsapp_send {"contact","message"}  (yazılı mesaj; "güzel bir mesaj yaz" gibi isteklerde message alanına isteği aynen yaz)
 sms_send {"contact","message"}
-phone_call {"contact"}  (birini ara)
-whatsapp_read {"contact"}  (gelen mesajı oku)
-youtube {"query"}  (şarkı, müzik, video aç)
+phone_call {"contact"}
+whatsapp_read {"contact"}
+notifications {"action":"read|summary"}
+youtube {"query"}  (şarkı/video çal)
 alarm {"hour","minute","day":"today|tomorrow"}
 reminder {"text","in_minutes"}
 timer {"seconds"}
@@ -460,23 +468,30 @@ flashlight {"state":"on|off"}
 volume {"action":"up|down|set|mute","level"}
 notes {"action":"add","text"}
 none {"say": kısa Türkçe cevap}  (sohbet, hiçbiri değilse)
-Kurallar: Mesaj metnini kullanıcının söylediği gibi koru; "WhatsApp üzerinden", "mesaj yaz", sondaki "yaz/de/gönder" mesajın parçası DEĞİLDİR. Kişi adını ekleriyle değil yalın yaz (Hakan'a -> Hakan).
-Örnek: "Hakan'a WhatsApp üzerinden mesaj yaz nasılsın iyi misin yaz" -> {"tool":"whatsapp_send","args":{"contact":"Hakan","message":"Nasılsın iyi misin"}}
-Örnek: "biraz müzik dinlemek istiyorum tarkan olsun" -> {"tool":"youtube","args":{"query":"Tarkan"}}
-Örnek: "annemle konuşmam lazım" -> {"tool":"phone_call","args":{"contact":"annem"}}"""
+Kurallar: Kişi adını yalın yaz (Hakan'a -> Hakan). Dosya göndermek için önce media_find ya da camera, sonra share_file.
+Örnek: "galerideki son fotoğrafı Angelica'ya at sonra müzik aç" -> {"steps":[{"tool":"media_find","args":{"kind":"photo","count":1}},{"tool":"share_file","args":{"app":"whatsapp","contact":"Angelica"}},{"tool":"youtube","args":{"query":""}}]}
+Örnek: "annemle konuşmam lazım" -> {"steps":[{"tool":"phone_call","args":{"contact":"annem"}}]}
+Örnek: "on saniye sonra bir selfie çeksene" -> {"steps":[{"tool":"camera","args":{"action":"photo","facing":"front","delay":10}}]}"""
         val raw = try {
-            kotlinx.coroutines.withTimeoutOrNull(25_000) { client.complete(sys, listOf("user" to text)) }
+            kotlinx.coroutines.withTimeoutOrNull(30_000) { client.complete(sys, listOf("user" to text)) }
         } catch (_: Exception) { null } ?: return null
         val obj = extractJson(raw) ?: return null
-        val tool = obj.optString("tool").trim()
-        if (tool.isBlank()) return null
-        if (tool == "none") {
-            val say = obj.optJSONObject("args")?.optString("say")?.takeIf { it.isNotBlank() } ?: obj.optString("say")
-            return if (say.isNullOrBlank()) null else listOf(ToolCall("say", mapOf("text" to say)))
+        val stepsJson = obj.optJSONArray("steps") ?: JSONArray().put(obj)
+        val calls = ArrayList<ToolCall>()
+        for (k in 0 until minOf(stepsJson.length(), 6)) {
+            val st = stepsJson.optJSONObject(k) ?: continue
+            val tool = st.optString("tool").trim()
+            if (tool.isBlank()) continue
+            if (tool == "none") {
+                val say = st.optJSONObject("args")?.optString("say")?.takeIf { it.isNotBlank() } ?: st.optString("say")
+                if (!say.isNullOrBlank()) calls.add(ToolCall("say", mapOf("text" to say)))
+                continue
+            }
+            val call = ToolCall(tool, jsonToMap(st.optJSONObject("args") ?: JSONObject()))
+            // Araç çağrısı doğrulanır; bilinmeyen/yanlış araç çalıştırılmaz
+            if (c.registry.validate(call) is ToolRegistry.Validation.Ok) calls.add(call)
         }
-        val args = jsonToMap(obj.optJSONObject("args") ?: JSONObject())
-        val call = ToolCall(tool, args)
-        return if (c.registry.validate(call) is ToolRegistry.Validation.Ok) listOf(call) else null
+        return calls.ifEmpty { null }
     }
 
     /** Ayrıştırıcı küçük harfe çevirir; mesaj metnini kullanıcının yazdığı büyük/küçük harflerle geri getir. */
