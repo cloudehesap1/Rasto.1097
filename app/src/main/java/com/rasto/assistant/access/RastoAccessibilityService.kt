@@ -22,6 +22,12 @@ class RastoAccessibilityService : AccessibilityService() {
         @Volatile var instance: RastoAccessibilityService? = null
             private set
 
+        /** Ön plandaki son uygulama (açma işlemlerini doğrulamak için) */
+        @Volatile var lastForegroundPackage: String = ""
+            private set
+        @Volatile var lastForegroundAt: Long = 0
+            private set
+
         fun isEnabled(context: Context): Boolean {
             val flat = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
             val me = ComponentName(context, RastoAccessibilityService::class.java)
@@ -32,7 +38,14 @@ class RastoAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() { super.onServiceConnected(); instance = this }
     override fun onUnbind(intent: Intent?): Boolean { instance = null; return super.onUnbind(intent) }
     override fun onDestroy() { instance = null; super.onDestroy() }
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            val pkg = event.packageName?.toString() ?: return
+            if (pkg == "com.android.systemui") return
+            lastForegroundPackage = pkg
+            lastForegroundAt = System.currentTimeMillis()
+        }
+    }
     override fun onInterrupt() {}
 }
 

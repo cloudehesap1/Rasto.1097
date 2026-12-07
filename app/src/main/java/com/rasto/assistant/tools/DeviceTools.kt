@@ -40,7 +40,7 @@ private fun Context.granted(p: String) = ContextCompat.checkSelfPermission(this,
 private fun openScreen(ctx: ToolContext, intent: Intent, okText: String): ToolResult {
     val o = ActivityLauncher.launch(ctx.app, intent)
     return if (o == ActivityLauncher.Outcome.NOT_FOUND) ToolResult.fail("Bu cihazda ilgili ayar ekranı bulunamadı.")
-    else ToolResult.ok(okText + ActivityLauncher.suffix(o))
+    else launchedResult(o, okText)
 }
 
 /** Fener durumunu sistemden dinler (başka uygulama açsa bile doğru durum). */
@@ -361,7 +361,7 @@ class OpenSettingsTool : Tool() {
         if (o == ActivityLauncher.Outcome.NOT_FOUND) {
             return openScreen(ctx, Intent(Settings.ACTION_SETTINGS), "Bu ayar sayfası cihazında yok; genel ayarları açtım.")
         }
-        return ToolResult.ok("$label açtım." + ActivityLauncher.suffix(o))
+        return launchedResult(o, "$label açtım.")
     }
 }
 

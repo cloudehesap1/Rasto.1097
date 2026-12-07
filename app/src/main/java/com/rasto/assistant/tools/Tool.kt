@@ -2,6 +2,7 @@ package com.rasto.assistant.tools
 
 import android.content.Context
 import com.rasto.assistant.AppContainer
+import com.rasto.assistant.core.ActivityLauncher
 
 enum class ParamType { STRING, INT, NUMBER, BOOL }
 
@@ -74,4 +75,14 @@ abstract class Tool {
         }
         return "- $name($ps): $description"
     }
+}
+
+/** Ekran açan araçlar için dürüst sonuç: açılmadıysa "açtım" denmez. */
+fun launchedResult(o: ActivityLauncher.Outcome, text: String): ToolResult = when (o) {
+    ActivityLauncher.Outcome.OPENED, ActivityLauncher.Outcome.OPENED_LOCKED,
+    ActivityLauncher.Outcome.UNVERIFIED -> ToolResult.ok(text + ActivityLauncher.suffix(o))
+    ActivityLauncher.Outcome.NOTIFIED -> ToolResult(true, "Ekranı açma izni olmadığı için bildirim gönderdim, dokunarak açabilirsin.")
+    ActivityLauncher.Outcome.BLOCKED -> ToolResult(false, "Telefon, RASTO'nun arka planda ekran açmasını engelledi; bildirime dokunarak açabilirsin. Kalıcı çözüm için Ayarlar > Tanılama'daki adımı uygula.")
+    ActivityLauncher.Outcome.NOT_FOUND -> ToolResult.fail("Bunu açabilecek bir uygulama bulamadım.")
+    ActivityLauncher.Outcome.FAILED -> ToolResult.fail("Açılamadı.")
 }

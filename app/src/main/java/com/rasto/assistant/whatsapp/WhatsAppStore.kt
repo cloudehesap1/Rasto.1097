@@ -70,18 +70,20 @@ object WhatsAppStore {
         return flat.split(':').any { it == me || it.startsWith(context.packageName + "/") }
     }
 
-    fun handle(sbn: StatusBarNotification) {
-        if (sbn.packageName !in PACKAGES) return
-        val n = sbn.notification ?: return
-        val extras = n.extras ?: return
+    /** Bildirimi işler; tanılama için ne yapıldığını döner. */
+    fun handle(sbn: StatusBarNotification): String {
+        if (sbn.packageName !in PACKAGES) return "WhatsApp değil"
+        val n = sbn.notification ?: return "bildirim boş"
+        val extras = n.extras ?: return "içerik yok"
         // Yedekleme, medya yükleme, arama gibi mesaj olmayan bildirimleri atla
-        if (n.flags and Notification.FLAG_ONGOING_EVENT != 0) return
-        if (n.category != null && n.category != Notification.CATEGORY_MESSAGE) return
-        if (extras.getInt(Notification.EXTRA_PROGRESS_MAX, 0) > 0 || extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE, false)) return
+        if (n.flags and Notification.FLAG_ONGOING_EVENT != 0) return "atlandı: süren işlem (yedekleme/arama)"
+        if (n.category in setOf(Notification.CATEGORY_PROGRESS, Notification.CATEGORY_SERVICE, Notification.CATEGORY_CALL, Notification.CATEGORY_STATUS, Notification.CATEGORY_SYSTEM, Notification.CATEGORY_ERROR))
+            return "atlandı: mesaj değil (${n.category})"
+        if (extras.getInt(Notification.EXTRA_PROGRESS_MAX, 0) > 0 || extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE, false)) return "atlandı: ilerleme çubuğu"
         val isSummary = n.flags and Notification.FLAG_GROUP_SUMMARY != 0
         val isGroup = extras.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION, false)
         val convTitle = extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()
-        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: return
+        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: return "başlık yok"
         var sender = title
         var text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: ""
 
@@ -103,10 +105,10 @@ object WhatsAppStore {
                 val idx = l.indexOf(": ")
                 if (idx > 0) addMessage(Message(l.substring(0, idx).trim(), l.substring(idx + 2).trim(), null, sbn.postTime, sbn.key + "#" + l.hashCode()), notify = false)
             }
-            if (style == null || last == null) return
+            if (style == null || last == null) return "özet: ${lines?.size ?: 0} satır eklendi"
         }
         if (text.isBlank() || Regex("^\\d+ (yeni )?mesaj").containsMatchIn(text) || text.contains("sohbetten") ||
-            text.contains("new messages") || text.contains("messages from")) return
+            text.contains("new messages") || text.contains("messages from")) return "atlandı: sayaç metni"
         val group = if (isGroup) (convTitle ?: title.substringBefore(":")).replace(Regex("\\s*\\(\\d+ mesaj\\)"), "").trim() else null
         val chatTitle = group ?: sender
         val msg = Message(sender, text, group, sbn.postTime, sbn.key)
@@ -121,7 +123,7 @@ object WhatsAppStore {
             replyTargets[chatTitle] = ReplyTarget(chatTitle, sbn.key, reply.actionIntent, reply.remoteInputs)
             while (replyTargets.size > 30) replyTargets.remove(replyTargets.keys.first())
         }
-        if (!added) return
+        return if (added) "eklendi: $sender" else "zaten kayıtlı: $sender"
     }
 
     private fun addMessage(msg: Message, notify: Boolean): Boolean {
@@ -156,6 +158,7 @@ object WhatsAppStore {
     }
 
     fun all(): List<Message> = synchronized(lock) { messages.toList() }
+    fun count(): Int = synchronized(lock) { messages.size }
 
     fun findReplyTarget(who: String): ReplyTarget? = synchronized(lock) {
         replyTargets.values.lastOrNull { matches(it.title, who) }

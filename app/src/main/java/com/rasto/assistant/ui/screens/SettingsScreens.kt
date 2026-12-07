@@ -90,6 +90,7 @@ fun SettingsScreen(vm: MainViewModel, nav: NavController) {
                 NavRow(Icons.Filled.MusicNote, "Müzik / YouTube uygulaması", if (s.youtubePackage.isBlank()) "Otomatik" else s.youtubePackage) { nav.navigate("settings/music") }
                 NavRow(Icons.Filled.AutoAwesome, "Hızlı işlemler ve rutinler", "Tek cümleyle çok adımlı görevler") { nav.navigate("settings/routines") }
                 NavRow(Icons.Filled.PhoneAndroid, "Xiaomi / HyperOS rehberi", "Arka planda kesintisiz çalışma") { nav.navigate("settings/xiaomi") }
+                NavRow(Icons.Filled.Info, "Tanılama", "Çalışmayan bir şey varsa buraya bak") { nav.navigate("settings/diag") }
                 NavRow(Icons.Filled.Shield, "Gizlilik", "Ne saklanır, ne gönderilir") { nav.navigate("settings/privacy") }
                 NavRow(Icons.Filled.Info, "Hakkında", "Sürüm, lisanslar, bilinen sınırlar") { nav.navigate("settings/about") }
             }

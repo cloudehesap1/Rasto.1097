@@ -121,12 +121,12 @@ class FileSearchTool : Tool() {
                 val i = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime(f)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 val o = ActivityLauncher.launch(ctx.app, i, f.name)
                 if (o == ActivityLauncher.Outcome.NOT_FOUND) ToolResult.fail("${f.name} dosyasını açabilecek bir uygulama yok.")
-                else ToolResult.ok("${f.name} açılıyor." + ActivityLauncher.suffix(o))
+                else launchedResult(o, "${f.name} açılıyor.")
             }
             "share" -> {
                 val send = Intent(Intent.ACTION_SEND).setType(mime(f)).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 val o = ActivityLauncher.launch(ctx.app, Intent.createChooser(send, "Paylaş: ${f.name}"))
-                ToolResult.ok("${f.name} için paylaşım ekranını açtım." + ActivityLauncher.suffix(o))
+                launchedResult(o, "${f.name} için paylaşım ekranını açtım.")
             }
             "delete" -> {
                 val file = f.path?.let { File(it) }

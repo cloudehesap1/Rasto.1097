@@ -106,11 +106,11 @@ class PhoneCallTool : Tool() {
                 ToolResult.ok("$display aranıyor.")
             } catch (e: Exception) {
                 val o = ActivityLauncher.launch(ctx.app, Intent(Intent.ACTION_DIAL, uri))
-                ToolResult.ok("Doğrudan arama başlatılamadı; $display için arama ekranını hazırladım." + ActivityLauncher.suffix(o))
+                launchedResult(o, "Doğrudan arama başlatılamadı; $display için arama ekranını hazırladım.")
             }
         }
         val o = ActivityLauncher.launch(ctx.app, Intent(Intent.ACTION_DIAL, uri))
-        return ToolResult.ok("Arama izni olmadığı için $display numarasını tuşlama ekranına yazdım, aramak için yeşil tuşa bas." + ActivityLauncher.suffix(o))
+        return launchedResult(o, "Arama izni olmadığı için $display numarasını tuşlama ekranına yazdım, aramak için yeşil tuşa bas.")
     }
 }
 
@@ -258,9 +258,6 @@ class WhatsAppSendTool : Tool() {
         val intent = Intent(Intent.ACTION_VIEW, uri).apply { if (pkg != null) setPackage(pkg) }
         val o = ActivityLauncher.launch(ctx.app, intent, "WhatsApp mesajı hazır")
         if (o == ActivityLauncher.Outcome.NOT_FOUND) return ToolResult.fail("WhatsApp yüklü görünmüyor.")
-        return ToolResult.ok(
-            "${c.name} sohbetini mesaj yazılmış halde açtım. Android, WhatsApp'ta gönder tuşuna benim basmama izin vermiyor; göndermek için gönder tuşuna dokun." +
-                ActivityLauncher.suffix(o)
-        )
+        return launchedResult(o, "${c.name} sohbetini mesaj yazılmış halde açtım. Android, WhatsApp'ta gönder tuşuna benim basmama izin vermiyor; göndermek için gönder tuşuna dokun.")
     }
 }

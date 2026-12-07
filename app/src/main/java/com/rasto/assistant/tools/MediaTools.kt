@@ -97,7 +97,7 @@ class AppLauncherTool : Tool() {
         val intent = ctx.app.packageManager.getLaunchIntentForPackage(app.pkg)
             ?: return ToolResult.fail("${app.label} başlatılamıyor.")
         val o = ActivityLauncher.launch(ctx.app, intent, "${app.label} açılsın mı?")
-        return ToolResult.ok("${app.label} açılıyor." + ActivityLauncher.suffix(o))
+        return launchedResult(o, "${app.label} açılıyor.")
     }
 }
 
@@ -165,7 +165,7 @@ class YouTubeTool : Tool() {
                 if (o == ActivityLauncher.Outcome.NOT_FOUND) {
                     o = ActivityLauncher.launch(ctx.app, Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=$id")), "YouTube: $title")
                 }
-                return ToolResult.ok("$appLabel ile \"$title\" açılıyor." + ActivityLauncher.suffix(o))
+                return launchedResult(o, "$appLabel ile \"$title\" açılıyor.")
             }
         }
         val resultsUrl = Uri.parse("https://www.youtube.com/results?search_query=${Uri.encode(query)}")
@@ -178,7 +178,7 @@ class YouTubeTool : Tool() {
         if (o == ActivityLauncher.Outcome.NOT_FOUND) o = ActivityLauncher.launch(ctx.app, Intent(Intent.ACTION_VIEW, resultsUrl), "YouTube: $query")
         val note = if (mode == "play") " Videoyu doğrudan bulamadım (${YouTubeSearch.lastError.take(60)}), arama sonuçlarını gösteriyorum." else ""
         val where = if (installed) "$appLabel içinde" else "YouTube uygulaması bulunamadığı için tarayıcıda"
-        return ToolResult.ok("$where \"$query\" için sonuçları açtım.$note" + ActivityLauncher.suffix(o))
+        return launchedResult(o, "$where \"$query\" için sonuçları açtım.$note")
     }
 }
 
@@ -204,6 +204,6 @@ class NavigationTool : Tool() {
         if (o == ActivityLauncher.Outcome.NOT_FOUND) {
             o = ActivityLauncher.launch(ctx.app, Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/?api=1&query=${Uri.encode(dest)}")))
         }
-        return ToolResult.ok(text + ActivityLauncher.suffix(o))
+        return launchedResult(o, text)
     }
 }

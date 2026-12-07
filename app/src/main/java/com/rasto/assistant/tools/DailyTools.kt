@@ -60,9 +60,9 @@ class AlarmTool : Tool() {
             putExtra(AlarmClock.EXTRA_SKIP_UI, true)
             putExtra(AlarmClock.EXTRA_MESSAGE, args.str("label") ?: "RASTO")
         }
-        val o = ActivityLauncher.launch(ctx.app, intent, "Alarm: ${hm(target)}")
+        val o = ActivityLauncher.launch(ctx.app, intent, "Alarm: ${hm(target)}", verify = false)
         if (o == ActivityLauncher.Outcome.NOT_FOUND) return ToolResult.fail("Telefonda alarm kurabilecek bir saat uygulaması bulunamadı.")
-        if (o == ActivityLauncher.Outcome.NOTIFIED) return ToolResult.ok("Alarmı ${whenText(target)} için hazırladım ama arka planda saat uygulamasını açma izni olmadığı için bildirime dokunarak onaylaman gerekiyor.")
+        if (o == ActivityLauncher.Outcome.NOTIFIED || o == ActivityLauncher.Outcome.BLOCKED) return ToolResult.ok("Alarmı ${whenText(target)} için hazırladım ama arka planda saat uygulamasını açma izni olmadığı için bildirime dokunarak onaylaman gerekiyor.")
         // Saat uygulaması alarmı "bir sonraki" o saate kurar; 24 saatten uzak tarih için uyar
         val warn = if (target.isAfter(now.plusHours(24))) " Not: saat uygulaması alarmı bu saatin ilk gelişine kurar." else ""
         return ToolResult.ok("Alarmı ${whenText(target)} için kurdum.$warn")
@@ -82,10 +82,10 @@ class TimerTool : Tool() {
             putExtra(AlarmClock.EXTRA_SKIP_UI, true)
             putExtra(AlarmClock.EXTRA_MESSAGE, args.str("label") ?: "RASTO")
         }
-        val o = ActivityLauncher.launch(ctx.app, intent, "Zamanlayıcı")
+        val o = ActivityLauncher.launch(ctx.app, intent, "Zamanlayıcı", verify = false)
         if (o == ActivityLauncher.Outcome.NOT_FOUND) return ToolResult.fail("Zamanlayıcıyı destekleyen bir saat uygulaması bulunamadı.")
         val txt = if (s >= 60) "${s / 60} dakika${if (s % 60 > 0) " ${s % 60} saniye" else ""}" else "$s saniye"
-        return ToolResult.ok("$txt zamanlayıcı kurdum." + ActivityLauncher.suffix(o))
+        return launchedResult(o, "$txt zamanlayıcı kurdum.")
     }
 }
 
