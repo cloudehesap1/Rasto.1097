@@ -251,7 +251,10 @@ class LocalIntentEngine(
         }
         if (has(c, "zamanlayıcı", "geri sayım", "sayaç", "kronometre", "timer") || Regex("^\\S+ (dakika|saniye|dk|sn) (say|tut|kur)$").containsMatchIn(c)) {
             val ts = TimeParser.parse(c.replace("lık", " sonra").replace("lik", " sonra"))
-            val secs = ts?.inMinutes?.let { it * 60 } ?: Regex("(\\d+) ?saniye").find(c)?.groupValues?.get(1)?.toIntOrNull()
+            val secs = ts?.inMinutes?.let { it * 60 }
+                ?: Regex("(\\d+) ?(saniye|sn)").find(c)?.groupValues?.get(1)?.toIntOrNull()
+                ?: Regex("(\\d+) ?(dakika|dk)").find(c)?.groupValues?.get(1)?.toIntOrNull()?.let { it * 60 }
+                ?: TimeParser.parse(c.replace(Regex(" (say|tut|kur)$"), "") + " sonra")?.inMinutes?.let { it * 60 }
             return ToolCall("timer", mapOf("seconds" to secs))
         }
         if (has(c, "hatırlat")) {
