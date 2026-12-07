@@ -549,7 +549,8 @@ sms_send {"contact","message"}
 telegram_send {"contact","message"}  (Telegram'dan yazılı mesaj)
 app_message {"app":"instagram|tiktok|messenger|signal|viber|discord|snapchat","contact","message"}  (bu uygulamalardan yazılı mesaj)
 social_stats {"app":"instagram|tiktok","what":"profile|last_post|likes","count"}
-youtube_studio {"what":"views48|subs|subs_today|revenue|summary|ask","question"}  (YouTube kanal istatistikleri: izlenme, abone, kazanç)  (sosyal medya sayıları: takipçi, son gönderi/video durumu, beğeni analizi)
+youtube_studio {"what":"views48|subs|subs_today|revenue|summary|ask","question"}  (YouTube kanal istatistikleri: izlenme, abone, kazanç)
+app_task {"app","kind":"play|search|open|url|free","query","season","episode","url","goal"}  (HERHANGİ bir uygulamanın içinde iş: Netflix'te dizi/bölüm aç, Trendyol'da ürün ara, Spotify'da çal, Chrome'da site aç; goal'a cümleyi aynen yaz)  (sosyal medya sayıları: takipçi, son gönderi/video durumu, beğeni analizi)
 phone_call {"contact"}
 whatsapp_read {"contact"}
 notifications {"action":"read|summary"}

@@ -128,6 +128,9 @@ class CommandMatrixTest {
         assertEquals("revenue", engine.parse("bugün kaç dolar kazandım").calls[0].args["what"])
         assertEquals("subs_today", engine.parse("bugün kaç abone geldi").calls[0].args["what"])
         assertEquals("youtube", engine.parse("youtube'da tarkan şarkısı aç").calls[0].tool)
+        // Uygulama içi görevler
+        assertEquals("app_task", engine.parse("Trendyol'da kablosuz kulaklık ara").calls[0].tool)
+        assertEquals(listOf("app_task", "brightness"), engine.parse("Netflix'te bir film aç, sonra ekran parlaklığını yüzde 30'a indir").calls.map { it.tool })
         val st = com.rasto.assistant.tools.StudioParser.parse(listOf("Mevcut abone sayısı", "1.234", "+56 son 28 gün içinde", "Son 28 gün", "Görüntüleme", "12,5 B", "Gerçek zamanlı", "Son 48 saat", "3.456", "Görüntüleme"))
         assertEquals(3456L, st.views48h); assertEquals(1234L, st.subscribers); assertEquals("+56", st.subsChange); assertEquals(12500L, st.views28)
         assertEquals("US$12,34", com.rasto.assistant.tools.StudioParser.parse(listOf("Gelir", "Son 28 gün", "Tahmini gelir", "US$12,34")).revenue)

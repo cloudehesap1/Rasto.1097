@@ -75,7 +75,7 @@ class AppContainer(val app: Application) {
             FlashlightTool(), VolumeTool(), BrightnessTool(), MediaControlTool(), BluetoothTool(), WifiTool(),
             MobileDataTool(), AirplaneModeTool(), OpenSettingsTool(), BatteryTool(), StorageTool(), SystemInfoTool(),
             TimeDateTool(), AppLauncherTool(), PhoneCallTool(), ContactLookupTool(), CallLogTool(),
-            WhatsAppReadTool(), WhatsAppSendTool(), TelegramSendTool(), com.rasto.assistant.tools.AppMessageTool(), com.rasto.assistant.tools.SocialStatsTool(), com.rasto.assistant.tools.YouTubeStudioTool(), YouTubeTool(), AlarmTool(), TimerTool(), ReminderTool(),
+            WhatsAppReadTool(), WhatsAppSendTool(), TelegramSendTool(), com.rasto.assistant.tools.AppMessageTool(), com.rasto.assistant.tools.SocialStatsTool(), com.rasto.assistant.tools.YouTubeStudioTool(), com.rasto.assistant.tools.AppTaskTool(), YouTubeTool(), AlarmTool(), TimerTool(), ReminderTool(),
             NotesTool(), MemoryTool(), CalculatorTool(), UnitConvertTool(), WebSearchTool(), NewsTool(),
             WeatherTool(), CurrencyTool(), TranslateTool(), NavigationTool(), FileSearchTool(),
             AssistantControlTool(), SayTool(), PhoneModeTool(),

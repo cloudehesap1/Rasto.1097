@@ -75,7 +75,7 @@ class LocalIntentEngine(
     private val timeUnits = setOf("dakika", "saat", "saniye", "gün", "hafta", "dk")
 
     fun splitClauses(input: String): List<String> =
-        input.split(Regex("[.!?;]+(?=\\s|$)|\\n")).filter { it.isNotBlank() }.flatMap { splitSentence(it) }.flatMap { splitSocial(it) }
+        input.split(Regex("(?:(?<!\\d)\\.|[!?;])+(?=\\s|$)|\\n")).filter { it.isNotBlank() }.flatMap { splitSentence(it) }.flatMap { splitSocial(it) }
 
     /** "instagram'daki beğenileri analiz et tiktoktaki son videom nasıl" → iki ayrı istek */
     private fun splitSocial(c: String): List<String> {
@@ -154,6 +154,7 @@ class LocalIntentEngine(
         val c = stripPrefix(TurkishText.normalize(raw))
         socialCall(c)?.let { return it }
         studioCall(c)?.let { return it }
+        appTaskCall(c)?.let { return it }
         if (c.isBlank()) return null
 
         // 1) Asistan kontrolü
@@ -576,6 +577,19 @@ class LocalIntentEngine(
             else -> return null
         }
         return ToolCall("social_stats", mapOf("app" to app, "what" to what))
+    }
+
+    /**
+     * Uygulama içi görev: "Netflix'te Breaking Bad'in 3. sezon 5. bölümünü aç", "Trendyol'da kablosuz kulaklık ara".
+     * Kendi aracı olan işler (YouTube çalma, mesajlaşma, sosyal medya sayıları, galeri) burada yakalanmaz.
+     */
+    private fun appTaskCall(c: String): ToolCall? {
+        if (Regex("^(youtube|yutup|you tube|whatsapp|vatsap|telegram)").containsMatchIn(c) && !c.startsWith("youtube music")) return null
+        val g = com.rasto.assistant.control.GoalParser.parse(c, isAppName) ?: return null
+        if (g.app in setOf("galeri", "google fotoğraflar") && g.kind != com.rasto.assistant.control.AppGoal.Kind.SEARCH) return null
+        val args = linkedMapOf<String, Any?>("app" to g.app, "kind" to g.kind.name.lowercase(), "goal" to c)
+        g.query?.let { args["query"] = it }; g.season?.let { args["season"] = it }; g.episode?.let { args["episode"] = it }; g.url?.let { args["url"] = it }
+        return ToolCall("app_task", args)
     }
 
     /** YouTube Studio: "son 48 saatte kaç izlenme", "bugün kaç dolar kazandım", "bugün kaç abone geldi", "kanalım nasıl" */

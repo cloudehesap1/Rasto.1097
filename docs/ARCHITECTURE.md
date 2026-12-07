@@ -79,3 +79,25 @@ Geliştirme ortamında Android cihaz yok; aşağıdakiler derleniyor ve mantık 
 - **Ölçülen sonuç (sentetik sesler):** algılama 142/150 (%95); 52 gündelik cümlenin 270 kaydının hiçbiri uyandırmadı; sese çok yakın
   ad içeren cümlelerde ("Rosa Parks", "Rosa'yı aradım", "Rozalin geldi mi", "roze şarap") 14 yanlış tetikleme.
 - **Gerçek cihaz:** kullanıcının sesiyle henüz ölçülmedi. "Ayarlar > Sesimi öğret" kullanıcının sesindeki biçimleri ekler.
+
+## Universal App Control (herhangi bir uygulamayı kullanma)
+
+Uygulamaya özel sabit adım/koordinat yoktur; her ekran yeniden okunur ve anlamına göre karar verilir.
+
+| Bileşen | Dosya | Görev |
+|---|---|---|
+| AppDiscoveryEngine | `control/UniversalAppControlEngine.kt` | Doğal dildeki uygulama adını yüklü pakete çevirir (bilinen paketler + cihazdaki etiketler) |
+| AppScreenAnalyzer | `access/AppScreen.kt` | Erişilebilirlik ağacı → `ScreenSnapshot` (düğme, yazı kutusu, liste, sekme, etiket, seçili, şifre alanı) |
+| AccessibilityActionEngine / UniversalInteractionEngine | `access/AppScreen.kt` | Tıkla (olmazsa dokunma hareketi), yaz, klavyeden ara, kaydır (olmazsa kaydırma hareketi), geri |
+| AppTaskPlanner | `control/HeuristicPlanner.kt` + Gemma (`llmNext`) | Kurallar: arama kutusu/düğmesi → yaz → gönder → en iyi sonuç → sezon → bölüm → oynat; kavramlar ("en popüler", "son dinlediğim") ekrandaki bölüm adına eşlenir. Kurallar takılınca Gemma 4 E2B ekran listesinden tek adım seçer (doğrulanır) |
+| AppTaskExecutor | `UniversalAppControlEngine.loop` | En fazla 24 adım; her adımdan sonra ekran değişimini bekler |
+| AppStateVerifier | `UniversalAppControlEngine.kt` | Ekran imzası değişimi; oynatmada MediaSession (bildirim erişimi) ya da "Duraklat" düğmesi |
+| AppErrorRecoveryEngine | `loop` | Etkisiz tıklamada dokunma hareketi, etkisiz öğeyi kara listeye alma, geri dönme, uygulamadan düşünce yeniden açma, dürüst rapor |
+| AppCapabilityRegistry / AppInteractionHistory | `AppMemory` | Uygulama başına (yerel) arama için dokunulan etiket, başarı/başarısızlık, sürüm, erişilebilirlik engeli |
+| GoalParser | `control/GoalParser.kt` | "Netflix'te X'in 3. sezon 5. bölümünü aç" → uygulama, tür, sorgu, sezon, bölüm, adres |
+| RiskPolicy | `control/UiModel.kt` | Satın al, öde, gönder, sil, abone ol, onayla… ve bankacılık uygulamalarında durur, onay ister |
+
+Güvenlik: giriş/şifre ekranında durur (bilgi girmez); DRM/CAPTCHA aşılmaz; hassas düğmeler onaysız basılmaz; ekran okunamıyorsa söylenir.
+
+Test durumu (gerçek cihazda): henüz hiçbir uygulamada denenmedi. Sahte ekranlarla birim testleri: `AppControlTest`.
+Yapılmadı: MediaProjection ile ekran görüntüsü analizi (VisualScreenUnderstandingEngine) — erişilebilirlik ağacı boş dönen uygulamalarda gerekir.
