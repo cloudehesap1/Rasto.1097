@@ -1,8 +1,8 @@
-# RASTO 2.0 — Android Kişisel Yapay Zekâ Asistanı
+# ROZA 2.0 — Android Kişisel Yapay Zekâ Asistanı
 
-> Telefonunu yönet. Bilgiye ulaş. Sadece RASTO'ya seslen.
+> Telefonunu yönet. Bilgiye ulaş. Sadece ROZA'ya seslen.
 
-**APK indir (her zaman en son sürüm):** https://github.com/cloudehesap1/Rasto.1097/releases/latest/download/RASTO.apk
+**APK indir (her zaman en son sürüm):** https://github.com/cloudehesap1/Rasto.1097/releases/latest/download/ROZA.apk
 
 Her `main` push'unda GitHub Actions APK'yı derler, birim testlerini çalıştırır ve yeni bir Release yayınlar. APK'lar sabit bir anahtarla imzalanır; yeni sürüm eskisinin üzerine güncelleme olarak kurulur. Kaynak kodda **hiçbir API anahtarı yoktur**; kullanıcı kendi anahtarını girerse Android Keystore ile şifrelenip yalnızca telefonda saklanır.
 
@@ -10,7 +10,7 @@ Her `main` push'unda GitHub Actions APK'yı derler, birim testlerini çalıştı
 
 | Alan | Örnek komutlar | İnternet |
 |---|---|---|
-| Uyandırma | "Rasto" (ekran kapalıyken de, ön plan mikrofon servisi) | Hayır |
+| Uyandırma | "Roza" (ekran kapalıyken de, ön plan mikrofon servisi) | Hayır |
 | JARVIS diyaloğu | "Bir de yarın için alarm kur" → "Saat kaçta?" → "Sabah sekizde" | Hayır |
 | Telefon kontrolü | feneri aç, sesi yüzde 30 yap, parlaklığı artır, önceki uygulamaya dön, ekran görüntüsü al | Hayır |
 | Arama / SMS | annemi ara, Ahmet'e SMS at (her zaman onay ister) | Hayır |
@@ -26,7 +26,7 @@ Her `main` push'unda GitHub Actions APK'yı derler, birim testlerini çalıştı
 ## Mimari (özet)
 
 ```
-Mikrofon (16 kHz) → Enerji VAD → Vosk TR → WakeMatcher("rasto") → STT
+Mikrofon (16 kHz) → Enerji VAD → Vosk TR → WakeMatcher("roza") → STT
    → AgentEngine: bekleyen soru/onay/taslak → rutin → LocalIntentEngine (kural) → [LLM planlayıcı]
    → ToolRegistry (tip doğrulama) → Onay gereken araçlar → Çalıştırma → Doğrulama → TTS
 ```

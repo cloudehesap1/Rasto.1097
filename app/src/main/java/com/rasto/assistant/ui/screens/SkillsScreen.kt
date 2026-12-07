@@ -103,7 +103,7 @@ private data class Skill(
 private fun skills(vm: MainViewModel): List<Skill> {
     val c = vm.c
     return listOf(
-        Skill("Uyandırma kelimesi", "Ekran kapalıyken bile \"Rasto\" dediğinde dinlemeye başlar.", listOf("Rasto"), Need.NONE) { ctx ->
+        Skill("Uyandırma kelimesi", "Ekran kapalıyken bile \"Roza\" dediğinde dinlemeye başlar.", listOf("Roza"), Need.NONE) { ctx ->
             when {
                 !Caps.mic(ctx) -> "Mikrofon izni"
                 c.models.status.value !is VoskModelManager.Status.Ready -> "Ses modeli hazırlanıyor"
@@ -192,7 +192,7 @@ fun SkillsScreen(vm: MainViewModel, nav: NavController) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text("Yetenekler", style = MaterialTheme.typography.headlineSmall)
         Text(
-            "$ready / ${list.size} yetenek hazır · ${if (online) "çevrimiçi" else "çevrimdışı"}. Bir örneğe dokunursan RASTO onu hemen dener.",
+            "$ready / ${list.size} yetenek hazır · ${if (online) "çevrimiçi" else "çevrimdışı"}. Bir örneğe dokunursan ROZA onu hemen dener.",
             style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim
         )
         list.forEach { (s, miss) ->
@@ -263,20 +263,20 @@ fun SetupScreen(vm: MainViewModel, nav: NavController) {
                 add(Manifest.permission.READ_CONTACTS); add(Manifest.permission.CALL_PHONE)
             }
             add(Step("Mikrofon, bildirim, kişiler", "Sesli komut, hatırlatıcılar ve \"annemi ara\" için.", basics.all { Caps.has(ctx, it) }, "İzin ver") { launcher.launch(basics.toTypedArray()) })
-            add(Step("Bildirim erişimi", "WhatsApp mesajlarını ve bildirimleri okuyabilmek için. Listeden RASTO'yu aç.", Caps.listener(ctx), "Ayarı aç") { Caps.open(ctx, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) })
-            add(Step("Erişilebilirlik", "Uygulamaları arka planda açmak, geri/ana ekran ve okunmuş WhatsApp mesajları için. Yüklü uygulamalar > RASTO > aç. Görünmezse: Uygulama bilgileri > ⋮ > Kısıtlanmış ayarlara izin ver.", Caps.access(ctx), "Ayarı aç") { Caps.open(ctx, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
+            add(Step("Bildirim erişimi", "WhatsApp mesajlarını ve bildirimleri okuyabilmek için. Listeden ROZA'yı aç.", Caps.listener(ctx), "Ayarı aç") { Caps.open(ctx, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) })
+            add(Step("Erişilebilirlik", "Uygulamaları arka planda açmak, geri/ana ekran ve okunmuş WhatsApp mesajları için. Yüklü uygulamalar > ROZA > aç. Görünmezse: Uygulama bilgileri > ⋮ > Kısıtlanmış ayarlara izin ver.", Caps.access(ctx), "Ayarı aç") { Caps.open(ctx, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
             add(Step("Pil kısıtlaması yok", "Ekran kapalıyken dinlemenin kesilmemesi için.", Caps.battery(ctx), "Ayarı aç") { Caps.open(ctx, Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Caps.pkg(ctx))) })
             add(Step("Diğer uygulamaların üzerinde göster", "Arka plandayken YouTube, arama ekranı gibi pencereleri açabilmek için.", Caps.overlay(ctx), "Ayarı aç") { Caps.open(ctx, Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Caps.pkg(ctx))) })
-            if (isXiaomi) add(Step("Xiaomi ayarları", "Otomatik başlatma ve 'arka planda açılır pencere' izinleri. RASTO bunları kontrol edemez; rehberden tek tek aç.", false, "Rehberi aç") { nav.navigate("settings/xiaomi") })
-            add(Step("Sürekli dinlemeyi başlat", "Sonra \"Rasto\" demen yeterli.", running, "Başlat") { if (Caps.mic(ctx)) vm.startService() else launcher.launch(arrayOf(Manifest.permission.RECORD_AUDIO)) })
+            if (isXiaomi) add(Step("Xiaomi ayarları", "Otomatik başlatma ve 'arka planda açılır pencere' izinleri. ROZA bunları kontrol edemez; rehberden tek tek aç.", false, "Rehberi aç") { nav.navigate("settings/xiaomi") })
+            add(Step("Sürekli dinlemeyi başlat", "Sonra \"Roza\" demen yeterli.", running, "Başlat") { if (Caps.mic(ctx)) vm.startService() else launcher.launch(arrayOf(Manifest.permission.RECORD_AUDIO)) })
         }
     }
     val doneCount = steps.count { it.done }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Text("RASTO KURULUM", style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 3.sp, fontFamily = FontFamily.Monospace), color = RastoColors.Cyan)
+        Text("ROZA KURULUM", style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 3.sp, fontFamily = FontFamily.Monospace), color = RastoColors.Cyan)
         Text("Birkaç adımda hazır", style = MaterialTheme.typography.headlineSmall)
-        Text("$doneCount / ${steps.size} adım tamam. Her izin tek bir özellik için kullanılır; vermediklerini RASTO yapamadığını açıkça söyler.", style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim)
+        Text("$doneCount / ${steps.size} adım tamam. Her izin tek bir özellik için kullanılır; vermediklerini ROZA yapamadığını açıkça söyler.", style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim)
         SectionTitle("Adımlar")
         steps.forEachIndexed { i, s ->
             Row(

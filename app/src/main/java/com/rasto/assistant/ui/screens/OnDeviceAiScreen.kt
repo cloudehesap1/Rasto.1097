@@ -43,7 +43,7 @@ fun OnDeviceAiScreen(vm: MainViewModel, nav: NavController) {
         SectionCard {
             Text(
                 "Açık kaynak Qwen 2.5 modeli (Apache-2.0) telefonunun içinde çalışır: anahtar yok, ücret yok, indirdikten sonra internet bile gerekmez. " +
-                    "Genel kültür sorularına cevap verir, internet arama sonuçlarını özetler, çeviri yapar. Komutları (fener, arama, alarm…) yine RASTO'nun hızlı komut motoru anlar.",
+                    "Genel kültür sorularına cevap verir, internet arama sonuçlarını özetler, çeviri yapar. Komutları (fener, arama, alarm…) yine ROZA'nın hızlı komut motoru anlar.",
                 style = MaterialTheme.typography.bodyMedium
             )
         }
@@ -74,7 +74,7 @@ fun OnDeviceAiScreen(vm: MainViewModel, nav: NavController) {
                             }
                             if (st.note.isNotBlank()) Text(st.note, style = MaterialTheme.typography.bodyMedium, color = if (st.direct) RastoColors.TextDim else RastoColors.Warning)
                             if (!st.direct) OutlinedButton(onClick = { vm.directLocal(m.id) }, modifier = Modifier.padding(top = 4.dp)) {
-                                Text("Takıldıysa: RASTO kendisi indirsin (mobil veri de olur)")
+                                Text("Takıldıysa: ROZA kendisi indirsin (mobil veri de olur)")
                             }
                         }
                         is OnDeviceAi.State.Error -> Column {

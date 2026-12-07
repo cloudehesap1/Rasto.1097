@@ -166,7 +166,7 @@ class YouTubeTool : Tool() {
                     target != null -> Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=$id")).setPackage(target)
                     else -> Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=$id"))
                 }
-                // Ekran kapalı/kilitliyse ya da kullanıcı öyle seçtiyse: RASTO'nun kendi çalarında arka planda çal
+                // Ekran kapalı/kilitliyse ya da kullanıcı öyle seçtiyse: ROZA'nın kendi çalarında arka planda çal
                 val pm = ctx.app.getSystemService(android.os.PowerManager::class.java)
                 val km = ctx.app.getSystemService(android.app.KeyguardManager::class.java)
                 val screenOff = pm?.isInteractive == false || km?.isKeyguardLocked == true

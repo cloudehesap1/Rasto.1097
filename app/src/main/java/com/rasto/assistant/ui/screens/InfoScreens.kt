@@ -56,12 +56,12 @@ fun XiaomiGuideScreen(nav: NavController) {
     SubPage("Xiaomi / HyperOS rehberi", nav) {
         SectionCard {
             Text(
-                "Xiaomi, POCO ve Redmi telefonlar arka plandaki uygulamaları agresif biçimde kapatır. Aşağıdaki ayarlar RASTO'nun ekran kapalıyken dinlemeye devam etme şansını belirgin şekilde artırır. Ancak hiçbir ayar her cihazda kesintisiz çalışmayı garanti etmez; sistem güncellemeleri bu davranışı değiştirebilir.",
+                "Xiaomi, POCO ve Redmi telefonlar arka plandaki uygulamaları agresif biçimde kapatır. Aşağıdaki ayarlar ROZA'nın ekran kapalıyken dinlemeye devam etme şansını belirgin şekilde artırır. Ancak hiçbir ayar her cihazda kesintisiz çalışmayı garanti etmez; sistem güncellemeleri bu davranışı değiştirebilir.",
                 style = MaterialTheme.typography.bodyMedium
             )
         }
         SectionTitle("Adımlar")
-        GuideStep(1, "Otomatik başlatma", "Güvenlik > Uygulamalar > İzinler > Otomatik başlatma > RASTO'yu aç.", "Otomatik başlatmayı aç") {
+        GuideStep(1, "Otomatik başlatma", "Güvenlik > Uygulamalar > İzinler > Otomatik başlatma > ROZA'yı aç.", "Otomatik başlatmayı aç") {
             tryStart(
                 ctx,
                 Intent().setComponent(ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity")),
@@ -71,12 +71,12 @@ fun XiaomiGuideScreen(nav: NavController) {
         GuideStep(2, "Pil tasarrufu: Kısıtlama yok", "Uygulama bilgileri > Pil tasarrufu > \"Kısıtlama yok\" seç.", "Pil ayarını aç") {
             tryStart(
                 ctx,
-                Intent("miui.intent.action.HIDDEN_APPS_CONFIG_ACTIVITY").putExtra("package_name", ctx.packageName).putExtra("package_label", "RASTO"),
+                Intent("miui.intent.action.HIDDEN_APPS_CONFIG_ACTIVITY").putExtra("package_name", ctx.packageName).putExtra("package_label", "ROZA"),
                 Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}")),
                 appDetails(ctx)
             )
         }
-        GuideStep(3, "Diğer izinler", "Uygulama bilgileri > Diğer izinler: \"Arka planda çalışırken açılır pencere göster\", \"Kilit ekranında göster\" ve \"Kısayol oluştur\" izinlerini aç. Bu, RASTO'nun ekran kilitliyken arama/YouTube gibi ekranları açabilmesi için gerekir.", "Diğer izinleri aç") {
+        GuideStep(3, "Diğer izinler", "Uygulama bilgileri > Diğer izinler: \"Arka planda çalışırken açılır pencere göster\", \"Kilit ekranında göster\" ve \"Kısayol oluştur\" izinlerini aç. Bu, ROZA'nın ekran kilitliyken arama/YouTube gibi ekranları açabilmesi için gerekir.", "Diğer izinleri aç") {
             tryStart(
                 ctx,
                 Intent("miui.intent.action.APP_PERM_EDITOR").setClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity").putExtra("extra_pkgname", ctx.packageName),
@@ -84,18 +84,18 @@ fun XiaomiGuideScreen(nav: NavController) {
                 appDetails(ctx)
             )
         }
-        GuideStep(4, "Son uygulamalarda kilitle", "Son uygulamalar ekranını aç, RASTO kartına uzun bas (veya aşağı çek) ve kilit simgesine dokun. Böylece \"Tümünü temizle\" RASTO'yu kapatmaz.")
-        GuideStep(5, "Bildirimler", "RASTO'nun bildirimlerine izin ver. Kalıcı \"RASTO aktif\" bildirimi Android'in mikrofonun kullanıldığını göstermesi için zorunludur; kapatılırsa servis çalışamaz.", "Bildirim ayarlarını aç") {
+        GuideStep(4, "Son uygulamalarda kilitle", "Son uygulamalar ekranını aç, ROZA kartına uzun bas (veya aşağı çek) ve kilit simgesine dokun. Böylece \"Tümünü temizle\" ROZA'yı kapatmaz.")
+        GuideStep(5, "Bildirimler", "ROZA'nın bildirimlerine izin ver. Kalıcı \"ROZA aktif\" bildirimi Android'in mikrofonun kullanıldığını göstermesi için zorunludur; kapatılırsa servis çalışamaz.", "Bildirim ayarlarını aç") {
             tryStart(ctx, Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName), appDetails(ctx))
         }
-        GuideStep(6, "Diğer uygulamaların üzerinde göster", "RASTO'nun arka plandan ekran açabilmesi için gerekli.", "İzni aç") {
+        GuideStep(6, "Diğer uygulamaların üzerinde göster", "ROZA'nın arka plandan ekran açabilmesi için gerekli.", "İzni aç") {
             tryStart(ctx, Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}")), appDetails(ctx))
         }
         SectionTitle("Bilinen sınırlar")
         SectionCard {
             Text(
-                "• Android 14+ kuralı gereği mikrofon servisi yalnızca sen RASTO'yu açtığında (kutucuk, uygulama veya bildirim) başlayabilir. Sistem RASTO'yu tamamen kapatırsa kendiliğinden yeniden mikrofonu açamaz; bunun yerine \"RASTO durdu\" bildirimi gösterir, dokunman yeterli.\n" +
-                    "• Telefon görüşmesi sırasında RASTO mikrofonu bırakır, görüşme bitince otomatik devam eder.\n" +
+                "• Android 14+ kuralı gereği mikrofon servisi yalnızca sen ROZA'yı açtığında (kutucuk, uygulama veya bildirim) başlayabilir. Sistem ROZA'yı tamamen kapatırsa kendiliğinden yeniden mikrofonu açamaz; bunun yerine \"ROZA durdu\" bildirimi gösterir, dokunman yeterli.\n" +
+                    "• Telefon görüşmesi sırasında ROZA mikrofonu bırakır, görüşme bitince otomatik devam eder.\n" +
                     "• Ultra pil tasarrufu modu açıkken arka plan servisleri durdurulur.",
                 style = MaterialTheme.typography.bodyMedium
             )
@@ -112,10 +112,10 @@ fun PrivacyScreen(vm: MainViewModel, nav: NavController) {
         SectionCard {
             Text(
                 "• Sürekli dinleme yalnızca sen açtığında çalışır ve Android'in mikrofon göstergesiyle görünür.\n" +
-                    "• Uyandırma kelimesi tamamen telefonda algılanır. \"Rasto\" demeden önceki sesler kaydedilmez, hiçbir sunucuya gönderilmez.\n" +
+                    "• Uyandırma kelimesi tamamen telefonda algılanır. \"Roza\" demeden önceki sesler kaydedilmez, hiçbir sunucuya gönderilmez.\n" +
                     "• Komutun metne çevrilmesi: Android ses tanıma seçiliyse komut sesin cihazdaki ses tanıma servisine (genellikle Google) gider; \"Yalnızca çevrimdışı\" seçersen hiçbir ses telefondan çıkmaz.\n" +
                     "• Yapay zekâ sağlayıcı eklediysen yalnızca komut METNİ ve kısa bağlam o sağlayıcıya gönderilir.\n" +
-                    "• WhatsApp mesajları bildirimlerden okunur; istersen son 100 mesaj (en fazla 7 gün) yalnızca bu telefonda saklanır, hiçbir yere gönderilmez. Erişilebilirlik izni verirsen RASTO yalnızca WhatsApp sohbet listesini okur, sohbetlere girmez.\n" +
+                    "• WhatsApp mesajları bildirimlerden okunur; istersen son 100 mesaj (en fazla 7 gün) yalnızca bu telefonda saklanır, hiçbir yere gönderilmez. Erişilebilirlik izni verirsen ROZA yalnızca WhatsApp sohbet listesini okur, sohbetlere girmez.\n" +
                     "• Mesaj göndermek, dosya silmek, hafızayı silmek gibi işlemler her zaman onayını ister.\n" +
                     "• API anahtarları Android Keystore ile şifreli saklanır.",
                 style = MaterialTheme.typography.bodyMedium
@@ -160,9 +160,9 @@ fun AboutScreen(nav: NavController) {
     SubPage("Hakkında", nav) {
         SectionCard {
             Column {
-                Text("RASTO", style = MaterialTheme.typography.displaySmall)
+                Text("ROZA", style = MaterialTheme.typography.displaySmall)
                 Text("Sürüm ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", color = RastoColors.TextDim)
-                Text("Telefonunu yönet. Bilgiye ulaş. Sadece RASTO'ya seslen.", modifier = Modifier.padding(top = 8.dp))
+                Text("Telefonunu yönet. Bilgiye ulaş. Sadece ROZA'ya seslen.", modifier = Modifier.padding(top = 8.dp))
             }
         }
         SectionTitle("Açık kaynak ve servisler")
@@ -181,10 +181,10 @@ fun AboutScreen(nav: NavController) {
         SectionTitle("Bilinen sınırlar (dürüst liste)")
         SectionCard {
             Text(
-                "• Android, üçüncü taraf uygulamaların Wi-Fi, Bluetooth (Android 13+), mobil veri ve uçak modunu doğrudan açıp kapatmasına izin vermez; RASTO ilgili paneli açar.\n" +
+                "• Android, üçüncü taraf uygulamaların Wi-Fi, Bluetooth (Android 13+), mobil veri ve uçak modunu doğrudan açıp kapatmasına izin vermez; ROZA ilgili paneli açar.\n" +
                     "• WhatsApp'ta, bildirimden yanıtlanabilen sohbetlere mesaj doğrudan gönderilir. Diğerlerinde sohbet mesaj yazılmış olarak açılır, gönder tuşuna senin basman gerekir.\n" +
                     "• YouTube'da istenen şarkının ilk videosu doğrudan açılır. YouTube sayfa yapısını değiştirirse geçici olarak arama sonuçları açılabilir.\n" +
-                    "• Arka plandan ekran açmak için 'Diğer uygulamaların üzerinde göster' izni gerekir; yoksa RASTO dokunarak açma bildirimi gönderir.\n" +
+                    "• Arka plandan ekran açmak için 'Diğer uygulamaların üzerinde göster' izni gerekir; yoksa ROZA dokunarak açma bildirimi gönderir.\n" +
                     "• Türkçe küçük çevrimdışı modelin doğruluğu Google ses tanımadan düşüktür; internet varken komutlar Android tanıyıcıyla çözülür.",
                 style = MaterialTheme.typography.bodyMedium
             )

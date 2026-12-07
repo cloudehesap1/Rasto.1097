@@ -91,7 +91,7 @@ fun SettingsScreen(vm: MainViewModel, nav: NavController) {
         SectionCard {
             Column {
                 NavRow(Icons.Filled.Chat, "Sohbet", "Yazışma geçmişi ve yazarak konuşma") { nav.navigate("chat") }
-                NavRow(Icons.Filled.History, "Komut geçmişi", "Ne dedin, RASTO ne yaptı") { nav.navigate("history") }
+                NavRow(Icons.Filled.History, "Komut geçmişi", "Ne dedin, ROZA ne yaptı") { nav.navigate("history") }
                 NavRow(Icons.Filled.AutoAwesome, "Kurulum sihirbazı", "Temel izinleri adım adım ver") { nav.navigate("setup") }
                 NavRow(Icons.Filled.PhoneAndroid, "Telefondaki yapay zekâ (ücretsiz)", "Açık kaynak Qwen 2.5 · internetsiz çalışır") { nav.navigate("settings/ondevice") }
                 NavRow(Icons.Filled.SmartToy, "Bulut yapay zekâ (isteğe bağlı)", s.aiProvider.label) { nav.navigate("settings/ai") }
@@ -154,7 +154,7 @@ fun AiSettingsScreen(vm: MainViewModel, nav: NavController) {
         SectionCard {
             Column {
                 Text(
-                    "RASTO internet ve anahtar olmadan da yerel niyet motoruyla çalışır. Serbest konuşma, çok adımlı karmaşık istekler ve araştırma özetleri için bir yapay zekâ sağlayıcısı ekleyebilirsin. Anahtar telefonda şifreli saklanır, uygulamaya gömülü değildir.",
+                    "ROZA internet ve anahtar olmadan da yerel niyet motoruyla çalışır. Serbest konuşma, çok adımlı karmaşık istekler ve araştırma özetleri için bir yapay zekâ sağlayıcısı ekleyebilirsin. Anahtar telefonda şifreli saklanır, uygulamaya gömülü değildir.",
                     style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim
                 )
                 Picker("Sağlayıcı", s.aiProvider.label, AiProviderType.entries.toList(), { it.label }) { p -> vm.update { it.copy(aiProvider = p, aiBaseUrl = "", aiModel = "") } }
@@ -197,7 +197,7 @@ fun WakeWordScreen(vm: MainViewModel, nav: NavController) {
             Column {
                 Text("Uyandırma motoru: Vosk (Türkçe küçük model, Apache-2.0)", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Tamamen cihaz üzerinde çalışır. Sessizlikte tanıyıcı uyur, yalnızca konuşma algılanınca \"Rasto\" kelimesi aranır. Ses kaydedilmez, internete gönderilmez.",
+                    "Tamamen cihaz üzerinde çalışır. Sessizlikte tanıyıcı uyur, yalnızca konuşma algılanınca \"Roza\" kelimesi aranır. Ses kaydedilmez, internete gönderilmez.",
                     style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim
                 )
                 Spacer(Modifier.height(8.dp))
@@ -221,7 +221,7 @@ fun WakeWordScreen(vm: MainViewModel, nav: NavController) {
                 ) { v -> vm.update { it.copy(sensitivity = v) } }
                 var vars by remember { mutableStateOf(s.wakeVariants) }
                 OutlinedTextField(vars, { vars = it }, label = { Text("Ek telaffuz varyantları (virgülle)") }, modifier = Modifier.fillMaxWidth())
-                Text("Örn: rasta, rastu. Test sırasında model senin \"Rasto\"nu farklı yazıyorsa buraya ekle.", style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim)
+                Text("Örn: rasta, rastu. Test sırasında model senin \"Roza\"nu farklı yazıyorsa buraya ekle.", style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim)
                 TextButton(onClick = { vm.update { it.copy(wakeVariants = vars) } }) { Text("Kaydet") }
                 SwitchRow("Gürültü bastırma ve yankı engelleme", "Cihaz destekliyorsa açılır", s.noiseSuppression) { v -> vm.update { it.copy(noiseSuppression = v) } }
                 SwitchRow("Ekran kapalıyken işlemciyi uyanık tut", "Sınırlı (30 dk yenilenen) PARTIAL_WAKE_LOCK. Kapatırsan bazı cihazlarda ekran kapalı dinleme durabilir.", s.keepCpuAwake) { v -> vm.update { it.copy(keepCpuAwake = v) } }
@@ -231,7 +231,7 @@ fun WakeWordScreen(vm: MainViewModel, nav: NavController) {
         SectionCard {
             Column {
                 val learn by vm.learn.collectAsState()
-                Text("RASTO \"Rasto\" kelimesini senin sesinde nasıl duyduğunu öğrenir. 5 kez, bip sesinden sonra normal sesinle \"Rasto\" de. Alçak sesle de tanıması için en etkili yöntem.", style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim)
+                Text("ROZA \"Roza\" kelimesini senin sesinde nasıl duyduğunu öğrenir. 5 kez, bip sesinden sonra normal sesinle \"Roza\" de. Alçak sesle de tanıması için en etkili yöntem.", style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim)
                 if (learn.isNotBlank()) Text(learn, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 6.dp))
                 Button(onClick = { vm.learnWakeWord() }, modifier = Modifier.padding(top = 8.dp)) { Text("Sesimi öğret") }
             }
@@ -239,7 +239,7 @@ fun WakeWordScreen(vm: MainViewModel, nav: NavController) {
         SectionTitle("Canlı test")
         SectionCard {
             Column {
-                Text("\"Rasto\" de ve modelin ne duyduğunu gör. Farklı uzaklıklardan ve tonlarda dene.", style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim)
+                Text("\"Roza\" de ve modelin ne duyduğunu gör. Farklı uzaklıklardan ve tonlarda dene.", style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim)
                 Spacer(Modifier.height(8.dp))
                 Text(heard.ifBlank { "—" }, style = MaterialTheme.typography.titleMedium)
                 Text("Algılama sayısı: $det", color = RastoColors.BlueSoft)
@@ -247,7 +247,7 @@ fun WakeWordScreen(vm: MainViewModel, nav: NavController) {
                     if (!testing) Button(onClick = { vm.startWakeTest() }) { Text("Testi başlat") }
                     else OutlinedButton(onClick = { vm.stopWakeTest() }) { Text("Durdur") }
                     val word = heard.trim().split(' ').firstOrNull()?.takeIf { it.length in 3..8 && !heard.startsWith("✓") && !heard.startsWith("Hata") }
-                    if (word != null) TextButton(onClick = { vm.addVariant(word) }) { Text("\"$word\" da RASTO sayılsın") }
+                    if (word != null) TextButton(onClick = { vm.addVariant(word) }) { Text("\"$word\" da ROZA sayılsın") }
                 }
             }
         }
@@ -329,16 +329,16 @@ fun VoiceSettingsScreen(vm: MainViewModel, nav: NavController) {
             Column {
                 SwitchRow("Uyanınca \"Dinliyorum\" de", null, s.sayListening) { v -> vm.update { it.copy(sayListening = v) } }
                 SwitchRow("Uyanınca kısa bip sesi", null, s.beepOnWake) { v -> vm.update { it.copy(beepOnWake = v) } }
-                SwitchRow("Takip sorusunda tekrar dinle", "Soru sorduğunda \"Rasto\" demeden cevap verebilirsin", s.followUp) { v -> vm.update { it.copy(followUp = v) } }
-                SwitchRow("Konuşmayı \"Rasto\" diyerek kes", "RASTO konuşurken seslenince susar ve yeni komutu dinler", s.bargeIn) { v -> vm.update { it.copy(bargeIn = v) } }
-                SwitchRow("Yeni WhatsApp mesajlarını duyur", "RASTO açıkken", s.announceWhatsApp) { v -> vm.update { it.copy(announceWhatsApp = v) } }
+                SwitchRow("Takip sorusunda tekrar dinle", "Soru sorduğunda \"Roza\" demeden cevap verebilirsin", s.followUp) { v -> vm.update { it.copy(followUp = v) } }
+                SwitchRow("Konuşmayı \"Roza\" diyerek kes", "ROZA konuşurken seslenince susar ve yeni komutu dinler", s.bargeIn) { v -> vm.update { it.copy(bargeIn = v) } }
+                SwitchRow("Yeni WhatsApp mesajlarını duyur", "ROZA açıkken", s.announceWhatsApp) { v -> vm.update { it.copy(announceWhatsApp = v) } }
                 SwitchRow("Yabancı dildeki mesajları Türkçeye çevir", "Rusça, İngilizce vb. WhatsApp mesajlarını okurken Türkçesini de söyler", s.autoTranslateMessages) { v -> vm.update { it.copy(autoTranslateMessages = v) } }
                 SwitchRow("Duyururken mesaj içeriğini de oku", "Kapalıyken yalnızca gönderen söylenir", s.readWhatsAppContent) { v -> vm.update { it.copy(readWhatsAppContent = v) } }
                 SwitchRow("Sohbet ekranındaki cevapları seslendir", null, s.speakChatReplies) { v -> vm.update { it.copy(speakChatReplies = v) } }
-                SwitchRow("Bluetooth kulaklık mikrofonunu kullan", "Kulaklık bağlıyken komutu kulaklığın mikrofonundan dinler. Müzik normal kalitede çalar; yalnızca komut söylerken birkaç saniye durur. (\"Rasto\" kelimesi telefonun mikrofonundan duyulur ya da kulaklık tuşuna uzun bas.)", s.headsetMic) { v -> vm.update { it.copy(headsetMic = v) } }
+                SwitchRow("Bluetooth kulaklık mikrofonunu kullan", "Kulaklık bağlıyken komutu kulaklığın mikrofonundan dinler. Müzik normal kalitede çalar; yalnızca komut söylerken birkaç saniye durur. (\"Roza\" kelimesi telefonun mikrofonundan duyulur ya da kulaklık tuşuna uzun bas.)", s.headsetMic) { v -> vm.update { it.copy(headsetMic = v) } }
                 if (s.headsetMic) {
-                    SwitchRow("\"Rasto\" kelimesini de kulaklıktan duy", "Kulaklık bağlıyken ve müzik çalmıyorken telefon cepte olsa bile duyar. Müzik başlayınca otomatik olarak telefon mikrofonuna geçer, müzik bozulmaz. Kulaklığın şarjı biraz daha hızlı biter.", s.headsetWake) { v -> vm.update { it.copy(headsetWake = v) } }
-                    if (s.headsetWake) SwitchRow("Müzik çalarken de kulaklıktan duy", "Açarsan müzik çalarken de \"Rasto\"yu kulaklıktan duyar ama müzik telefon görüşmesi kalitesinde çalar (Bluetooth'un kendi sınırı).", s.headsetWakeMusic) { v -> vm.update { it.copy(headsetWakeMusic = v) } }
+                    SwitchRow("\"Roza\" kelimesini de kulaklıktan duy", "Kulaklık bağlıyken ve müzik çalmıyorken telefon cepte olsa bile duyar. Müzik başlayınca otomatik olarak telefon mikrofonuna geçer, müzik bozulmaz. Kulaklığın şarjı biraz daha hızlı biter.", s.headsetWake) { v -> vm.update { it.copy(headsetWake = v) } }
+                    if (s.headsetWake) SwitchRow("Müzik çalarken de kulaklıktan duy", "Açarsan müzik çalarken de \"Roza\"yu kulaklıktan duyar ama müzik telefon görüşmesi kalitesinde çalar (Bluetooth'un kendi sınırı).", s.headsetWakeMusic) { v -> vm.update { it.copy(headsetWakeMusic = v) } }
                 }
                 SwitchRow("Telefon açılınca başlatma bildirimi", "Android, mikrofon servisinin açılışta kendiliğinden başlamasına izin vermez; tek dokunuşla başlatman için bildirim gösterilir", s.bootPrompt) { v -> vm.update { it.copy(bootPrompt = v) } }
             }
@@ -432,8 +432,8 @@ fun MusicAppScreen(vm: MainViewModel, nav: NavController) {
         SectionTitle("Şarkı nerede çalsın?")
         SectionCard {
             Column {
-                ChoiceRow("Otomatik (önerilen)", "Ekran açıkken seçtiğin YouTube uygulamasında; ekran kapalı/kilitliyse ya da uygulama açılamazsa RASTO kendi çalarında arka planda çalar", s.musicPlayer == 0) { vm.update { it.copy(musicPlayer = 0) } }
-                ChoiceRow("Hep RASTO içinde (yalnızca ses)", "Video açılmaz; şarkı arka planda, ekran kapalıyken de çalar", s.musicPlayer == 1) { vm.update { it.copy(musicPlayer = 1) } }
+                ChoiceRow("Otomatik (önerilen)", "Ekran açıkken seçtiğin YouTube uygulamasında; ekran kapalı/kilitliyse ya da uygulama açılamazsa ROZA kendi çalarında arka planda çalar", s.musicPlayer == 0) { vm.update { it.copy(musicPlayer = 0) } }
+                ChoiceRow("Hep ROZA içinde (yalnızca ses)", "Video açılmaz; şarkı arka planda, ekran kapalıyken de çalar", s.musicPlayer == 1) { vm.update { it.copy(musicPlayer = 1) } }
                 ChoiceRow("Hep YouTube uygulamasında", "Ekran kapalıyken Android uygulama açtırmadığı için çalmayabilir", s.musicPlayer == 2) { vm.update { it.copy(musicPlayer = 2) } }
             }
         }

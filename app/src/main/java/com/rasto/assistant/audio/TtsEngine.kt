@@ -118,7 +118,9 @@ class TtsEngine(private val context: Context) : Speaker {
                 val id = UUID.randomUUID().toString()
                 waiting[id] = cont
                 val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, config.volume) }
-                val res = tts.speak(text, TextToSpeech.QUEUE_FLUSH, params, id)
+                // "ROZA" büyük harfle yazılsa da harf harf değil "Roza" diye okunsun
+                val spoken = text.replace(Regex("(?<![\\p{L}])ROZA(?![\\p{Lu}])"), "Roza")
+                val res = tts.speak(spoken, TextToSpeech.QUEUE_FLUSH, params, id)
                 if (res != TextToSpeech.SUCCESS) { waiting.remove(id); cont.resume(false) }
                 cont.invokeOnCancellation { waiting.remove(id); tts.stop(); speaking = false }
             }

@@ -112,7 +112,7 @@ fun HomeScreen(vm: MainViewModel, nav: NavController) {
     val stateText = when {
         !running && busy -> "DÜŞÜNÜYOR"
         !running -> "UYKU MODU"
-        status.state == AssistantState.STANDBY -> if (status.wakeReady) "BEKLEMEDE · \"RASTO\" DE" else "BEKLEMEDE"
+        status.state == AssistantState.STANDBY -> if (status.wakeReady) "BEKLEMEDE · \"ROZA\" DE" else "BEKLEMEDE"
         status.state == AssistantState.PROCESSING && status.detail.isNotBlank() -> status.detail.uppercase()
         status.state == AssistantState.ERROR -> "HATA"
         else -> status.state.label.uppercase()
@@ -122,8 +122,11 @@ fun HomeScreen(vm: MainViewModel, nav: NavController) {
         // Üst şerit
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("R A S T O", style = MaterialTheme.typography.titleLarge.copy(letterSpacing = 4.sp, fontWeight = FontWeight.Light), color = RastoColors.Text)
-                Text("KİŞİSEL YAPAY ZEKÂ", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 3.sp), color = RastoColors.CyanDim)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("R O Z A", style = MaterialTheme.typography.titleLarge.copy(letterSpacing = 4.sp, fontWeight = FontWeight.Light), color = RastoColors.Text)
+                    Box(Modifier.padding(start = 6.dp).size(6.dp).clip(CircleShape).background(RastoColors.Rose))
+                }
+                Text("KİŞİSEL YAPAY ZEKÂ", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 3.sp), color = RastoColors.RoseDim)
             }
             Box(
                 Modifier.size(44.dp).clip(CircleShape)
@@ -173,7 +176,7 @@ fun HomeScreen(vm: MainViewModel, nav: NavController) {
                 }
                 if (!running && status.lastReply.isBlank()) {
                     Text(
-                        "Sağ üstteki güç tuşuyla sürekli dinlemeyi aç ve \"Rasto\" de. Ya da çekirdeğe dokun / aşağıya yaz.",
+                        "Sağ üstteki güç tuşuyla sürekli dinlemeyi aç ve \"Roza\" de. Ya da çekirdeğe dokun / aşağıya yaz.",
                         style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -194,7 +197,7 @@ fun HomeScreen(vm: MainViewModel, nav: NavController) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { nav.navigate("chat") }) { Icon(Icons.Filled.Chat, "Konuşma geçmişi", tint = RastoColors.TextDim) }
             OutlinedTextField(
-                value = input, onValueChange = { input = it }, placeholder = { Text("RASTO'ya yaz…") },
+                value = input, onValueChange = { input = it }, placeholder = { Text("ROZA'ya yaz…") },
                 modifier = Modifier.weight(1f), shape = RoundedCornerShape(24.dp), singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = RastoColors.Cyan, unfocusedBorderColor = RastoColors.Outline)
             )

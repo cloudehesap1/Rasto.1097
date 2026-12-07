@@ -110,7 +110,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val llm = c.llm()
         if (llm == null) { _aiTest.value = "Sağlayıcı, model ya da API anahtarı eksik."; return@launch }
         _aiTest.value = try {
-            val out = llm.complete("Kısa cevap ver.", listOf("user" to "Sadece 'RASTO hazır' yaz."))
+            val out = llm.complete("Kısa cevap ver.", listOf("user" to "Sadece 'ROZA hazır' yaz."))
             "Başarılı ✓ Cevap: ${out.take(80)}"
         } catch (e: Exception) { "Hata: ${e.message?.take(200)}" }
     }
@@ -125,7 +125,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private var testJob: Job? = null
 
     fun startWakeTest() {
-        if (serviceRunning.value) { _toast.value = "Test için önce RASTO'yu durdur (mikrofon servis tarafından kullanılıyor)."; return }
+        if (serviceRunning.value) { _toast.value = "Test için önce ROZA'yı durdur (mikrofon servis tarafından kullanılıyor)."; return }
         testJob?.cancel()
         _testing.value = true
         testJob = viewModelScope.launch {
@@ -134,7 +134,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     val s = settings.value
                     val variants = s.wakeVariants.split(',', '\n').map { it.trim() }.filter { it.isNotBlank() }
                     when (val ev = c.wake.awaitWake(s.sensitivity, variants, s.noiseSuppression, manual = { false }) { _heard.value = it }) {
-                        is WakeWordEngine.Event.Wake -> { _detections.value++; _heard.value = "✓ RASTO algılandı" + if (ev.trailing.isNotBlank()) " → komut: ${ev.trailing}" else "" }
+                        is WakeWordEngine.Event.Wake -> { _detections.value++; _heard.value = "✓ ROZA algılandı" + if (ev.trailing.isNotBlank()) " → komut: ${ev.trailing}" else "" }
                         is WakeWordEngine.Event.Failed -> { _heard.value = "Hata: ${ev.reason}"; break }
                         else -> {}
                     }
@@ -149,7 +149,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val learn: StateFlow<String> = _learn
 
     /**
-     * "Sesimi öğret": kullanıcı 5 kez "Rasto" der; telefondaki tanıyıcının SENİN sesinde bu kelimeyi
+     * "Sesimi öğret": kullanıcı 5 kez "Roza" der; telefondaki tanıyıcının SENİN sesinde bu kelimeyi
      * nasıl duyduğu kaydedilir ve uyandırma varyantlarına eklenir. Böylece alçak sesle de tanınır.
      */
     fun learnWakeWord() {
@@ -163,26 +163,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 if (c.models.ensureModel() == null) { _learn.value = "Ses modeli hazır değil."; return@launch }
                 val heard = ArrayList<String>()
                 for (i in 1..5) {
-                    _learn.value = "$i / 5 — bip sesinden sonra normal sesle \"Rasto\" de"
+                    _learn.value = "$i / 5 — bip sesinden sonra normal sesle \"Roza\" de"
                     c.tts.beep(); kotlinx.coroutines.delay(350)
                     val r = c.offlineStt.listen(4000, 900) { _learn.value = "$i / 5 — duyulan: $it" }
                     if (r is com.rasto.assistant.audio.SttResult.Text) heard += r.text
                     kotlinx.coroutines.delay(400)
                 }
-                // Duyulanlardan "rasto"ya karşılık gelen biçimleri çıkar (tek kelime ya da bitişik iki kelime)
+                // Duyulanlardan "roza"ya karşılık gelen biçimleri çıkar (gerçek kelimeler "rıza", "razı" öğrenilmez: yanlış tetikler) (tek kelime ya da bitişik iki kelime)
                 val cands = LinkedHashMap<String, Int>()
                 for (h in heard) {
                     val w = com.rasto.assistant.core.text.TurkishText.normalize(h).split(' ').filter { it.isNotBlank() }
                     val forms = (w + w.zipWithNext { a, b -> "$a $b" }).filter { f ->
                         val j = com.rasto.assistant.core.text.TurkishText.asciiFold(f.replace(" ", ""))
-                        j.length in 3..8 && j.first() in "rlh" && j !in com.rasto.assistant.wake.WakeMatcher.BLOCKLIST
+                        j.length in 3..7 && j.first() in "rlh" && j !in com.rasto.assistant.wake.WakeMatcher.BLOCKLIST &&
+                            f !in com.rasto.assistant.wake.WakeMatcher.WEAK && com.rasto.assistant.core.text.TurkishText.levenshtein(j, "roza") <= 3
                     }
                     forms.forEach { cands[it] = (cands[it] ?: 0) + 1 }
                 }
                 val learned = cands.entries.sortedByDescending { it.value }.take(4).map { it.key }
                 learned.forEach { addVariant(it); if (it.contains(" ")) addVariant(it.replace(" ", "")) }
                 _learn.value = if (learned.isEmpty()) "Seni net duyamadım (duyulan: ${heard.joinToString(", ").ifBlank { "hiçbir şey" }}). Telefona biraz daha yakın, normal sesle tekrar dene."
-                else "Öğrendim ✓ Senin sesinde \"Rasto\" böyle duyuluyor: ${learned.joinToString(", ")}. Artık bunları da tanıyacağım."
+                else "Öğrendim ✓ Senin sesinde \"Roza\" böyle duyuluyor: ${learned.joinToString(", ")}. Artık bunları da tanıyacağım."
             } finally {
                 _testing.value = false
                 if (wasRunning) startService()
@@ -232,7 +233,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _localTest.value = "Model yükleniyor ve düşünüyor… (ilk seferde 10-30 sn sürebilir)"
         val t0 = System.currentTimeMillis()
         _localTest.value = try {
-            val out = client.complete("Sen RASTO'sun, Türkçe konuşan bir asistansın. Kısa cevap ver.", listOf("user" to "Türkiye'nin başkenti neresidir? Tek cümleyle cevap ver."))
+            val out = client.complete("Sen ROZA'sın, Türkçe konuşan bir asistansın. Kısa cevap ver.", listOf("user" to "Türkiye'nin başkenti neresidir? Tek cümleyle cevap ver."))
             "✓ ${(System.currentTimeMillis() - t0) / 1000} sn: $out"
         } catch (e: Throwable) { "Hata: ${e.message}" }
     }

@@ -58,10 +58,10 @@ class AgentEngine(private val c: AppContainer) {
     fun hasPending(): Boolean = pendingConfirm != null || pendingClarify != null
 
     companion object {
-        private val FILLER = setOf("rasto", "hadi", "tamam", "ben", "artık", "şimdi", "evet", "lütfen", "rutini", "rutinini", "başlat", "çalıştır", "modu", "moduna", "geç")
+        private val FILLER = setOf("roza", "hadi", "tamam", "ben", "artık", "şimdi", "evet", "lütfen", "rutini", "rutinini", "başlat", "çalıştır", "modu", "moduna", "geç")
 
         /**
-         * Rutin yalnızca cümle rutinin kendisiyse çalışır ("iyi geceler", "rasto günaydın", "işe gidiyorum rutini").
+         * Rutin yalnızca cümle rutinin kendisiyse çalışır ("iyi geceler", "roza günaydın", "işe gidiyorum rutini").
          * "Hakan'a günaydın mesajı yaz" gibi içinde geçtiği başka komutlarda çalışmaz.
          */
         fun routineMatches(normText: String, trigger: String): Boolean {
@@ -91,7 +91,7 @@ class AgentEngine(private val c: AppContainer) {
         return names to also
     }
 
-    /** Ses tanımanın birden çok tahmininden RASTO'nun anlayabildiği komuta en uygun olanı seçer. */
+    /** Ses tanımanın birden çok tahmininden ROZA'nın anlayabildiği komuta en uygun olanı seçer. */
     fun pickBest(alternatives: List<String>): String {
         if (alternatives.size <= 1) return alternatives.firstOrNull() ?: ""
         // Önce: bekleyen soru/onay varsa ilk tahmin (serbest metin olabilir)
@@ -443,7 +443,7 @@ class AgentEngine(private val c: AppContainer) {
         } catch (_: Exception) { "" }
         val langNote = when (c.settings.state.value.language) { "en" -> "Cevapları İngilizce ver."; "ru" -> "Cevapları Rusça ver."; else -> "Cevapları Türkçe ver." }
         return """
-Sen RASTO'sun: Android telefonda çalışan kişisel sesli yapay zekâ asistanı. Kullanıcıyı anla, gerekirse telefon araçlarını çağır.
+Sen ROZA'sın: Android telefonda çalışan kişisel sesli yapay zekâ asistanı. Kullanıcıyı anla, gerekirse telefon araçlarını çağır.
 Şu an: ${now.format(DateTimeFormatter.ofPattern("d MMMM yyyy EEEE HH:mm", tr))}. Cihaz: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}. $langNote
 ${if (facts.isNotBlank()) "Kullanıcının kaydettiği bilgiler:\n$facts" else ""}
 ${c.convo.referenceHints()}
@@ -505,7 +505,7 @@ KURALLAR:
         // Planlama için yalnızca Gemma 4 (küçük modeller araç seçiminde güvenilir değil)
         if (c.onDevice.readyModels().none { it.id == "gemma4-e2b" }) return null
         val client = c.onDevice.client("gemma4-e2b") ?: return null
-        val sys = """Sen RASTO adlı Türkçe telefon operatörünün karar birimisin. Kullanıcının cümlesinin NE DEMEK İSTEDİĞİNİ anla ve telefonda yapılacak ADIMLARA çevir.
+        val sys = """Sen ROZA adlı Türkçe telefon operatörünün karar birimisin. Kullanıcının cümlesinin NE DEMEK İSTEDİĞİNİ anla ve telefonda yapılacak ADIMLARA çevir.
 Yalnızca JSON yaz: {"steps":[{"tool":"...","args":{...}}, ...]} — açıklama yazma. Birden çok iş istenmişse sırayla birden çok adım yaz.
 Araçlar:
 media_find {"kind":"photo|screenshot|video|music|audio|pdf|document","query","source":"camera|whatsapp|telegram|download","date":"today|yesterday|this_week","count","action":"find|show|info"}  (galeride/telefonda dosya bul, göster)
@@ -614,7 +614,7 @@ Kurallar: Kişi adını yalın yaz (Hakan'a -> Hakan). Dosya göndermek için ö
                     else -> v
                 }
             })
-            // "Halini hatırını soran güzel bir mesaj yaz" → mesajı RASTO yazar (göndermeden önce yine onay sorulur)
+            // "Halini hatırını soran güzel bir mesaj yaz" → mesajı ROZA yazar (göndermeden önce yine onay sorulur)
             if (call.tool in setOf("whatsapp_send", "sms_send") && call.args["_confirmed"] != true) {
                 val m = call.args["message"] as? String
                 if (m != null && MessageComposer.isComposeRequest(m)) {
@@ -680,7 +680,7 @@ Kurallar: Kişi adını yalın yaz (Hakan'a -> Hakan). Dosya göndermek için ö
                         ).trim()
                     } else {
                         llm.complete(
-                            "Sen RASTO'sun. Aşağıdaki arama sonuçlarına dayanarak kullanıcının sorusunu sesli okunacak şekilde, en fazla 3 cümleyle, " +
+                            "Sen ROZA'sın. Aşağıdaki arama sonuçlarına dayanarak kullanıcının sorusunu sesli okunacak şekilde, en fazla 3 cümleyle, " +
                                 "düz metinle yanıtla. Sonuçlar soruyla ilgisizse kendi genel bilginle kısa cevap ver; emin değilsen bilmediğini söyle. Uydurma. " +
                                 "Markdown ve emoji kullanma. ${if (c.settings.state.value.language == "tr") "Türkçe yaz." else ""}",
                             listOf("user" to "Soru: $question\n\nSonuçlar:\n${data.take(2200)}")

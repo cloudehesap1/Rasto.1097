@@ -261,7 +261,7 @@ class ScreenActionTool : Tool() {
 
     override suspend fun run(ctx: ToolContext, args: ToolArgs): ToolResult {
         val svc = RastoAccessibilityService.instance
-            ?: return ToolResult.fail("Bunun için RASTO'nun erişilebilirlik iznini açman gerekiyor (Ayarlar > İzin yönetimi).")
+            ?: return ToolResult.fail("Bunun için ROZA'nın erişilebilirlik iznini açman gerekiyor (Ayarlar > İzin yönetimi).")
         val a = args.str("action") ?: "home"
         val ok = when (a) {
             "back" -> svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)

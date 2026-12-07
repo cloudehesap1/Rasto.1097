@@ -11,10 +11,10 @@ import org.vosk.Recognizer
 import kotlin.coroutines.coroutineContext
 
 /**
- * Cihaz üzerinde "RASTO" uyandırma kelimesi algılayıcı.
+ * Cihaz üzerinde "ROZA" uyandırma kelimesi algılayıcı.
  * - Ses AudioRecord ile 100 ms'lik parçalar halinde okunur.
  * - Enerji tabanlı VAD sessizlikte tanıyıcıyı hiç çalıştırmaz (pil dostu).
- * - Konuşma başlayınca Türkçe Vosk modeli yalnızca bellekte metne çevirir, metinde RASTO aranır.
+ * - Konuşma başlayınca Türkçe Vosk modeli yalnızca bellekte metne çevirir, metinde ROZA aranır (bkz. [WakeMatcher]).
  * - Hiçbir ses kaydedilmez ve hiçbir veri internete gönderilmez.
  */
 class WakeWordEngine(
@@ -47,7 +47,7 @@ class WakeWordEngine(
         val rec = try { Recognizer(model, AudioCapture.SAMPLE_RATE.toFloat()) } catch (e: Throwable) {
             return@withContext Event.Failed("Tanıyıcı başlatılamadı: ${e.message}")
         }
-        // İkinci tanıyıcı: yalnızca "rasto"ya benzeyen kelimelerle sınırlı dilbilgisi (anahtar kelime avcısı).
+        // İkinci tanıyıcı: yalnızca "roza"ya benzeyen kelimelerle sınırlı dilbilgisi (anahtar kelime avcısı).
         // Model sözlüğünde olmayan kelimeleri Vosk sessizce yok sayar.
         val grammar = try {
             Recognizer(model, AudioCapture.SAMPLE_RATE.toFloat(), grammarJson(extraVariants)).also { it.setWords(true) }
@@ -112,11 +112,12 @@ class WakeWordEngine(
                     inSpeech = false
                     val m = matcher.find(finalText) ?: if (detected) matcher.find(text) else null
                     if (m != null) return@withContext Event.Wake(m.trailing.trim())
-                    // Dilbilgisi tanıyıcısı tek başına yetmez: serbest tanıyıcı da "ra.."ya benzer bir şey duymuş olmalı
-                    if (speechFrames >= 3 && grammarHit(gText, gJson, minConf, finalText) && corroborated(finalText)) {
-                        // Komut aynı cümlede söylendiyse serbest tanıyıcıdan "rasto"dan sonrasını almaya çalış
+                    // Dilbilgisi tanıyıcısı tek başına yetmez: serbest tanıyıcı da cümle başında "roza"ya benzer bir şey duymuş olmalı
+                    if (speechFrames >= 3 && grammar != null && WakeMatcher.grammarWake(gText, confs(gJson), minConf, finalText)) {
+                        // Komut aynı cümlede söylendiyse serbest tanıyıcıdan "roza"dan sonrasını almaya çalış
                         val words = finalText.split(' ').filter { it.isNotBlank() }
-                        val trailing = if (words.size >= 3) words.drop(1).joinToString(" ") else ""
+                        val skip = if (words.size > 1 && words[0].lowercase() in WakeMatcher.LEAD_IN) 2 else 1
+                        val trailing = words.drop(skip).joinToString(" ")
                         return@withContext Event.Wake(trailing)
                     }
                     detected = false
@@ -131,24 +132,12 @@ class WakeWordEngine(
         }
     }
 
-    /** Serbest tanıyıcının metninde "rasto"ya yakın bir kelime (ya da bitişik iki kelime) var mı? */
-    private fun corroborated(free: String): Boolean {
-        val w = com.rasto.assistant.core.text.TurkishText.normalize(free).split(' ').filter { it.isNotBlank() }
-            .map { com.rasto.assistant.core.text.TurkishText.asciiFold(it) }
-        if (w.isEmpty() || w.size > 6) return false
-        val cands = w + w.zipWithNext { a, b -> a + b }
-        return cands.any { t -> t.length in 4..7 && (t.startsWith("ra") || t.startsWith("re") || t.startsWith("ro")) &&
-            com.rasto.assistant.core.text.TurkishText.levenshtein(t, "rasto") <= 2 }
-    }
-
     private fun display(free: String, gram: String): String =
         if (gram.isBlank() || gram == "[unk]") free else "$free   [anahtar: $gram]"
 
     private fun grammarJson(extra: List<String>): String {
-        val words = linkedSetOf(
-            "rasto", "rasta", "rastu", "rastı", "rasti", "rastö", "raston", "rastom", "rasdo", "rosto", "resto",
-            "rast o", "ras to", "rast u", "raz to", "ras do", "rasa o"
-        )
+        // Sözlükte olmayan kelimeleri ("roza") Vosk yok sayar; ölçümde modelin "Roza" için seçtiği biçimler: rosa, rozet
+        val words = linkedSetOf("roza", "rosa", "rozet", "roze", "rose", "ro za", "ro sa")
         extra.forEach { if (it.isNotBlank()) words.add(it.trim().lowercase()) }
         val arr = org.json.JSONArray()
         words.forEach { arr.put(it) }
@@ -156,32 +145,12 @@ class WakeWordEngine(
         return arr.toString()
     }
 
-    /**
-     * Dilbilgisi tanıyıcısı "rasto" benzeri bir şey çıkardı mı? Güven puanı yeterli mi?
-     * Uzun cümlelerin ortasında geçen tek "rast" kelimesi uyandırmaz.
-     */
-    private fun grammarHit(gText: String, gJson: String?, minConf: Double, freeText: String): Boolean {
-        val t = gText.replace("[unk]", " ").trim()
-        if (t.isBlank()) return false
-        val joined = t.replace(" ", "")
-        val strong = joined in setOf("rasto", "rasta", "rastu", "rastö", "raston", "rastom", "rasdo", "razto", "rosto", "rasao")
-        val weak = joined in setOf("rastı", "rasti", "resto")
-        if (!strong && !weak) return false
-        if (gJson == null) return strong // kısmi sonuçta yalnızca güçlü eşleşme
-        val freeCount = freeText.split(' ').count { it.isNotBlank() }
-        // "rast", "ras" gibi gerçek kelimeler yalnızca tek başına söylendiyse sayılır
-        if (weak && freeCount > 2) return false
-        val confs = try {
-            val arr = JSONObject(gJson).optJSONArray("result")
-            if (arr == null) emptyList() else (0 until arr.length()).map { arr.getJSONObject(it) }
-                .filter { it.optString("word") != "[unk]" }.map { it.optDouble("conf", 0.0) }
-        } catch (_: Exception) { emptyList() }
-        val conf = if (confs.isEmpty()) 0.0 else confs.average()
-        val freeWords = freeText.split(' ').count { it.isNotBlank() }
-        val need = if (weak) minConf + 0.15 else minConf
-        // Serbest metin çok uzunsa (normal konuşma) daha yüksek güven iste
-        return conf >= (if (freeWords > 4) need + 0.1 else need)
-    }
+    /** Dilbilgisi sonucundaki (unk dışı) kelimelerin güven puanları */
+    private fun confs(gJson: String): List<Double> = try {
+        val arr = JSONObject(gJson).optJSONArray("result")
+        if (arr == null) emptyList() else (0 until arr.length()).map { arr.getJSONObject(it) }
+            .filter { it.optString("word") != "[unk]" }.map { it.optDouble("conf", 0.0) }
+    } catch (_: Exception) { emptyList() }
 
     /** Model yoksa yalnızca elle tetikleme beklenir. */
     private suspend fun manualOnly(manual: () -> Boolean): Event {

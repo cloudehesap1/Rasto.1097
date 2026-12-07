@@ -504,7 +504,7 @@ class PhoneModeTool : Tool() {
                     ToolResult.ok(when (am.ringerMode) { AudioManager.RINGER_MODE_SILENT -> "Telefon sessize alındı."; AudioManager.RINGER_MODE_VIBRATE -> "Telefon titreşime alındı."; else -> "Telefon normal (sesli) moda alındı." })
                 } catch (e: SecurityException) {
                     ActivityLauncher.launch(app, Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
-                    ToolResult.fail("Bunun için RASTO'ya Rahatsız Etmeyin erişimi vermelisin; izin ekranını açtım.")
+                    ToolResult.fail("Bunun için ROZA'ya Rahatsız Etmeyin erişimi vermelisin; izin ekranını açtım.")
                 }
             }
             "dnd" -> {

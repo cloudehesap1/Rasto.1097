@@ -68,7 +68,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 val r = c.db.reminders().byId(id) ?: return@launch
                 if (r.done) return@launch
                 c.db.reminders().update(r.copy(done = true))
-                Notifications.alert(context, "RASTO hatırlatıyor", r.text)
+                Notifications.alert(context, "ROZA hatırlatıyor", r.text)
                 if (c.controller.serviceRunning.value) {
                     c.controller.speak("Hatırlatma: ${r.text}")
                 }
@@ -96,7 +96,7 @@ class BootReceiver : BroadcastReceiver() {
                         context, 11, Intent(context, com.rasto.assistant.TileTrampolineActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                         android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT
                     )
-                    Notifications.alert(context, "RASTO hazır", "Sürekli dinlemeyi başlatmak için dokun.", pi, Notifications.ID_RESTART)
+                    Notifications.alert(context, "ROZA hazır", "Sürekli dinlemeyi başlatmak için dokun.", pi, Notifications.ID_RESTART)
                 }
             } catch (_: Exception) {
             } finally { pending.finish() }

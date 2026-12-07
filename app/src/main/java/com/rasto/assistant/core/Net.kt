@@ -14,7 +14,7 @@ class HttpException(val code: Int, val body: String) : IOException("HTTP $code: 
 
 /** Bağımlılıksız küçük HTTP istemcisi. */
 object Net {
-    private const val UA = "RASTO-Android-Assistant/1.0"
+    private const val UA = "ROZA-Android-Assistant/1.0"
 
     fun enc(s: String): String = URLEncoder.encode(s, "UTF-8")
 

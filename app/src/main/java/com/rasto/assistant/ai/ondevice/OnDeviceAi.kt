@@ -26,7 +26,7 @@ class OnDeviceAi(private val context: Context, private val scope: CoroutineScope
 
     sealed class State {
         data object NotDownloaded : State()
-        /** note: neden ilerlemediği (Wi-Fi bekleniyor vb.); direct: RASTO'nun kendi indiricisi */
+        /** note: neden ilerlemediği (Wi-Fi bekleniyor vb.); direct: ROZA'nın kendi indiricisi */
         data class Downloading(val progress: Float, val note: String = "", val direct: Boolean = false) : State()
         data object Ready : State()
         data class Error(val message: String) : State()
@@ -61,7 +61,7 @@ class OnDeviceAi(private val context: Context, private val scope: CoroutineScope
         val dm = context.getSystemService(DownloadManager::class.java) ?: return
         fileOf(m).delete()
         val req = DownloadManager.Request(Uri.parse("https://huggingface.co/${m.repo}/resolve/main/${m.file}?download=true"))
-            .setTitle("RASTO yapay zekâ modeli")
+            .setTitle("ROZA yapay zekâ modeli")
             .setDescription(m.title)
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setDestinationUri(Uri.fromFile(fileOf(m)))
@@ -116,7 +116,7 @@ class OnDeviceAi(private val context: Context, private val scope: CoroutineScope
     private fun partOf(m: ModelInfo) = File(dir, m.file + ".part")
 
     /**
-     * RASTO'nun kendi indiricisi: mobil veriyle de indirir, kopan bağlantıda kaldığı yerden devam eder.
+     * ROZA'nın kendi indiricisi: mobil veriyle de indirir, kopan bağlantıda kaldığı yerden devam eder.
      * Sistem indirme yöneticisi "Wi-Fi bekleniyor"da takılırsa kullanılır.
      */
     fun downloadDirect(id: String) {

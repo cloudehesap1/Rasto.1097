@@ -205,7 +205,7 @@ suspend fun directAnswer(ctx: ToolContext, q: String, prefix: String): ToolResul
     val llm = ctx.c.answerLlm() ?: return null
     return try {
         val out = llm.complete(
-            "Sen RASTO'sun, Türkçe konuşan yardımcı bir asistansın. Soruya en fazla 3 cümleyle, sade ve doğru cevap ver. Emin değilsen bilmediğini söyle. Markdown kullanma.",
+            "Sen ROZA'sın, Türkçe konuşan yardımcı bir asistansın. Soruya en fazla 3 cümleyle, sade ve doğru cevap ver. Emin değilsen bilmediğini söyle. Markdown kullanma.",
             listOf("user" to q)
         ).trim()
         if (out.isBlank() || (llm.onDevice && !WebSnippets.relevant(q, out))) null else ToolResult(true, prefix + out, out, informational = false)

@@ -29,7 +29,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * JARVIS tarzı RASTO çekirdeği: dönen HUD halkaları, ölçek çizgileri, ışıyan merkez ve
+ * JARVIS tarzı ROZA çekirdeği: dönen HUD halkaları, ölçek çizgileri, ışıyan merkez ve
  * duruma göre değişen animasyon. Yalnızca Canvas çizimi kullanır (düşük donanımda da akıcı).
  */
 @Composable

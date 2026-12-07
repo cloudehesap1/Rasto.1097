@@ -89,9 +89,9 @@ object YouTubeAudio {
 }
 
 /**
- * RASTO'nun kendi müzik çaları: ekran kapalı/kilitliyken de arka planda çalar.
+ * ROZA'nın kendi müzik çaları: ekran kapalı/kilitliyken de arka planda çalar.
  * Medya oturumu sayesinde kulaklık tuşları ve "müziği durdur / devam et" komutları çalışır.
- * Ses odağını kendisi yönetir: "Rasto" deyince durur, iş bitince devam eder.
+ * Ses odağını kendisi yönetir: "Roza" deyince durur, iş bitince devam eder.
  */
 object RastoPlayer {
     private var player: ExoPlayer? = null

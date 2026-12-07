@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">RASTO</string>
-    <string name="slogan">Telefonunu yönet. Bilgiye ulaş. Sadece RASTO\'ya seslen.</string>
-    <string name="accessibility_desc">RASTO bu izni yalnızca "son WhatsApp mesajımı oku" dediğinde WhatsApp sohbet listesindeki son mesaj önizlemelerini okumak için kullanır. Ayrıca açtığı uygulamanın gerçekten ekrana gelip gelmediğini kontrol eder. Yalnızca sen bir WhatsApp mesajını sesli olarak ONAYLADIĞINDA, o sohbette gönder tuşuna basar. Mesaj okumak için sohbetlerin içine girmez, başka uygulamaların içeriğini okumaz.</string>
+    <string name="app_name">ROZA</string>
+    <string name="slogan">Telefonunu yönet. Bilgiye ulaş. Sadece ROZA\'ya seslen.</string>
+    <string name="accessibility_desc">ROZA bu izni yalnızca "son WhatsApp mesajımı oku" dediğinde WhatsApp sohbet listesindeki son mesaj önizlemelerini okumak için kullanır. Ayrıca açtığı uygulamanın gerçekten ekrana gelip gelmediğini kontrol eder. Yalnızca sen bir WhatsApp mesajını sesli olarak ONAYLADIĞINDA, o sohbette gönder tuşuna basar. Mesaj okumak için sohbetlerin içine girmez, başka uygulamaların içeriğini okumaz.</string>
 </resources>

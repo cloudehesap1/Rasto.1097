@@ -113,7 +113,7 @@ fun ChatScreen(vm: MainViewModel) {
         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = input, onValueChange = { input = it },
-                placeholder = { Text("RASTO'ya yaz…") },
+                placeholder = { Text("ROZA'ya yaz…") },
                 modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp), maxLines = 4
             )
             IconButton(onClick = {
@@ -183,7 +183,7 @@ fun MemoryScreen(vm: MainViewModel) {
         LazyColumn(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when (tab) {
                 0 -> {
-                    if (facts.isEmpty()) item { Text("\"Rasto, benim sevdiğim müzik türü Slav müziği\" gibi söylediklerin burada saklanır. Rehber takma adı için: annem = Rehberdeki İsim", color = RastoColors.TextDim) }
+                    if (facts.isEmpty()) item { Text("\"Roza, benim sevdiğim müzik türü Slav müziği\" gibi söylediklerin burada saklanır. Rehber takma adı için: annem = Rehberdeki İsim", color = RastoColors.TextDim) }
                     items(facts, key = { it.id }) { f ->
                         SectionCard {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -198,7 +198,7 @@ fun MemoryScreen(vm: MainViewModel) {
                     }
                 }
                 1 -> {
-                    if (notes.isEmpty()) item { Text("\"Rasto, not al: yarın ekmek al\" diyerek not ekleyebilirsin.", color = RastoColors.TextDim) }
+                    if (notes.isEmpty()) item { Text("\"Roza, not al: yarın ekmek al\" diyerek not ekleyebilirsin.", color = RastoColors.TextDim) }
                     items(notes, key = { it.id }) { n ->
                         SectionCard {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -213,7 +213,7 @@ fun MemoryScreen(vm: MainViewModel) {
                     }
                 }
                 else -> {
-                    if (reminders.isEmpty()) item { Text("\"Rasto, 20 dakika sonra ilacımı hatırlat\" diyebilirsin.", color = RastoColors.TextDim) }
+                    if (reminders.isEmpty()) item { Text("\"Roza, 20 dakika sonra ilacımı hatırlat\" diyebilirsin.", color = RastoColors.TextDim) }
                     items(reminders, key = { it.id }) { r ->
                         SectionCard {
                             Row(verticalAlignment = Alignment.CenterVertically) {

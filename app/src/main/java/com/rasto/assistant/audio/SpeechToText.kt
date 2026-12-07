@@ -37,7 +37,7 @@ interface SpeechToText {
 
 /** Android'in sistem ses tanıma servisi (genellikle Google). Türkçe doğruluğu yüksektir. */
 class AndroidSpeechToText(private val context: Context, private val localeTag: () -> String) : SpeechToText {
-    /** Tanımaya ipucu olarak verilen kelimeler (rehberdeki adlar, "Rasto", uygulama adları) — Android 13+ */
+    /** Tanımaya ipucu olarak verilen kelimeler (rehberdeki adlar, "Roza", uygulama adları) — Android 13+ */
     @Volatile var biasing: List<String> = emptyList()
 
     fun available(): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
@@ -176,7 +176,7 @@ class OfflineSpeechToText(
 }
 
 /**
- * Gemma 4 ile dinleme: sesi RASTO kendisi kaydeder (kısık sesi yükselterek), konuşma bitince
+ * Gemma 4 ile dinleme: sesi ROZA kendisi kaydeder (kısık sesi yükselterek), konuşma bitince
  * telefondaki Gemma 4 modeline yazıya çevirtir. İnternet gerekmez; model indirilmiş olmalı.
  */
 class GemmaSpeechToText(

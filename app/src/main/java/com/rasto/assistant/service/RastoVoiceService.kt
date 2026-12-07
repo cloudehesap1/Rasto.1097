@@ -40,7 +40,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * RASTO'nun kalbi: mikrofon türünde ön plan servisi.
+ * ROZA'nın kalbi: mikrofon türünde ön plan servisi.
  * Android 14+ kuralı gereği yalnızca uygulama görünürken (ana ekran, kutucuk trampolini, bildirim) başlatılır.
  * Ekran kapalı / kilitliyken de çalışmaya devam eder; durunca bütün ses kaynaklarını ve wake lock'u bırakır.
  */
@@ -91,7 +91,7 @@ class RastoVoiceService : Service() {
     private fun goForeground(): Boolean {
         if (!AudioCapture.hasPermission(this)) {
             c.controller.setServiceRunning(false)
-            Notifications.alert(this, "RASTO başlatılamadı", "Mikrofon izni gerekiyor. Uygulamayı açıp izin ver.")
+            Notifications.alert(this, "ROZA başlatılamadı", "Mikrofon izni gerekiyor. Uygulamayı açıp izin ver.")
             return false
         }
         return try {
@@ -104,8 +104,8 @@ class RastoVoiceService : Service() {
             // Android 12+/14+: arka plandan mikrofon servisi başlatılamaz (ör. sistem yeniden başlattıysa)
             c.controller.setServiceRunning(false)
             Notifications.alert(
-                this, "RASTO durdu",
-                "Android, RASTO'nun arka planda mikrofonu yeniden açmasına izin vermedi. Yeniden başlatmak için dokun.",
+                this, "ROZA durdu",
+                "Android, ROZA'nın arka planda mikrofonu yeniden açmasına izin vermedi. Yeniden başlatmak için dokun.",
                 restartIntent(), Notifications.ID_RESTART
             )
             false
@@ -121,7 +121,7 @@ class RastoVoiceService : Service() {
         val st = c.controller.status.value
         val text = when {
             st.pausedForCall -> "Görüşme sürüyor, mikrofon serbest bırakıldı"
-            st.state == AssistantState.STANDBY && st.wakeReady -> "Hazır · \"Rasto\" demen yeterli"
+            st.state == AssistantState.STANDBY && st.wakeReady -> "Hazır · \"Roza\" demen yeterli"
             st.state == AssistantState.STANDBY -> "Hazır · Dinlemek için 'Dinle'ye dokun"
             st.detail.isNotBlank() -> "${st.state.label} · ${st.detail}"
             else -> st.state.label
@@ -131,7 +131,7 @@ class RastoVoiceService : Service() {
         val stop = PendingIntent.getService(this, 2, Intent(this, RastoVoiceService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, Notifications.CH_SERVICE)
             .setSmallIcon(R.drawable.ic_rasto_notification)
-            .setContentTitle("RASTO aktif")
+            .setContentTitle("ROZA aktif")
             .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -166,7 +166,7 @@ class RastoVoiceService : Service() {
         wakeLock = null
     }
 
-    /** "Rasto" kelimesi kulaklık mikrofonundan mı dinlensin */
+    /** "Roza" kelimesi kulaklık mikrofonundan mı dinlensin */
     @Volatile private var lastMusicAt = 0L
     @Volatile private var lastTurnAt = 0L
 
@@ -206,7 +206,7 @@ class RastoVoiceService : Service() {
                     while (com.rasto.assistant.camera.CameraBridge.isRecording && scope.isActive) delay(500)
                     continue
                 }
-                // Kulaklık bağlıysa "Rasto"yu kulaklıktan dinle; müzik başlayınca/bitince mikrofonu otomatik değiştir
+                // Kulaklık bağlıysa "Roza"yı kulaklıktan dinle; müzik başlayınca/bitince mikrofonu otomatik değiştir
                 val useHs = wantHeadsetWake(s)
                 if (useHs) HeadsetMic.start(this) else HeadsetMic.stop(this)
                 var reroute = false
@@ -250,7 +250,7 @@ class RastoVoiceService : Service() {
                         errors++
                         ctl.setState(AssistantState.ERROR, ev.reason)
                         if (errors >= 5) {
-                            Notifications.alert(this, "RASTO durduruldu", "Mikrofon art arda açılamadı: ${ev.reason}")
+                            Notifications.alert(this, "ROZA durduruldu", "Mikrofon art arda açılamadı: ${ev.reason}")
                             break
                         }
                         delay(1500L * errors)
@@ -380,7 +380,7 @@ class RastoVoiceService : Service() {
                 }
             }
             return when (r) {
-                // Google birden çok tahmin verir: RASTO'nun anladığı komuta uyanı seç
+                // Google birden çok tahmin verir: ROZA'nın anladığı komuta uyanı seç
                 is SttResult.Text -> if (r.alternatives.size > 1) c.agent.pickBest(r.alternatives) else r.text
                 SttResult.NoSpeech -> null
                 is SttResult.Error -> {
@@ -398,12 +398,12 @@ class RastoVoiceService : Service() {
     }
 
     private var biasAt = 0L
-    /** Google ses tanımaya rehberdeki adları ve RASTO kelimelerini ipucu olarak ver (10 dakikada bir yenilenir). */
+    /** Google ses tanımaya rehberdeki adları ve ROZA kelimelerini ipucu olarak ver (10 dakikada bir yenilenir). */
     private fun refreshBiasing() {
         if (System.currentTimeMillis() - biasAt < 10 * 60_000 && c.androidStt.biasing.isNotEmpty()) return
         biasAt = System.currentTimeMillis()
         val words = LinkedHashSet<String>()
-        words += listOf("Rasto", "WhatsApp", "Telegram", "YouTube", "selfie", "fener", "alarm", "hatırlat", "mesaj", "gönder", "yaz", "ara")
+        words += listOf("Roza", "WhatsApp", "Telegram", "YouTube", "selfie", "fener", "alarm", "hatırlat", "mesaj", "gönder", "yaz", "ara")
         try {
             com.rasto.assistant.tools.Contacts.load(this).forEach {
                 words += it.name
@@ -415,11 +415,13 @@ class RastoVoiceService : Service() {
         c.androidStt.biasing = words.toList()
     }
 
-    /** Konuşurken kullanıcı "Rasto" derse konuşmayı keser (barge-in). */
+    /** Konuşurken kullanıcı "Roza" derse konuşmayı keser (barge-in). */
     private suspend fun speakWithBargeIn(text: String, s: AppSettings): Boolean {
         if (text.isBlank()) return false
         val ctl = c.controller
-        if (!s.bargeIn || c.models.loadedModel() == null) { ctl.speak(text); return false }
+        // Cevabın içinde "Roza" geçiyorsa mikrofon hoparlörden kendi adını duyup sözünü kesmesin
+        val saysOwnName = Regex("(?i)(^|[^\\p{L}])(roza|rosa)").containsMatchIn(text)
+        if (!s.bargeIn || saysOwnName || c.models.loadedModel() == null) { ctl.speak(text); return false }
         return coroutineScope {
             val speakJob = async { ctl.speak(text) }
             val wakeJob = async {

@@ -12,7 +12,7 @@ import kotlinx.coroutines.delay
  * Bluetooth kulaklık mikrofonunu YALNIZCA komut dinlenirken açar.
  *
  * Klasik Bluetooth'ta müzik (A2DP, yüksek kalite) ile kulaklık mikrofonu (HFP/SCO, telefon kalitesi)
- * aynı anda çalışamaz. Bu yüzden: müzik normal kalitede çalar; "Rasto" duyulunca müzik zaten duraklatılır,
+ * aynı anda çalışamaz. Bu yüzden: müzik normal kalitede çalar; "Roza" duyulunca müzik zaten duraklatılır,
  * kulaklık mikrofonu birkaç saniyeliğine açılır, komut dinlenir, mikrofon kapatılır ve müzik
  * normal kalitede devam eder.
  */

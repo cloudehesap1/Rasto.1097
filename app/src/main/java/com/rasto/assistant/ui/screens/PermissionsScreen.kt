@@ -77,8 +77,8 @@ private fun items(): List<PermItem> = buildList {
         )
     )
     add(PermItem("Bildirim erişimi (WhatsApp)", "WhatsApp mesajlarını okumak ve bildirimden yanıtlamak için. İstediğin zaman kapatabilirsin.", { WhatsAppStore.listenerEnabled(it) }, intent = { Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) }))
-    add(PermItem("WhatsApp okuyucu (erişilebilirlik)", "Okuduğun mesajlar dahil WhatsApp'taki son mesajı okuyabilmek için. Yalnızca WhatsApp sohbet listesini okur, sohbetlere girmez. Listede RASTO'yu bulamazsan: Uygulama bilgileri > sağ üst ⋮ > 'Kısıtlanmış ayarlara izin ver'.", { com.rasto.assistant.access.RastoAccessibilityService.isEnabled(it) }, intent = { Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS) }))
-    add(PermItem("Diğer uygulamaların üzerinde göster", "RASTO arka plandayken YouTube, arama ekranı, ayarlar gibi ekranları açabilmesi için. Xiaomi'de ayrıca 'Arka planda açılır pencere' iznini aç.", { Settings.canDrawOverlays(it) }, intent = { Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkgUri(it)) }))
+    add(PermItem("WhatsApp okuyucu (erişilebilirlik)", "Okuduğun mesajlar dahil WhatsApp'taki son mesajı okuyabilmek için. Yalnızca WhatsApp sohbet listesini okur, sohbetlere girmez. Listede ROZA'yı bulamazsan: Uygulama bilgileri > sağ üst ⋮ > 'Kısıtlanmış ayarlara izin ver'.", { com.rasto.assistant.access.RastoAccessibilityService.isEnabled(it) }, intent = { Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS) }))
+    add(PermItem("Diğer uygulamaların üzerinde göster", "ROZA arka plandayken YouTube, arama ekranı, ayarlar gibi ekranları açabilmesi için. Xiaomi'de ayrıca 'Arka planda açılır pencere' iznini aç.", { Settings.canDrawOverlays(it) }, intent = { Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkgUri(it)) }))
     add(PermItem("Pil optimizasyonundan muaf", "Ekran kapalıyken servisin kapatılmaması için.", { it.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(it.packageName) }, intent = { Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkgUri(it)) }))
     add(PermItem("Sistem ayarlarını değiştirme", "Ekran parlaklığını ayarlamak için.", { Settings.System.canWrite(it) }, intent = { Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, pkgUri(it)) }))
     if (Build.VERSION.SDK_INT >= 30) add(PermItem("Tüm dosyalara erişim", "PDF ve belgeleri bulmak, kullanıcının onayıyla silmek için. İsteğe bağlı.", { Environment.isExternalStorageManager() }, intent = { Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, pkgUri(it)) }))
@@ -100,16 +100,16 @@ fun PermissionsScreen(vm: MainViewModel, nav: NavController) {
     val list = remember(tick) { items() }
 
     SubPage("İzin yönetimi", nav) {
-        Text("Her izin tek bir özellik için kullanılır. Vermediğin izinlerde RASTO o özelliği yapamadığını açıkça söyler.", style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim)
+        Text("Her izin tek bir özellik için kullanılır. Vermediğin izinlerde ROZA o özelliği yapamadığını açıkça söyler.", style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim)
         SectionTitle("Hızlı ayarlar kutucuğu")
         SectionCard {
             Column {
-                Text("Bildirim panelini aşağı kaydır → kalem/düzenle simgesi → RASTO kutucuğunu sürükleyip ekle.", style = MaterialTheme.typography.bodyMedium)
+                Text("Bildirim panelini aşağı kaydır → kalem/düzenle simgesi → ROZA kutucuğunu sürükleyip ekle.", style = MaterialTheme.typography.bodyMedium)
                 if (Build.VERSION.SDK_INT >= 33) {
                     Button(onClick = {
                         val sbm = ctx.getSystemService(StatusBarManager::class.java)
                         sbm?.requestAddTileService(
-                            ComponentName(ctx, RastoTileService::class.java), "RASTO",
+                            ComponentName(ctx, RastoTileService::class.java), "ROZA",
                             Icon.createWithResource(ctx, R.drawable.ic_tile), ctx.mainExecutor
                         ) { }
                     }, modifier = Modifier.padding(top = 8.dp)) { Text("Kutucuğu otomatik ekle") }
@@ -119,7 +119,7 @@ fun PermissionsScreen(vm: MainViewModel, nav: NavController) {
         SectionTitle("Varsayılan dijital asistan (isteğe bağlı)")
         SectionCard {
             Column {
-                Text("RASTO'yu varsayılan asistan seçersen ana ekran / güç tuşuna uzun basınca doğrudan dinlemeye başlar. Not: Android, sistem düzeyindeki \"Hey Google\" tarzı donanım uyandırmayı yalnızca üretici uygulamalarına açar; RASTO'nun sürekli uyandırması kendi ön plan servisiyle çalışır.", style = MaterialTheme.typography.bodyMedium)
+                Text("ROZA'yı varsayılan asistan seçersen ana ekran / güç tuşuna uzun basınca doğrudan dinlemeye başlar. Not: Android, sistem düzeyindeki \"Hey Google\" tarzı donanım uyandırmayı yalnızca üretici uygulamalarına açar; ROZA'nın sürekli uyandırması kendi ön plan servisiyle çalışır.", style = MaterialTheme.typography.bodyMedium)
                 OutlinedButton(onClick = {
                     val i = Intent(Settings.ACTION_VOICE_INPUT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     try { ctx.startActivity(i) } catch (_: Exception) {

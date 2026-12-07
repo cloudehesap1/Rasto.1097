@@ -31,7 +31,7 @@ class RastoTileService : TileService() {
         val tile = qsTile ?: return
         val running = RastoApp.c.controller.serviceRunning.value
         tile.state = if (running) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        tile.label = "RASTO"
+        tile.label = "ROZA"
         if (Build.VERSION.SDK_INT >= 29) tile.subtitle = if (running) "Dinliyor" else "Kapalı"
         tile.icon = Icon.createWithResource(this, R.drawable.ic_tile)
         tile.updateTile()

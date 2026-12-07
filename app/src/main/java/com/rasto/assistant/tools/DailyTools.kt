@@ -58,7 +58,7 @@ class AlarmTool : Tool() {
             putExtra(AlarmClock.EXTRA_HOUR, target.hour)
             putExtra(AlarmClock.EXTRA_MINUTES, target.minute)
             putExtra(AlarmClock.EXTRA_SKIP_UI, true)
-            putExtra(AlarmClock.EXTRA_MESSAGE, args.str("label") ?: "RASTO")
+            putExtra(AlarmClock.EXTRA_MESSAGE, args.str("label") ?: "ROZA")
         }
         val o = ActivityLauncher.launch(ctx.app, intent, "Alarm: ${hm(target)}", verify = false)
         if (o == ActivityLauncher.Outcome.NOT_FOUND) return ToolResult.fail("Telefonda alarm kurabilecek bir saat uygulaması bulunamadı.")
@@ -80,7 +80,7 @@ class TimerTool : Tool() {
         val intent = Intent(AlarmClock.ACTION_SET_TIMER).apply {
             putExtra(AlarmClock.EXTRA_LENGTH, s)
             putExtra(AlarmClock.EXTRA_SKIP_UI, true)
-            putExtra(AlarmClock.EXTRA_MESSAGE, args.str("label") ?: "RASTO")
+            putExtra(AlarmClock.EXTRA_MESSAGE, args.str("label") ?: "ROZA")
         }
         val o = ActivityLauncher.launch(ctx.app, intent, "Zamanlayıcı", verify = false)
         if (o == ActivityLauncher.Outcome.NOT_FOUND) return ToolResult.fail("Zamanlayıcıyı destekleyen bir saat uygulaması bulunamadı.")
@@ -284,10 +284,10 @@ class UnitConvertTool : Tool() {
 
 class AssistantControlTool : Tool() {
     override val name = "assistant_control"
-    override val description = "RASTO'nun kendisini kontrol eder: konuşmayı durdur, dinlemeyi kapat, son cevabı tekrarla"
+    override val description = "ROZA'nın kendisini kontrol eder: konuşmayı durdur, dinlemeyi kapat, son cevabı tekrarla"
     override val params = listOf(Param("action", ParamType.STRING, "işlem", true, listOf("stop_speaking", "disable", "repeat")))
     override suspend fun run(ctx: ToolContext, args: ToolArgs): ToolResult = when (args.str("action")) {
-        "disable" -> { ctx.c.controller.requestDisable(); ToolResult.ok("Dinlemeyi kapatıyorum. Tekrar açmak için hızlı ayarlardaki RASTO kutucuğuna dokun.") }
+        "disable" -> { ctx.c.controller.requestDisable(); ToolResult.ok("Dinlemeyi kapatıyorum. Tekrar açmak için hızlı ayarlardaki ROZA kutucuğuna dokun.") }
         "repeat" -> ToolResult.ok(ctx.c.controller.lastSpokenReply().ifBlank { "Henüz söylediğim bir şey yok." })
         else -> { ctx.c.controller.stopSpeaking(); ToolResult.ok("") }
     }

@@ -8,7 +8,7 @@ import android.media.session.PlaybackState
 import com.rasto.assistant.service.RastoNotificationListener
 
 /**
- * "Rasto" denince çalan müziği TAMAMEN durdurur, konuşma bitince kaldığı yerden devam ettirir.
+ * "Roza" denince çalan müziği TAMAMEN durdurur, konuşma bitince kaldığı yerden devam ettirir.
  * Ses odağına uymayan (sesi kısıp çalmaya devam eden) uygulamalar için medya oturumu üzerinden doğrudan "duraklat" gönderir.
  * Bildirim erişimi açık değilse yalnızca ses odağı kullanılır.
  */

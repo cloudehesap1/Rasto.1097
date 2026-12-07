@@ -72,7 +72,7 @@ object CameraBridge {
         val i = Intent(context, CameraCaptureActivity::class.java)
             .putExtra("front", front).putExtra("delay", delaySec).putExtra("video", video)
             .putExtra("duration", durationSec ?: 0)
-        val o = ActivityLauncher.launch(context, i, "RASTO kamera")
+        val o = ActivityLauncher.launch(context, i, "ROZA kamera")
         if (o != ActivityLauncher.Outcome.OPENED && o != ActivityLauncher.Outcome.OPENED_LOCKED && o != ActivityLauncher.Outcome.UNVERIFIED) {
             pending = null
             return Result.Failed(if (o == ActivityLauncher.Outcome.NOTIFIED) "kamera ekranı arka planda açılamadı, bildirimden dokun" else "kamera ekranı açılamadı")
@@ -91,7 +91,7 @@ object CameraBridge {
 }
 
 /**
- * RASTO'nun kendi kamera ekranı (CameraX): geri sayım, sesli sayma, fotoğraf/video, galeriye kayıt.
+ * ROZA'nın kendi kamera ekranı (CameraX): geri sayım, sesli sayma, fotoğraf/video, galeriye kayıt.
  * Ekran kilitliyken de açılır (kilidi açmaz; yalnızca kamera görünür).
  */
 class CameraCaptureActivity : ComponentActivity() {
@@ -156,11 +156,11 @@ class CameraCaptureActivity : ComponentActivity() {
 
     private fun takePhoto(ic: ImageCapture) {
         status.value = "Çekiliyor…"
-        val name = "RASTO_${stamp()}.jpg"
+        val name = "ROZA_${stamp()}.jpg"
         val cv = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
             put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
-            if (Build.VERSION.SDK_INT >= 29) put(MediaStore.MediaColumns.RELATIVE_PATH, "DCIM/RASTO")
+            if (Build.VERSION.SDK_INT >= 29) put(MediaStore.MediaColumns.RELATIVE_PATH, "DCIM/ROZA")
         }
         val opts = ImageCapture.OutputFileOptions.Builder(contentResolver, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv).build()
         try { RastoApp.c.tts.beep() } catch (_: Exception) { }
@@ -179,14 +179,14 @@ class CameraCaptureActivity : ComponentActivity() {
 
     @SuppressLint("MissingPermission")
     private fun startVideo(vc: VideoCapture<Recorder>, duration: Int) {
-        val name = "RASTO_${stamp()}.mp4"
+        val name = "ROZA_${stamp()}.mp4"
         val cv = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
             put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4")
-            if (Build.VERSION.SDK_INT >= 29) put(MediaStore.MediaColumns.RELATIVE_PATH, "DCIM/RASTO")
+            if (Build.VERSION.SDK_INT >= 29) put(MediaStore.MediaColumns.RELATIVE_PATH, "DCIM/ROZA")
         }
         val out = MediaStoreOutputOptions.Builder(contentResolver, MediaStore.Video.Media.EXTERNAL_CONTENT_URI).setContentValues(cv).build()
-        // Sesli video: mikrofon RASTO'nun uyandırma dinlemesiyle paylaşılır; kayıt sırasında uyandırma duraklar
+        // Sesli video: mikrofon ROZA'nın uyandırma dinlemesiyle paylaşılır; kayıt sırasında uyandırma duraklar
         val pending = vc.output.prepareRecording(this, out).apply {
             if (ContextCompat.checkSelfPermission(this@CameraCaptureActivity, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) withAudioEnabled()
         }

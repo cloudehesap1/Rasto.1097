@@ -1,4 +1,4 @@
-name: RASTO APK
+name: ROZA APK
 
 on:
   push:
@@ -76,18 +76,18 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cp app/build/outputs/apk/release/app-release.apk RASTO.apk
-          cp app/build/outputs/apk/debug/app-debug.apk RASTO-debug.apk
-          ls -la RASTO.apk RASTO-debug.apk
-          gh release create "v1.0.${{ github.run_number }}" RASTO.apk RASTO-debug.apk \
-            --title "RASTO 1.0.${{ github.run_number }}" \
-            --notes "Otomatik derleme. Telefona yüklemek için RASTO.apk dosyasını indir." \
+          cp app/build/outputs/apk/release/app-release.apk ROZA.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ROZA-debug.apk
+          ls -la ROZA.apk ROZA-debug.apk
+          gh release create "v1.0.${{ github.run_number }}" ROZA.apk ROZA-debug.apk \
+            --title "ROZA 1.0.${{ github.run_number }}" \
+            --notes "Otomatik derleme. Telefona yüklemek için ROZA.apk dosyasını indir." \
             --latest
 
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: RASTO-apk
+          name: ROZA-apk
           path: |
-            RASTO.apk
-            RASTO-debug.apk
+            ROZA.apk
+            ROZA-debug.apk

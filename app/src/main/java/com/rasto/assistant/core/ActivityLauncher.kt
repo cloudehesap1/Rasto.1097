@@ -11,7 +11,7 @@ import com.rasto.assistant.access.RastoAccessibilityService
 
 /**
  * Android 10+ arka plandan ekran açmayı kısıtlar; Xiaomi/HyperOS ayrıca "arka planda açılır pencere"
- * izni olmadan açılışı SESSİZCE engeller. Bu yüzden RASTO arka plandayken açtığı ekranın gerçekten
+ * izni olmadan açılışı SESSİZCE engeller. Bu yüzden ROZA arka plandayken açtığı ekranın gerçekten
  * öne gelip gelmediğini (erişilebilirlik servisi açıksa) kontrol eder; gelmediyse yalan söylemez.
  */
 object ActivityLauncher {
@@ -27,7 +27,7 @@ object ActivityLauncher {
     /**
      * @param verify ekranın öne gelmesi bekleniyorsa true (alarm gibi arayüzsüz işlemler için false)
      */
-    fun launch(context: Context, intent: Intent, title: String = "RASTO bir ekran açmak istiyor", verify: Boolean = true): Outcome {
+    fun launch(context: Context, intent: Intent, title: String = "ROZA bir ekran açmak istiyor", verify: Boolean = true): Outcome {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val foreground = AppVisibility.isForeground
         if (!canLaunchFromBackground(context)) {
@@ -78,6 +78,6 @@ object ActivityLauncher {
         Outcome.UNVERIFIED -> " Ekranda açılmadıysa bildirime dokun; Xiaomi'de 'arka planda açılır pencere' izni gerekiyor (Ayarlar > Tanılama)."
     }
 
-    /** Sonuç başarı sayılır mı (RASTO "açtım" diyebilir mi)? */
+    /** Sonuç başarı sayılır mı (ROZA "açtım" diyebilir mi)? */
     fun ok(o: Outcome) = o == Outcome.OPENED || o == Outcome.OPENED_LOCKED
 }

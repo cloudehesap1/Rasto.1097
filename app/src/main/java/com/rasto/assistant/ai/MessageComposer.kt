@@ -6,7 +6,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * "Halini hatırını soran güzel bir mesaj yaz", "doğum günü mesajı yaz" gibi isteklerde
- * mesajı kelimesi kelimesine göndermek yerine RASTO mesajı kendisi yazar.
+ * mesajı kelimesi kelimesine göndermek yerine ROZA mesajı kendisi yazar.
  * Önce yapay zekâ (telefondaki Gemma/Qwen ya da varsa bulut), yoksa hazır kalıplar.
  * Her durumda gönderimden önce kullanıcıya okunur ve onay istenir.
  */

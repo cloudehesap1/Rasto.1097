@@ -21,8 +21,8 @@ object Notifications {
     fun createChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CH_SERVICE, "RASTO dinleme servisi", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "RASTO açıkken görünen kalıcı bildirim"
+            NotificationChannel(CH_SERVICE, "ROZA dinleme servisi", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "ROZA açıkken görünen kalıcı bildirim"
                 setShowBadge(false)
             }
         )

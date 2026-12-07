@@ -108,7 +108,7 @@
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:label="RASTO"
+        android:label="ROZA"
         android:supportsRtl="true"
         android:theme="@style/Theme.Rasto"
         tools:targetApi="35">
@@ -153,7 +153,7 @@
             android:noHistory="true"
             android:taskAffinity=""
             android:showWhenLocked="true"
-            android:label="RASTO"
+            android:label="ROZA"
             android:theme="@style/Theme.Rasto.Transparent">
             <intent-filter>
                 <action android:name="android.intent.action.ASSIST" />
@@ -174,7 +174,7 @@
             android:name=".service.RastoTileService"
             android:exported="true"
             android:icon="@drawable/ic_tile"
-            android:label="RASTO"
+            android:label="ROZA"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -187,7 +187,7 @@
         <service
             android:name=".service.RastoNotificationListener"
             android:exported="true"
-            android:label="RASTO WhatsApp asistanı"
+            android:label="ROZA WhatsApp asistanı"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
@@ -197,7 +197,7 @@
         <service
             android:name=".access.RastoAccessibilityService"
             android:exported="true"
-            android:label="RASTO WhatsApp okuyucu"
+            android:label="ROZA WhatsApp okuyucu"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />

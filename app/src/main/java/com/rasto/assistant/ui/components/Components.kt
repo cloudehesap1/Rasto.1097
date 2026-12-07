@@ -58,7 +58,7 @@ fun stateColor(s: AssistantState): Color = when (s) {
     AssistantState.SPEAKING -> Color(0xFF7FB8FF)
 }
 
-/** Ortadaki RASTO ses animasyonu: duruma göre nefes alır, dinlerken mikrofon seviyesine tepki verir. */
+/** Ortadaki ROZA ses animasyonu: duruma göre nefes alır, dinlerken mikrofon seviyesine tepki verir. */
 @Composable
 fun RastoOrb(state: AssistantState, level: Float, modifier: Modifier = Modifier) {
     val inf = rememberInfiniteTransition(label = "orb")

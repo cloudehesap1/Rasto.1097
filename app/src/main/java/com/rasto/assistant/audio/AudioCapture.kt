@@ -38,7 +38,7 @@ class AudioCapture(private val context: Context, private val useEffects: Boolean
             val am = context.getSystemService(AudioManager::class.java) ?: return false
             if (am.mode == AudioManager.MODE_IN_CALL || am.mode == AudioManager.MODE_RINGTONE) return true
             if (am.mode != AudioManager.MODE_IN_COMMUNICATION) return false
-            // Bu modu kulaklık mikrofonu için RASTO açtıysa görüşme sayma; başka uygulamanın sesli görüşmesi varsa say
+            // Bu modu kulaklık mikrofonu için ROZA açtıysa görüşme sayma; başka uygulamanın sesli görüşmesi varsa say
             if (!HeadsetMic.isActive) return true
             return try {
                 am.activePlaybackConfigurations.any { it.audioAttributes.usage == android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION }

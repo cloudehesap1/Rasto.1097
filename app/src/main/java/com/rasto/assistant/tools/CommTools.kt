@@ -69,7 +69,7 @@ suspend fun loadAliases(ctx: ToolContext): Map<String, String> =
 
 internal suspend fun resolveContact(ctx: ToolContext, query: String, argName: String): Pair<ContactMatcher.Candidate?, ToolResult?> {
     if (!ctx.app.has(Manifest.permission.READ_CONTACTS)) {
-        return null to ToolResult.fail("Rehberine erişmem için Kişiler izni gerekiyor. RASTO'nun İzinler ekranından verebilirsin.")
+        return null to ToolResult.fail("Rehberine erişmem için Kişiler izni gerekiyor. ROZA'nın İzinler ekranından verebilirsin.")
     }
     val list = Contacts.load(ctx.app)
     val (one, many) = ContactMatcher.resolve(query, list, loadAliases(ctx))
@@ -267,7 +267,7 @@ class WhatsAppSendTool : Tool() {
         val intent = Intent(Intent.ACTION_VIEW, uri).apply { if (pkg != null) setPackage(pkg) }
         val o = ActivityLauncher.launch(ctx.app, intent, "WhatsApp mesajı hazır")
         if (o == ActivityLauncher.Outcome.NOT_FOUND) return ToolResult.fail("WhatsApp yüklü görünmüyor.")
-        // 3) Kullanıcı onayladı: erişilebilirlik servisi açıksa gönder tuşuna RASTO basar ve sonucu doğrular
+        // 3) Kullanıcı onayladı: erişilebilirlik servisi açıksa gönder tuşuna ROZA basar ve sonucu doğrular
         if (o == ActivityLauncher.Outcome.OPENED && pkg != null && com.rasto.assistant.access.RastoAccessibilityService.instance != null) {
             when (com.rasto.assistant.access.WhatsAppSender.pressSend(ctx.app, pkg, msg)) {
                 com.rasto.assistant.access.WhatsAppSender.Result.SENT -> return ToolResult.ok("Gönderdim. ${c.name} kişisine WhatsApp'tan \"$msg\" yazdım.")

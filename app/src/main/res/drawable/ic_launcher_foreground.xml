@@ -1,14 +1,20 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <!-- Halka -->
-    <path android:strokeColor="#FF2F7BFF" android:strokeWidth="3" android:fillColor="#00000000"
-        android:pathData="M54,26a28,28 0 1,0 0.01,0z"/>
-    <path android:strokeColor="#552F7BFF" android:strokeWidth="1.5" android:fillColor="#00000000"
+    <!-- ROZA: elektrik mavisinden gül rengine geçen halka -->
+    <path android:strokeWidth="3" android:fillColor="#00000000"
+        android:pathData="M54,26a28,28 0 1,0 0.01,0z">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="30" android:startY="78" android:endX="78" android:endY="30"
+                android:startColor="#FF2F7BFF" android:endColor="#FFFF5C8D"/>
+        </aapt:attr>
+    </path>
+    <path android:strokeColor="#40FF5C8D" android:strokeWidth="1.5" android:fillColor="#00000000"
         android:pathData="M54,20a34,34 0 1,0 0.01,0z"/>
     <!-- Ses dalgası -->
     <path android:fillColor="#FF5AA9FF" android:pathData="M38,50h4v8h-4z"/>
     <path android:fillColor="#FF2F7BFF" android:pathData="M45,43h4v22h-4z"/>
-    <path android:fillColor="#FFE6EEFF" android:pathData="M52,36h4v36h-4z"/>
-    <path android:fillColor="#FF2F7BFF" android:pathData="M59,43h4v22h-4z"/>
-    <path android:fillColor="#FF5AA9FF" android:pathData="M66,50h4v8h-4z"/>
+    <path android:fillColor="#FFF2F5FF" android:pathData="M52,36h4v36h-4z"/>
+    <path android:fillColor="#FFFF5C8D" android:pathData="M59,43h4v22h-4z"/>
+    <path android:fillColor="#FFFF9DB8" android:pathData="M66,50h4v8h-4z"/>
 </vector>

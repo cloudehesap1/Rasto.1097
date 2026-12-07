@@ -71,15 +71,15 @@ data class AppSettings(
     /** Telefondaki yapay zekâ modeli (boş = indirilmiş en büyük model) */
     val localModel: String = "",
     val useOnDeviceAi: Boolean = true,
-    /** Telefon açılınca "RASTO'yu başlat" bildirimi göster */
+    /** Telefon açılınca "ROZA'yı başlat" bildirimi göster */
     val bootPrompt: Boolean = true,
     /** Bluetooth kulaklık bağlıyken komutu kulaklık mikrofonundan dinle */
     val headsetMic: Boolean = true,
-    /** Kulaklık bağlıyken "Rasto" kelimesini de kulaklıktan dinle (müzik çalmıyorken) */
+    /** Kulaklık bağlıyken "Roza" kelimesini de kulaklıktan dinle (müzik çalmıyorken) */
     val headsetWake: Boolean = true,
     /** Müzik çalarken de kulaklıktan dinle (müzik telefon kalitesine düşer) */
     val headsetWakeMusic: Boolean = false,
-    /** Şarkılar nerede çalsın: 0 = otomatik (ekran kapalı/kilitliyse RASTO içinde), 1 = hep RASTO içinde, 2 = hep YouTube uygulaması */
+    /** Şarkılar nerede çalsın: 0 = otomatik (ekran kapalı/kilitliyse ROZA içinde), 1 = hep ROZA içinde, 2 = hep YouTube uygulaması */
     val musicPlayer: Int = 0,
 ) {
     val effectiveBaseUrl: String get() = aiBaseUrl.ifBlank { aiProvider.defaultBaseUrl }

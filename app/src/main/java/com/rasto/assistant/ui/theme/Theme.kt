@@ -22,6 +22,8 @@ object RastoColors {
     val BlueDim = Color(0xFF1B3A73)
     val Text = Color(0xFFE6E9EF)
     val TextDim = Color(0xFF8A93A3)
+    val Rose = Color(0xFFFF5C8D)        // ROZA imza rengi (gül)
+    val RoseDim = Color(0xFF8C3A55)
     val Success = Color(0xFF3CCB8A)
     val Warning = Color(0xFFF2B33D)
     val Error = Color(0xFFFF5A5F)
@@ -34,6 +36,8 @@ private val scheme = darkColorScheme(
     onPrimaryContainer = RastoColors.Text,
     secondary = RastoColors.Cyan,
     onSecondary = Color.Black,
+    tertiary = RastoColors.Rose,
+    onTertiary = Color.White,
     background = RastoColors.Bg,
     onBackground = RastoColors.Text,
     surface = RastoColors.Surface,

@@ -1,0 +1,444 @@
+neg_00_ahmet_n	rozet taktım	rozet	1.0
+neg_00_ahmet_n_gurultu	rozet taktı	rozet	1.0
+neg_00_ahmet_n_kisik	rozet taktı mı	rozet	1.0
+neg_00_emel_n	rozet taktı mı	rozet	1.0
+neg_00_emel_n_gurultu	rozet taktım	rozet	1.0
+neg_00_emel_n_kisik	rozet taktı	rozet	1.0
+neg_01_ahmet_n	bu rozeti al	rozet	1.0
+neg_01_ahmet_n_gurultu	bu rozeti al	rozet	1.0
+neg_01_ahmet_n_kisik	bu rozeti al	rozet	1.0
+neg_01_emel_n	bu rozeti ali	rozet	1.0
+neg_01_emel_n_gurultu	bu rozeti	rozet	1.0
+neg_01_emel_n_kisik	bu rozeti ali	rozet	1.0
+neg_02_ahmet_n	koza	ro za	0.952,0.958
+neg_02_ahmet_n_gurultu	havuza	ro za	0.749,0.989
+neg_02_ahmet_n_kisik	fazla	ro za	0.598,0.579
+neg_02_emel_n	koza	ro za	0.81,0.978
+neg_02_emel_n_gurultu	koza	za	0.949
+neg_02_emel_n_kisik	bozdağ	rozet	0.953
+neg_03_ahmet_n	buza içtim	ro za	0.874,0.876
+neg_03_ahmet_n_gurultu	bozdağ içtim	ro za	0.92,0.928
+neg_03_ahmet_n_kisik	mozaik içtim	ro za	0.516,0.515
+neg_03_emel_n	bozdağ içtim	ro za	0.642,0.678
+neg_03_emel_n_gurultu	bozdağ içtim	za	0.712
+neg_03_emel_n_kisik	bozdağ içtim	rozet	0.635
+neg_04_ahmet_n	rahat ol	ro ro	0.923,0.986
+neg_04_ahmet_n_gurultu	rahat ol	ro	0.961
+neg_04_ahmet_n_kisik	rahat ol	ro	0.751
+neg_04_emel_n	rahat ol	ro	0.886
+neg_04_emel_n_gurultu	rahat ol		
+neg_04_emel_n_kisik	rahat ol	ro	0.858
+neg_05_ahmet_n	doğru sarısı	rosa rosa	0.752,0.515
+neg_05_ahmet_n_gurultu	doğrusu	rosa	0.712
+neg_05_ahmet_n_kisik	doğrusu arası	rosa za	0.695,0.632
+neg_05_emel_n	doğru ses	rosa	0.608
+neg_05_emel_n_gurultu	doğru ses		
+neg_05_emel_n_kisik	doğrusu ararız	rosa	0.774
+neg_06_ahmet_n	roman okuyorum	ro	0.984
+neg_06_ahmet_n_gurultu	roman okuyorum	ro	0.948
+neg_06_ahmet_n_kisik	roman okuyorum	ro	0.973
+neg_06_emel_n	roman okuyorum	ro	0.995
+neg_06_emel_n_gurultu	roman okuyorum	ro	0.658
+neg_06_emel_n_kisik	roman okuyorum	ro	0.961
+neg_07_ahmet_n	rota oluştur	rosa	0.831
+neg_07_ahmet_n_gurultu	rota oluştur	rosa	0.779
+neg_07_ahmet_n_kisik	rota oluştur	rosa	0.798
+neg_07_emel_n	rota oluştur	rosa	0.821
+neg_07_emel_n_gurultu	rota oluştur	rosa	0.79
+neg_07_emel_n_kisik	rota oluştur	rosa	0.661
+neg_08_ahmet_n	razı oldum	ro za	0.942,0.989
+neg_08_ahmet_n_gurultu	razı oldum	ro za	0.937,0.989
+neg_08_ahmet_n_kisik	razı oldum	ro za	0.727,0.991
+neg_08_emel_n	razı oldu		
+neg_08_emel_n_gurultu	yazı oldu		
+neg_08_emel_n_kisik	razı oldum	za	0.932
+neg_09_ahmet_n	roma'ya gittim	ro	0.986
+neg_09_ahmet_n_gurultu	roma'ya gittim	ro	0.981
+neg_09_ahmet_n_kisik	roma'ya gitti	ro	0.965
+neg_09_emel_n	roma'ya gittin	ro	0.995
+neg_09_emel_n_gurultu	roma'ya gittin	ro	0.979
+neg_09_emel_n_kisik	roma'ya gittin	ro	0.986
+neg_10_ahmet_n	rıza gösterdi	za	1.0
+neg_10_ahmet_n_gurultu	rıza gösterdi	za	1.0
+neg_10_ahmet_n_kisik	rıza gösterdi	ro za	0.779,1.0
+neg_10_emel_n	rıza gösterdi	ro za	0.942,1.0
+neg_10_emel_n_gurultu	rıza gösterdi	za	1.0
+neg_10_emel_n_kisik	rıza gösterdi	ro za	0.986,1.0
+neg_11_ahmet_n	bozuk saat	ro za sa	0.874,0.873,0.586
+neg_11_ahmet_n_gurultu	bozuk saat	sa	0.743
+neg_11_ahmet_n_kisik	bozuk saat	rozet za	0.865,0.697
+neg_11_emel_n	bozuk saat	sa	0.666
+neg_11_emel_n_gurultu	bozuk saat	sa	0.7
+neg_11_emel_n_kisik	bozuk saat	ro za sa	0.731,0.696,0.819
+neg_12_ahmet_n	rüzgar esiyor	za ro sa ro	0.995,0.984,0.84,0.639
+neg_12_ahmet_n_gurultu	rüzgar esiyor	za ro sa	0.834,0.738,0.519
+neg_12_ahmet_n_kisik	rüzgar esiyor	ro sa ro	0.956,0.817,0.834
+neg_12_emel_n	rüzgar esiyor	ro	0.778
+neg_12_emel_n_gurultu	rüzgar esiyor		
+neg_12_emel_n_kisik	rüzgar esiyor	ro za ro ro	0.91,0.547,0.875,0.957
+neg_13_ahmet_n	rezalet bir gün	za	1.0
+neg_13_ahmet_n_gurultu	rezalet bir gün	za	1.0
+neg_13_ahmet_n_kisik	rezalet bir gün	za	0.995
+neg_13_emel_n	rezalet bir gün	ro za	0.957,0.974
+neg_13_emel_n_gurultu	rezalet bir gün	za	0.81
+neg_13_emel_n_kisik	rezalet bir gün	za	0.419
+neg_14_ahmet_n	orası çok güzel	ro rosa	0.843,0.782
+neg_14_ahmet_n_gurultu	orası çok güzel	rosa	0.692
+neg_14_ahmet_n_kisik	orası çok güzel	ro rosa	0.707,0.772
+neg_14_emel_n	orası çok güzel	rosa rozet	0.728,0.918
+neg_14_emel_n_gurultu	orası çok güzel		
+neg_14_emel_n_kisik	orası çok güzel	rosa ro rozet	0.664,0.853,0.535
+neg_15_ahmet_n	yarın görüşürüz	rosa	0.779
+neg_15_ahmet_n_gurultu	yarın görüşürüz		
+neg_15_ahmet_n_kisik	yarın görüşürüz	rosa	0.76
+neg_15_emel_n	yarın görüşürüz	rosa	0.505
+neg_15_emel_n_gurultu	yarın görüşürüz		
+neg_15_emel_n_kisik	yarın görüşürüz	sa	0.831
+neg_16_ahmet_n	boş zaman	ro sa	0.71,0.531
+neg_16_ahmet_n_gurultu	hoş zaman	za	0.342
+neg_16_ahmet_n_kisik	boş zaman	rosa	0.737
+neg_16_emel_n	boş zaman	za	0.959
+neg_16_emel_n_gurultu	boş zaman	za	0.846
+neg_16_emel_n_kisik	boş zaman	rosa	0.524
+neg_17_ahmet_n	ne oluyor burada		
+neg_17_ahmet_n_gurultu	ne oluyor burada		
+neg_17_ahmet_n_kisik	ne oluyor burada		
+neg_17_emel_n	ne oluyor burada		
+neg_17_emel_n_gurultu	ne oluyor burada		
+neg_17_emel_n_kisik	ne oluyor burada		
+neg_18_ahmet_n	kozmetik aldım	rozet	0.549
+neg_18_ahmet_n_gurultu	kozmetik aldım		
+neg_18_ahmet_n_kisik	kozmetik aldım	rozet	0.973
+neg_18_emel_n	kozmetik aldım	rozet	0.701
+neg_18_emel_n_gurultu	kozmetik aldım		
+neg_18_emel_n_kisik	kozmetik aldım	rozet	0.972
+neg_19_ahmet_n	rosa parks	rosa	0.807
+neg_19_ahmet_n_gurultu	rosa parks	rosa	0.781
+neg_19_ahmet_n_kisik	rosa parks	rosa	0.838
+neg_19_emel_n	rosa parks	rosa	0.897
+neg_19_emel_n_gurultu	rosa park	rosa	0.827
+neg_19_emel_n_kisik	rosa parks	rosa	0.862
+neg_20_ahmet_n	rast o	rosa ro	0.793,0.772
+neg_20_ahmet_n_gurultu	rast o	rosa	0.708
+neg_20_ahmet_n_kisik	rast	sa	0.493
+neg_20_emel_n	rast o	rosa ro	0.434,0.813
+neg_20_emel_n_gurultu	bir hastalık		
+neg_20_emel_n_kisik	biraz da	rosa	0.577
+neg_21_ahmet_n	pazar günü geliyorum	za	0.967
+neg_21_ahmet_n_gurultu	pazar günü geliyorum	za	0.662
+neg_21_ahmet_n_kisik	pazar günü geliyorum	za	0.967
+neg_21_emel_n	pazar günü geliyorum	rozet	0.794
+neg_21_emel_n_gurultu	pazar günü geliyorum	za	0.783
+neg_21_emel_n_kisik	pazar günü geliyorum	rozet	0.973
+neg_22_ahmet_n	bugün hava çok güzel		
+neg_22_ahmet_n_gurultu	bugün hava çok güzel		
+neg_22_ahmet_n_kisik	bugün hava çok güzel	za	0.998
+neg_22_emel_n	bugün hava çok güzel	za	0.699
+neg_22_emel_n_gurultu	bugün hava çok güzel		
+neg_22_emel_n_kisik	bugün hava çok güzel	ro za	0.966,0.963
+neg_23_ahmet_n	rozet aldım	rozet	0.973
+neg_23_ahmet_n_gurultu	rozet aldım	rozet	0.852
+neg_23_ahmet_n_kisik	toz aldım	rozet	0.893
+neg_23_emel_n	toz aldım	rozet	0.989
+neg_23_emel_n_gurultu	toz aldım	rozet	0.881
+neg_23_emel_n_kisik	toz aldım	rozet	0.954
+neg_24_ahmet_n	oğlum okula gitti	za	0.478
+neg_24_ahmet_n_gurultu	oğlum okula gitti		
+neg_24_ahmet_n_kisik	oğlumu okula gitti	ro za	0.623,0.826
+neg_24_emel_n	oğlum okula gitti	za	0.693
+neg_24_emel_n_gurultu	oğlum okula gitti	[unk]	
+neg_24_emel_n_kisik	oğlum okula gitti	za	0.474
+neg_25_ahmet_n	sıra sende	sa	1.0
+neg_25_ahmet_n_gurultu	sıra sende	sa	0.804
+neg_25_ahmet_n_kisik	sıra sende	sa rosa	1.0,0.583
+neg_25_emel_n	sıra sende	sa	0.907
+neg_25_emel_n_gurultu	sıra sende		
+neg_25_emel_n_kisik	sıra sende	sa	0.944
+neg_26_ahmet_n	yaza gitti	ro za	0.659,0.657
+neg_26_ahmet_n_gurultu	yaza gitti	za	0.516
+neg_26_ahmet_n_kisik	yoksa gitti	ro za	0.625,0.56
+neg_26_emel_n	yozgat gitti	ro za	0.862,0.936
+neg_26_emel_n_gurultu	yozgat gitti	za	0.89
+neg_26_emel_n_kisik	yozgat gitti	ro za	0.907,0.917
+neg_27_ahmet_n	bana bir son ver	sa	0.812
+neg_27_ahmet_n_gurultu	bana bir son ver	[unk]	
+neg_27_ahmet_n_kisik	bana bir son ver	sa	0.953
+neg_27_emel_n	bana bir son ver	sa	0.768
+neg_27_emel_n_gurultu	bana bir su ver		
+neg_27_emel_n_kisik	bana bir son ver	sa	0.913
+neg_28_ahmet_n	rozet sara	rozet sa ro	1.0,0.849,0.659
+neg_28_ahmet_n_gurultu	rozet sara	rozet	1.0
+neg_28_ahmet_n_kisik	rozet sara	rozet sa	1.0,0.861
+neg_28_emel_n	rozet serap	rozet	1.0
+neg_28_emel_n_gurultu	rozet serap	rozet	0.975
+neg_28_emel_n_kisik	rozet serap	rozet sa ro	0.998,0.56,0.613
+neg_29_ahmet_n	arama güzel	ro	0.995
+neg_29_ahmet_n_gurultu	arama güzel	ro	0.777
+neg_29_ahmet_n_kisik	arama güzel	ro za	0.933,0.986
+neg_29_emel_n	arama güzel	ro	0.607
+neg_29_emel_n_gurultu	arama güzel		
+neg_29_emel_n_kisik	arama güzel	ro	0.674
+neg_30_ahmet_n	rıza abi geldi	za	1.0
+neg_30_ahmet_n_gurultu	rıza abi geldi	za	1.0
+neg_30_ahmet_n_kisik	rıza abi geldi	za	1.0
+neg_30_emel_n	rıza abi geldi	ro za	0.899,0.998
+neg_30_emel_n_gurultu	reza abi geldi	za	0.993
+neg_30_emel_n_kisik	rıza geldi	ro za	0.907,0.873
+neg_31_ahmet_n	razıyım	rozet	0.968
+neg_31_ahmet_n_gurultu	razıyım	rozet	0.945
+neg_31_ahmet_n_kisik	razıyım	rozet	0.931
+neg_31_emel_n	razıyım		
+neg_31_emel_n_gurultu	yazıyı		
+neg_31_emel_n_kisik	razıyım		
+neg_32_ahmet_n	rozetini taktı	rozet	1.0
+neg_32_ahmet_n_gurultu	rozetini taktı	rozet	1.0
+neg_32_ahmet_n_kisik	rozetini taktı	rozet	1.0
+neg_32_emel_n	rozetini taktı	rozet	1.0
+neg_32_emel_n_gurultu	rozetini taktı	rozet	1.0
+neg_32_emel_n_kisik	rozetini taktı	rozet	1.0
+neg_33_ahmet_n	doğrusu bu	rosa	0.776
+neg_33_ahmet_n_gurultu	doğrusu bu	rosa	0.738
+neg_33_ahmet_n_kisik	doğrusu bu	rosa	0.88
+neg_33_emel_n	doğrusu bu	ro rosa ro	0.593,0.787,0.911
+neg_33_emel_n_gurultu	doğrusu		
+neg_33_emel_n_kisik	doğrusu bu	ro rosa ro	0.952,0.846,0.993
+neg_34_ahmet_n	rol yapıyor	ro	0.994
+neg_34_ahmet_n_gurultu	rol yapıyor	ro	1.0
+neg_34_ahmet_n_kisik	rol yapıyor	ro	0.93
+neg_34_emel_n	rol yapıyor	ro	0.98
+neg_34_emel_n_gurultu	rol yapıyor	ro	0.957
+neg_34_emel_n_kisik	rol yapıyor	ro	0.91
+neg_35_ahmet_n	roket fırladılar	rozet ro	0.674,0.902
+neg_35_ahmet_n_gurultu	roket fırladılar	rozet	0.742
+neg_35_ahmet_n_kisik	roket fırladılar	rozet ro	0.838,0.909
+neg_35_emel_n	roket full attılar	ro	0.642
+neg_35_emel_n_gurultu	roket full attılar	rozet	0.773
+neg_35_emel_n_kisik	roket gol attılar	rozet	0.928
+neg_36_ahmet_n	rock müzik seviyorum	ro sa	0.983,0.794
+neg_36_ahmet_n_gurultu	rock müzik seviyorum	ro sa	0.909,0.444
+neg_36_ahmet_n_kisik	rock müzik seviyorum	ro sa	1.0,0.824
+neg_36_emel_n	rock müzik seviyorum	ro sa	1.0,0.719
+neg_36_emel_n_gurultu	rock müzik seviyorum	ro	0.978
+neg_36_emel_n_kisik	rock müzik seviyorum	ro sa	1.0,0.811
+neg_37_ahmet_n	lazım olur		
+neg_37_ahmet_n_gurultu	lazım olur		
+neg_37_ahmet_n_kisik	yazım olur		
+neg_37_emel_n	lazım olur		
+neg_37_emel_n_gurultu	lazım olur		
+neg_37_emel_n_kisik	lazım olur		
+neg_38_ahmet_n	rahatsız etme	ro za	1.0,0.976
+neg_38_ahmet_n_gurultu	rahatsız etme	ro za	0.968,0.882
+neg_38_ahmet_n_kisik	rahatsız etme	ro za	0.97,0.973
+neg_38_emel_n	rahatsız etme	ro za	0.953,0.983
+neg_38_emel_n_gurultu	rahatsız etme		
+neg_38_emel_n_kisik	rahatsız etme	ro za	0.888,0.832
+neg_39_ahmet_n	boz acıya gidelim	ro za	0.808,0.813
+neg_39_ahmet_n_gurultu	boz acıya gidelim	ro za	0.833,0.887
+neg_39_ahmet_n_kisik	boz acıya gidelim	rozet	0.66
+neg_39_emel_n	boz acıya gidelim	rozet	0.725
+neg_39_emel_n_gurultu	boz acıya gidelim	rozet	0.731
+neg_39_emel_n_kisik	bozucu gidelim	rozet	0.756
+neg_40_ahmet_n	rosa yı aradım	rosa	0.93
+neg_40_ahmet_n_gurultu	rosa yı aradım	rosa	0.851
+neg_40_ahmet_n_kisik	rosa aradım	rosa	0.869
+neg_40_emel_n	rosa iyi aradın	rosa	0.887
+neg_40_emel_n_gurultu	rosa iyi aradım	rosa	0.864
+neg_40_emel_n_kisik	rosa yer edin	rosa	0.96
+neg_41_ahmet_n	okulda rozet dağıttılar	rozet	1.0
+neg_41_ahmet_n_gurultu	okulda rozet dağıttılar	rozet	1.0
+neg_41_ahmet_n_kisik	okulda rozet dağıttılar	ro rozet	0.755,1.0
+neg_41_emel_n	okulda rozet dağıttılar	rozet	1.0
+neg_41_emel_n_gurultu	okulda rozet dağıttılar	rozet	1.0
+neg_41_emel_n_kisik	okulda rozet dağıttılar	rozet	1.0
+neg_42_ahmet_n	bu konuda ricam yok	ro za	0.614,1.0
+neg_42_ahmet_n_gurultu	bu konuda ricam yok	za	1.0
+neg_42_ahmet_n_kisik	bu konuda zam yok	ro za ro	0.696,1.0,0.529
+neg_42_emel_n	bu konuda rıza mı yok	za	0.663
+neg_42_emel_n_gurultu	bu konuda rıza mi yok		
+neg_42_emel_n_kisik	bu konuda rıza mı yok		
+neg_43_ahmet_n	rozetimi taktım	rozet	1.0
+neg_43_ahmet_n_gurultu	rozetimi taktım	rozet	1.0
+neg_43_ahmet_n_kisik	rozetimi taktım	rozet	1.0
+neg_43_emel_n	rozet mi taktın	rozet	1.0
+neg_43_emel_n_gurultu	rozetimi taktım	rozet	1.0
+neg_43_emel_n_kisik	rozetimi taktım	rozet	1.0
+neg_44_ahmet_n	roma çok güzel	ro za	1.0,1.0
+neg_44_ahmet_n_gurultu	roma çok güzel	ro za	1.0,0.822
+neg_44_ahmet_n_kisik	roma çok güzel	ro za	1.0,0.997
+neg_44_emel_n	roma çok güzel	ro za	1.0,0.384
+neg_44_emel_n_gurultu	roma çok güzel	ro	0.997
+neg_44_emel_n_kisik	roma çok güzel	ro rozet	1.0,0.569
+neg_45_ahmet_n	rozet geldi mi	rozet	1.0
+neg_45_ahmet_n_gurultu	rize'nin geldi mi	rozet	0.989
+neg_45_ahmet_n_kisik	rize'nin geldi mi	rozet	1.0
+neg_45_emel_n	rozet geldi mi	rozet	1.0
+neg_45_emel_n_gurultu	rozet geldi mi	rozet	1.0
+neg_45_emel_n_kisik	rozet geldi mi	rozet	1.0
+neg_46_ahmet_n	yarın sabah erken kalkacağım	sa	0.562
+neg_46_ahmet_n_gurultu	yarın sabah erken kalkacağım	sa	0.656
+neg_46_ahmet_n_kisik	yarın sabah erken kalkacağım	sa	0.824
+neg_46_emel_n	yarın sabah erken kalkacağım		
+neg_46_emel_n_gurultu	yarın sabah erken kalkacağım		
+neg_46_emel_n_kisik	yarın sabah erken kalkacağım	sa	0.765
+neg_47_ahmet_n	telefonun şarjı tak	sa rozet	0.982,0.458
+neg_47_ahmet_n_gurultu	telefonu şarj yatak	sa	1.0
+neg_47_ahmet_n_kisik	telefonu şarj atak	sa	0.997
+neg_47_emel_n	telefonu şarj yatak	sa	0.97
+neg_47_emel_n_gurultu	telefonu şarj yatak	sa	0.785
+neg_47_emel_n_kisik	telefonu şarj atak	rosa	0.409
+neg_48_ahmet_n	akşam ne yiyelim		
+neg_48_ahmet_n_gurultu	akşam ne yiyelim		
+neg_48_ahmet_n_kisik	akşam ne yiyelim		
+neg_48_emel_n	akşam ne yiyelim		
+neg_48_emel_n_gurultu	akşam yemeği yiyelim		
+neg_48_emel_n_kisik	akşam ne yiyelim		
+pos_00_ahmet_h	rozet	ro za	0.958,0.958
+pos_00_ahmet_n	rosa	rosa	0.497
+pos_00_ahmet_n_gurultu	rosa	ro za	0.93,0.926
+pos_00_ahmet_n_kisik	rosa	rosa	0.748
+pos_00_ahmet_y	rosa	rosa	0.955
+pos_00_emel_h	rozet	rozet	0.735
+pos_00_emel_n	rosa	ro za	0.901,0.904
+pos_00_emel_n_gurultu	lozan	ro za	0.982,0.982
+pos_00_emel_n_kisik	rozet	ro za	0.519,0.515
+pos_00_emel_y	rozet da	ro za	0.912,0.998
+pos_01_ahmet_h	rozet	ro za	0.962,0.962
+pos_01_ahmet_n	rosa	ro za	0.506,0.496
+pos_01_ahmet_n_gurultu	rosa	ro za	0.915,0.913
+pos_01_ahmet_n_kisik	rosa	rosa	0.779
+pos_01_ahmet_y	rosa	rosa	0.954
+pos_01_emel_h	rozet	rozet	0.725
+pos_01_emel_n	rosa	ro za	0.905,0.909
+pos_01_emel_n_gurultu	lozan	ro za	0.932,0.933
+pos_01_emel_n_kisik	rozet	ro za	0.511,0.508
+pos_01_emel_y	rozet da	ro za	0.91,0.998
+pos_02_ahmet_h	rozet	ro za	0.975,0.975
+pos_02_ahmet_n	rosa	ro za	0.903,0.903
+pos_02_ahmet_n_gurultu	rıza	ro za	0.985,0.985
+pos_02_ahmet_n_kisik	rosa	ro za	0.625,0.614
+pos_02_ahmet_y	rosa	ro za	0.958,0.969
+pos_02_emel_h	rozet	ro za	0.569,0.558
+pos_02_emel_n	rosa	ro za	0.955,0.952
+pos_02_emel_n_gurultu	rosa	ro za	0.979,0.979
+pos_02_emel_n_kisik	rozet	ro za	0.696,0.684
+pos_02_emel_y	rol da	ro za	0.852,1.0
+pos_03_ahmet_h	hey rozet	ro za	0.787,0.776
+pos_03_ahmet_n	hey rosa	rosa	0.821
+pos_03_ahmet_n_gurultu	hey rosa	rosa	0.512
+pos_03_ahmet_n_kisik	hey rosa	rosa	0.719
+pos_03_ahmet_y	hey rosa	rosa	0.97
+pos_03_emel_h	hey lozan	ro za	0.944,0.944
+pos_03_emel_n	hey rosa	ro za	1.0,1.0
+pos_03_emel_n_gurultu	hey lozan	ro za	0.996,0.996
+pos_03_emel_n_kisik	hey rosa	ro za	0.997,0.997
+pos_03_emel_y	hey za	ro za	1.0,1.0
+pos_04_ahmet_h	rosa saat kaç	rosa sa	0.743,0.949
+pos_04_ahmet_n	rosa saat kaç	rosa sa	0.743,0.985
+pos_04_ahmet_n_gurultu	rosa saat kaç	rosa sa	0.773,0.983
+pos_04_ahmet_n_kisik	rosa saat kaç	rosa sa	0.838,0.974
+pos_04_ahmet_y	rozet saat kaç	rozet sa	0.867,0.975
+pos_04_emel_h	rozet saat kaç	ro za za	0.896,0.796,0.583
+pos_04_emel_n	rozet saat kaç	ro za sa	0.797,0.786,0.96
+pos_04_emel_n_gurultu	rozet saat kaç	ro za sa	0.946,0.936,0.981
+pos_04_emel_n_kisik	rozet saat kaç	rozet sa	0.662,0.547
+pos_04_emel_y	rozet saat kaç	ro za sa	0.518,0.528,0.976
+pos_05_ahmet_h	rosa müziği aç	rozet	0.993
+pos_05_ahmet_n	rozet müziği aç	rozet	0.993
+pos_05_ahmet_n_gurultu	rozet müziği aç	rozet	0.965
+pos_05_ahmet_n_kisik	rosa müziği aç	rozet	0.98
+pos_05_ahmet_y	rozet müziği aç	rozet za	0.948,0.599
+pos_05_emel_h	rozet müziği aç	rozet	0.956
+pos_05_emel_n	rozet müziği aç	rozet	0.959
+pos_05_emel_n_gurultu	rozet müziği aç	rozet	0.986
+pos_05_emel_n_kisik	rozet müziği aç	rozet	0.997
+pos_05_emel_y	rozet müziği aç	rozet	0.995
+pos_06_ahmet_h	rozet mimarı	ro za	0.732,0.732
+pos_06_ahmet_n	rosa annemi ara	ro za	0.978,0.978
+pos_06_ahmet_n_gurultu	rosa annemi ara	ro za	0.992,0.992
+pos_06_ahmet_n_kisik	rosa numara ara	rosa	0.416
+pos_06_ahmet_y	rosa anneme ara	ro za	0.992,0.992
+pos_06_emel_h	rozet anneni ara	rozet	0.567
+pos_06_emel_n	rozet annemi ara	za	0.482
+pos_06_emel_n_gurultu	rozet annemi ara	ro za	0.741,0.732
+pos_06_emel_n_kisik	rozet annemi ara	za	0.466
+pos_06_emel_y	rozet annemi ara	ro za	0.904,0.904
+pos_07_ahmet_h	rozet hava nasıl	ro za	0.945,0.951
+pos_07_ahmet_n	rozet hava nasıl	ro za sa	0.994,0.994,0.508
+pos_07_ahmet_n_gurultu	rıza hava nasıl	ro za	0.996,0.996
+pos_07_ahmet_n_kisik	rosa hava nasıl	ro za	0.923,0.923
+pos_07_ahmet_y	rosa hava nasıl	ro za sa	0.995,0.995,0.971
+pos_07_emel_h	rozet hava nasıl	rozet	0.673
+pos_07_emel_n	rozet hava nasıl	ro za	0.881,0.881
+pos_07_emel_n_gurultu	lozan hava nasıl	ro za	0.927,0.927
+pos_07_emel_n_kisik	rozet hava nasıl	rozet	0.9
+pos_07_emel_y	rozet hava nasıl	ro za	0.992,1.0
+pos_08_ahmet_h	rosa dinliyor musun	rosa	0.482
+pos_08_ahmet_n	rosa dinliyor musun	rozet	0.46
+pos_08_ahmet_n_gurultu	rosa dinliyor musun	za	0.435
+pos_08_ahmet_n_kisik	rosa dinliyor musun	rozet	0.785
+pos_08_ahmet_y	rozet dinliyor musun	rozet ro sa	0.676,0.721,0.821
+pos_08_emel_h	rozet dinliyor mısın	rozet	0.836
+pos_08_emel_n	rozet dinliyor musun	rozet	0.516
+pos_08_emel_n_gurultu	rozet dinliyor musun	ro za	0.684,0.684
+pos_08_emel_n_kisik	rozet dinliyor musun	rozet	0.915
+pos_08_emel_y	rozet dinliyor musun	rozet	0.86
+pos_09_ahmet_h	rıza	ro za	0.993,0.993
+pos_09_ahmet_n	rosa	ro za	0.952,0.952
+pos_09_ahmet_n_gurultu	rosa	ro za	0.981,0.981
+pos_09_ahmet_n_kisik	rosa	ro za	0.533,0.524
+pos_09_ahmet_y	rıza	ro za	1.0,1.0
+pos_09_emel_h	rozet	rozet	0.852
+pos_09_emel_n	rozet	ro za	0.904,0.904
+pos_09_emel_n_gurultu	rozet	ro za	0.974,0.974
+pos_09_emel_n_kisik	rozet	rozet	0.836
+pos_09_emel_y	rosa	ro za	0.974,0.996
+pos_10_ahmet_h	rosa feneri ağaç	rozet	0.579
+pos_10_ahmet_n	rosa feneri ağaç	ro za	0.589,0.594
+pos_10_ahmet_n_gurultu	rıza feneri aç	ro za	0.873,0.868
+pos_10_ahmet_n_kisik	rosa feneri aç	rozet	0.619
+pos_10_ahmet_y	rosa feneri ağaç	ro za	0.905,0.905
+pos_10_emel_h	lozan feneri aç	ro za	0.805,0.805
+pos_10_emel_n	rol zaferleri aç	ro za	0.673,0.671
+pos_10_emel_n_gurultu	rol zaferleri aç	ro za	0.865,0.863
+pos_10_emel_n_kisik	rozet şeyleri aç	rozet	0.807
+pos_10_emel_y	rol zaferleri ağaç	ro za	0.867,0.882
+pos_11_ahmet_h	rozet hakkına mesaj yaz	ro za sa	0.992,0.992,0.532
+pos_11_ahmet_n	rosa hakkına mesaj yaz	ro za sa	0.973,0.973,0.991
+pos_11_ahmet_n_gurultu	rosa hakkına mesaj yaz	ro za sa	0.992,0.992,0.987
+pos_11_ahmet_n_kisik	rosa hakkına mesaj yaz	ro za sa	0.947,0.941,0.992
+pos_11_ahmet_y	rosa hakkına mesaj yaz	ro za sa	0.959,0.955,0.988
+pos_11_emel_h	rozet hakkına mesaj yaz	rozet sa	0.901,0.56
+pos_11_emel_n	rozet hakkına mesaj yaz	ro za sa	0.928,0.928,0.994
+pos_11_emel_n_gurultu	rozet hakkına mesaj yaz	ro za sa	0.975,0.975,0.528
+pos_11_emel_n_kisik	rozet hakkına mesaj yaz	rozet sa	0.774,1.0
+pos_11_emel_y	rozet hakkına mesaj yaz	ro za sa	0.992,1.0,0.97
+pos_12_ahmet_h	rosa sesi kıs	rozet	0.363
+pos_12_ahmet_n	rozet sesi kıs	rozet rosa	0.783,0.501
+pos_12_ahmet_n_gurultu	rozet sesi kız	za	0.441
+pos_12_ahmet_n_kisik	rosa sesi kıs	rosa sa	0.787,0.963
+pos_12_ahmet_y	rozet sesi kız	rozet sa	0.421,0.994
+pos_12_emel_h	rozet sesi kıs	ro za sa rozet	0.754,0.752,0.585,0.659
+pos_12_emel_n	rozet sesi kıs	ro za sa	0.878,0.575,0.859
+pos_12_emel_n_gurultu	rozet sesi kıs	ro za	0.921,0.903
+pos_12_emel_n_kisik	lozan sesi kıs	rozet sa	0.842,0.89
+pos_12_emel_y	rozet sesi kıs	ro sa	0.792,0.671
+pos_13_ahmet_h	rosa bana bir şarkı aç	ro za sa	0.781,0.779,0.821
+pos_13_ahmet_n	rosa bana bir şarkı ağaç	ro za sa	0.742,0.733,0.99
+pos_13_ahmet_n_gurultu	rıza bana bir şarkı aç	ro za sa	0.835,0.914,0.975
+pos_13_ahmet_n_kisik	rosa bana bir şarkı aç	ro za sa	0.688,0.677,0.974
+pos_13_ahmet_y	rıza bana bir şarkı ağaç	ro za sa	0.959,0.959,0.988
+pos_13_emel_h	rozet bana bir şarkı ağaç	rozet	0.799
+pos_13_emel_n	rozet bana bir şarkı ağaç	rozet	0.757
+pos_13_emel_n_gurultu	bana bir şarkı ağaç	rozet	0.556
+pos_13_emel_n_kisik	rozet bana bir şarkı ağaç	rozet	0.822
+pos_13_emel_y	rozet bana bir şarkı ağaç	ro za	0.836,0.836
+pos_14_ahmet_h	razı	ro za	0.945,0.945
+pos_14_ahmet_n	razı	ro za	0.74,0.71
+pos_14_ahmet_n_gurultu	razı olsun	ro za	0.942,0.942
+pos_14_ahmet_n_kisik	razı	za	0.456
+pos_14_ahmet_y	rosa	rosa	0.956
+pos_14_emel_h	lozan	ro za	0.777,0.755
+pos_14_emel_n	rodrigo	ro za	0.964,0.896
+pos_14_emel_n_gurultu	filozof	ro za	0.959,0.922
+pos_14_emel_n_kisik	rozet	ro za	0.841,0.832
+pos_14_emel_y	rol zor	ro za	0.925,0.849

@@ -97,7 +97,7 @@ class LocalIntentEngine(
 
     private fun stripPrefix(s: String): String {
         var t = s.trim()
-        val prefixes = listOf("rasto", "hey rasto", "lütfen", "acaba", "şimdi", "hemen", "bir de", "bi de", "bi", "ayrıca", "tamam")
+        val prefixes = listOf("roza", "hey roza", "lütfen", "acaba", "şimdi", "hemen", "bir de", "bi de", "bi", "ayrıca", "tamam")
         var changed = true
         while (changed) {
             changed = false
@@ -106,7 +106,7 @@ class LocalIntentEngine(
                 if (t.startsWith("$p ")) { t = t.removePrefix("$p ").trim(); changed = true }
             }
         }
-        return t.removeSuffix(" lütfen").removeSuffix(" rasto").trim()
+        return t.removeSuffix(" lütfen").removeSuffix(" roza").trim()
     }
 
     private fun isFiller(c: String): Boolean {
@@ -135,7 +135,7 @@ class LocalIntentEngine(
 
         // 1) Asistan kontrolü
         if (Regex("^(sus|dur|yeter|kes|sessiz ol|konuşmayı kes|tamam yeter|sus artık)$").matches(c)) return ToolCall("assistant_control", mapOf("action" to "stop_speaking"))
-        if (has(c, "dinlemeyi bırak", "dinlemeyi kapat", "dinlemeyi durdur", "kendini kapat", "rastoyu kapat", "rasto kapan", "uykuya geç", "dinlemeyi sonlandır"))
+        if (has(c, "dinlemeyi bırak", "dinlemeyi kapat", "dinlemeyi durdur", "kendini kapat", "rozayı kapat", "roza kapan", "uykuya geç", "dinlemeyi sonlandır"))
             return ToolCall("assistant_control", mapOf("action" to "disable"))
         if (has(c, "tekrarla", "tekrar söyle", "ne dedin", "bir daha söyle")) return ToolCall("assistant_control", mapOf("action" to "repeat"))
 
@@ -705,7 +705,6 @@ class LocalIntentEngine(
             var body = mm.groupValues[2].trim().removePrefix("şunu ").removePrefix("şöyle ").removePrefix("de ki ").removePrefix("ki ")
                 .replace(Regex("\\s+(diye )?(yaz|de|gönder|yolla|at|söyle)$"), "").removeSuffix(" diye")
             if (to.split(' ').size <= 3 && body.isNotBlank() && to !in setOf("bana", "sana", "ona", "kendime")) {
-                body = body.replace(Regex("(?<![\\p{L}\\d])rasta(?![\\p{L}\\d])"), "Rasto")
                 return ToolCall("whatsapp_send", mapOf("contact" to contactName(to), "message" to body.replaceFirstChar { it.uppercase() }))
             }
         }
@@ -722,14 +721,13 @@ class LocalIntentEngine(
         val to = m.groupValues[1].trim()
         if (to in setOf("bana", "ban", "sana", "kendime", "ona", "buna", "şuna") || to.split(' ').size > 3) return null
         val rawMsg = m.groupValues[2].trim().removePrefix("şunu ").removePrefix("şöyle ").removeSuffix(" diye")
-        // "güzel bir günaydın mesajı" bir talimattır (RASTO yazacak) → "mesajı" ekini silme
+        // "güzel bir günaydın mesajı" bir talimattır (ROZA yazacak) → "mesajı" ekini silme
         val isInstruction = Regex("(^|\\s)(bir|güzel|kısa|uzun|tatlı|romantik|komik|resmi|samimi|hoş|anlamlı)\\s.*mesaj(ı|ını)?$").containsMatchIn(rawMsg) ||
             Regex("(günaydın|iyi geceler|doğum günü|bayram|yılbaşı|özür|teşekkür|tebrik|kutlama|geçmiş olsun|sevgililer günü)\\s+mesaj(ı|ını)$").containsMatchIn(rawMsg)
         var msg = if (isInstruction) rawMsg else rawMsg.removeSuffix(" mesajını").removeSuffix(" mesajı")
         if (msg.isBlank()) return null
         // "eve geç geleceğimi" -> "eve geç geleceğim"
         msg = msg.replace(Regex("(ceğim|cağım|diğim|dığım|tiğim|tığım|duğum|düğüm|tuğum|tüğüm)[iıuü]$"), "$1")
-            .replace(Regex("(?<![\\p{L}\\d])rasta(?![\\p{L}\\d])"), "Rasto")
         if (!viaWa && !has(c, "mesaj", "yaz", "söyle", "ilet", "de")) return null
         return ToolCall("whatsapp_send", mapOf("contact" to contactName(to), "message" to msg.replaceFirstChar { it.uppercase() }))
     }
@@ -751,14 +749,15 @@ class LocalIntentEngine(
         .ifBlank { "" }
 
     private fun smallTalk(c: String): String? = when {
-        Regex("^(merhaba|selam|selamlar|hey|günaydın|iyi akşamlar|iyi geceler|naber|alo)( rasto)?$").matches(c) -> when {
+        Regex("^(merhaba|selam|selamlar|hey|günaydın|iyi akşamlar|iyi geceler|naber|alo)( roza)?$").matches(c) -> when {
             c.startsWith("günaydın") -> "Günaydın! Nasıl yardımcı olabilirim?"
             c.startsWith("iyi geceler") -> "İyi geceler. Bir şeye ihtiyacın olursa seslenmen yeterli."
             else -> "Merhaba! Seni dinliyorum."
         }
         has(c, "nasılsın", "naber", "ne haber") -> "İyiyim, teşekkür ederim. Sen nasılsın? Ne yapmamı istersin?"
         has(c, "teşekkür", "sağ ol", "sağol", "eyvallah", "eline sağlık", "çok iyisin") -> "Rica ederim, her zaman."
-        has(c, "kimsin", "adın ne", "sen nesin", "kendini tanıt") -> "Ben RASTO, telefonunu sesle yönetmene ve bilgiye ulaşmana yardım eden kişisel asistanınım."
+        has(c, "adın ne", "ismin ne", "adını söyle", "senin adın", "senin ismin") -> "Ben ROZA."
+        has(c, "kimsin", "sen nesin", "kendini tanıt", "sen kimsin") -> "Ben ROZA. Telefonunu senin adına sesle yöneten, bilgiye ulaşmana yardım eden kişisel asistanınım."
         has(c, "neler yapabilirsin", "ne yapabilirsin", "yeteneklerin") ->
             "Feneri, sesi ve parlaklığı ayarlayabilirim; kişilerini arayabilir, WhatsApp mesajlarını okuyup yanıt hazırlayabilirim; YouTube'da müzik açar, alarm ve hatırlatıcı kurar, hava durumu, haber, döviz ve internet araştırması yaparım."
         else -> null

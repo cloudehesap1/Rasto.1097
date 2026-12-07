@@ -37,6 +37,15 @@ class RastoApp : Application() {
                     prefs.edit().putBoolean("routines_v1", true).apply()
                 }
             } catch (_: Exception) { }
+            // Uyandırma kelimesi RASTO → ROZA oldu: "Sesimi öğret" ile öğrenilmiş eski "rasto" biçimleri
+            // yeni kelimeyi tanımaya yaramaz, yanlış tetiklemeye yol açar → bir kez temizlenir
+            try {
+                val prefs = getSharedPreferences("rasto_seed", MODE_PRIVATE)
+                if (prefs.getString("wake_word", "rasto") != "roza") {
+                    container.settings.update { it.copy(wakeVariants = "") }
+                    prefs.edit().putString("wake_word", "roza").apply()
+                }
+            } catch (_: Exception) { }
             try {
                 container.db.reminders().pending(System.currentTimeMillis()).forEach { ReminderScheduler.schedule(this@RastoApp, it) }
             } catch (_: Exception) { }

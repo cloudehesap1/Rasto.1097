@@ -134,7 +134,7 @@ class MediaFindTool : Tool() {
     override suspend fun run(ctx: ToolContext, args: ToolArgs): ToolResult {
         val kind = args.str("kind") ?: "photo"
         MediaLibrary.missingPermission(ctx.app, kind)?.let {
-            return ToolResult.fail("Telefonundaki dosyalara bakabilmem için \"$it\" erişim izni gerekiyor. RASTO → Ayarlar → İzin yönetimi'nden verebilirsin.")
+            return ToolResult.fail("Telefonundaki dosyalara bakabilmem için \"$it\" erişim izni gerekiyor. ROZA → Ayarlar → İzin yönetimi'nden verebilirsin.")
         }
         val q = MediaLibrary.Query(kind, args.str("query"), args.str("source"), args.str("date"), args.int("count") ?: 1)
         var list = MediaLibrary.find(ctx.app, q)
@@ -151,7 +151,7 @@ class MediaFindTool : Tool() {
         when (args.str("action")) {
             "show" -> {
                 val i = Intent(Intent.ACTION_VIEW).setDataAndType(first.uri, first.mime ?: "*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                val o = ActivityLauncher.launch(ctx.app, i, "RASTO: $label")
+                val o = ActivityLauncher.launch(ctx.app, i, "ROZA: $label")
                 return launchedResult(o, if (list.size > 1) "${list.size} $label buldum, en yenisini açıyorum: ${MediaLibrary.describe(first)}." else "Açıyorum: ${MediaLibrary.describe(first)}.")
             }
         }
@@ -247,7 +247,7 @@ class ShareFileTool : Tool() {
     }
 }
 
-/** Kamera: sistem kamerasını açar ya da RASTO'nun kendi kamerasıyla geri sayımlı fotoğraf/video çeker. */
+/** Kamera: sistem kamerasını açar ya da ROZA'nın kendi kamerasıyla geri sayımlı fotoğraf/video çeker. */
 class CameraTool : Tool() {
     override val name = "camera"
     override val description = "Kamerayı açar; geri sayımlı fotoğraf/selfie çeker, video kaydı başlatır/durdurur. Çekilen dosya sonraki adımda paylaşılabilir."
@@ -272,7 +272,7 @@ class CameraTool : Tool() {
             return launchedResult(ActivityLauncher.launch(ctx.app, i, "Kamera"), if (front) "Ön kamerayı açtım." else "Kamerayı açtım.")
         }
         if (!ctx.app.granted(Manifest.permission.CAMERA)) {
-            return ToolResult.fail("Fotoğraf çekebilmem için Kamera izni gerekiyor. RASTO → Ayarlar → İzin yönetimi'nden ver.")
+            return ToolResult.fail("Fotoğraf çekebilmem için Kamera izni gerekiyor. ROZA → Ayarlar → İzin yönetimi'nden ver.")
         }
         val delay = (args.int("delay") ?: 0).coerceIn(0, 120)
         val video = action == "video_start"

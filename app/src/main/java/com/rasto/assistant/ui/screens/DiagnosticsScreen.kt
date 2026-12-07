@@ -63,7 +63,7 @@ object Diagnostics {
 
     fun report(context: Context): String = buildString {
         val c = RastoApp.c
-        appendLine("RASTO ${BuildConfig.VERSION_NAME} · Android ${android.os.Build.VERSION.RELEASE} · ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
+        appendLine("ROZA ${BuildConfig.VERSION_NAME} · Android ${android.os.Build.VERSION.RELEASE} · ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
         appendLine("Servis: ${if (c.controller.serviceRunning.value) "çalışıyor" else "kapalı"} · durum ${c.controller.status.value.state.label}")
         appendLine()
         appendLine("— ARKA PLANDA EKRAN AÇMA —")
@@ -110,7 +110,7 @@ fun DiagnosticsScreen(vm: MainViewModel, nav: NavController) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 8.dp)) {
             Button(onClick = { RastoNotificationListener.rebind(ctx); tick++ }) { Text("Yenile") }
             OutlinedButton(onClick = {
-                ctx.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("RASTO tanılama", text))
+                ctx.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("ROZA tanılama", text))
             }) { Text("Kopyala") }
         }
         SectionCard { Text(text, fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 16.sp) }
@@ -118,7 +118,7 @@ fun DiagnosticsScreen(vm: MainViewModel, nav: NavController) {
         SectionTitle("Arka planda açma testi")
         SectionCard {
             Column {
-                Text("Butona bas, 6 saniye içinde ana ekrana dön. RASTO arka plandayken YouTube'u açmayı deneyecek ve sonucu bildirimle söyleyecek.", style = MaterialTheme.typography.bodyMedium)
+                Text("Butona bas, 6 saniye içinde ana ekrana dön. ROZA arka plandayken YouTube'u açmayı deneyecek ve sonucu bildirimle söyleyecek.", style = MaterialTheme.typography.bodyMedium)
                 Button(onClick = {
                     Diagnostics.backgroundTest.value = "bekleniyor…"
                     val app = ctx.applicationContext
@@ -126,7 +126,7 @@ fun DiagnosticsScreen(vm: MainViewModel, nav: NavController) {
                         delay(6000)
                         val intent = app.packageManager.getLaunchIntentForPackage("com.google.android.youtube")
                             ?: Intent(Settings.ACTION_SETTINGS)
-                        val o = ActivityLauncher.launch(app, intent, "RASTO testi")
+                        val o = ActivityLauncher.launch(app, intent, "ROZA testi")
                         val msg = when (o) {
                             ActivityLauncher.Outcome.OPENED -> "BAŞARILI ✓ arka planda açabildi"
                             ActivityLauncher.Outcome.BLOCKED -> "ENGELLENDİ ✗ telefon izin vermedi"
@@ -135,7 +135,7 @@ fun DiagnosticsScreen(vm: MainViewModel, nav: NavController) {
                             else -> o.name
                         }
                         Diagnostics.backgroundTest.value = msg
-                        Notifications.alert(app, "RASTO arka plan testi", msg)
+                        Notifications.alert(app, "ROZA arka plan testi", msg)
                     }
                 }, modifier = Modifier.padding(top = 8.dp)) { Text("Testi başlat") }
             }
@@ -146,7 +146,7 @@ fun DiagnosticsScreen(vm: MainViewModel, nav: NavController) {
             Column {
                 Text("aShell'de (Shizuku bağlıyken) şunu çalıştır:", style = MaterialTheme.typography.bodyMedium)
                 Text("appops set com.rasto.assistant 10021 allow; appops set com.rasto.assistant 10020 allow; echo BITTI", fontFamily = FontFamily.Monospace, fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
-                Text("Ya da elle: Ayarlar → Uygulamalar → RASTO → Diğer izinler → \"Arka planda çalışırken açılır pencereleri göster\" ve \"Kilit ekranında göster\" → İzin ver.", style = MaterialTheme.typography.bodyMedium)
+                Text("Ya da elle: Ayarlar → Uygulamalar → ROZA → Diğer izinler → \"Arka planda çalışırken açılır pencereleri göster\" ve \"Kilit ekranında göster\" → İzin ver.", style = MaterialTheme.typography.bodyMedium)
                 OutlinedButton(onClick = {
                     val intents = listOf(
                         Intent("miui.intent.action.APP_PERM_EDITOR").setClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity").putExtra("extra_pkgname", ctx.packageName),

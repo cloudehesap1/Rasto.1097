@@ -26,7 +26,7 @@ class OpenAiCompatibleClient(
         val body = JSONObject().put("model", model).put("messages", arr).put("temperature", 0.2).put("max_tokens", 900)
         val headers = HashMap<String, String>()
         if (apiKey.isNotBlank()) headers["Authorization"] = "Bearer $apiKey"
-        if (baseUrl.contains("openrouter")) { headers["HTTP-Referer"] = "https://github.com/cloudehesap1/Rasto.1097"; headers["X-Title"] = "RASTO" }
+        if (baseUrl.contains("openrouter")) { headers["HTTP-Referer"] = "https://github.com/cloudehesap1/Rasto.1097"; headers["X-Title"] = "ROZA" }
         val res = JSONObject(Net.postJson(baseUrl.trimEnd('/') + "/chat/completions", body.toString(), headers))
         return res.getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content", "")
     }

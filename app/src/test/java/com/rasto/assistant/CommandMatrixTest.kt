@@ -52,7 +52,7 @@ class CommandMatrixTest {
 ))
 
     @Test fun gunlukKonusma() = check(listOf(
-  "rasto annemi bir arasana" to "phone_call", "babamı ara lütfen" to "phone_call", "Kadir 2'yi ara" to "phone_call",
+  "roza annemi bir arasana" to "phone_call", "babamı ara lütfen" to "phone_call", "Kadir 2'yi ara" to "phone_call",
   "Ayşe'ye eve geç geleceğimi söyle" to "whatsapp_send", "anneme whatsapptan iyi geceler yaz" to "whatsapp_send",
   "Hakan'a yazsana yarın görüşelim" to "whatsapp_send", "Mehmet'e bir mesaj gönder" to "whatsapp_send",
   "anneme doğum günü mesajı yaz" to "whatsapp_send", "Hakan'a özür dileyen bir mesaj at" to "whatsapp_send",
@@ -97,6 +97,8 @@ class CommandMatrixTest {
         val a = engine.parse("Hakan'a yazsana yarın görüşelim").calls[0]
         assertEquals("hakan", a.args["contact"]); assertEquals("Yarın görüşelim", a.args["message"])
         assertEquals(300, engine.parse("5 dakika say").calls[0].args["seconds"])
+        assertEquals("Ben ROZA.", engine.parse("Senin adın ne?").calls[0].args["text"])
+        assertEquals("flashlight", engine.parse("hey roza feneri aç").calls[0].tool)
         assertEquals("max", engine.parse("tamamen ekranın ışığını aç full aç").calls[0].args["action"])
         assertEquals("min", engine.parse("ekranı tamamen karart").calls[0].args["action"])
         val multi = engine.parse("Hakan'a ve Kadir'e günaydın yaz").calls
