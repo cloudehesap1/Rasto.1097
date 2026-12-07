@@ -123,8 +123,27 @@ class HeuristicPlanner(val goal: AppGoal, private val learnedSearchLabel: String
     /**
      * Bir sonraki işlem. null → kurallar karar veremedi (Gemma'ya sor).
      */
+    private val PROFILE = Regex("(kim izliyor|who.?s watching|profil sec|profilini sec|choose profile|select profile|kim izleyecek)")
+    private val SKIP_AD = Regex("^(reklami gec|reklamı geç|skip ad|skip ads|skip|atla|gec|reklami atla|kapat x|close ad)$")
+    private var profilePicked = false
+
+    /** Gemma'ya ve kullanıcıya: başlık sayfası açıldı mı (sorgu ekranda başlık olarak görünüyor mu) */
+    fun titleVisible(s: ScreenSnapshot): Boolean {
+        val q = goal.query ?: return false
+        return s.elements.any { !it.editable && (it.norm == UiText.norm(q) || UiText.match(q, it.label) >= 0.99 && it.norm.length <= UiText.norm(q).length + 12) }
+    }
+
     fun next(s: ScreenSnapshot): UiAction? {
         if (needsLogin(s)) return UiAction.Fail("Bu uygulamada önce giriş yapman gerekiyor; giriş bilgilerini ben girmem.")
+        // Reklam geçme düğmesi
+        s.elements.firstOrNull { it.clickable && usable(it) && SKIP_AD.matches(it.norm) }?.let { return UiAction.Click(it.id, "reklamı geç") }
+        // Netflix vb. "Kim izliyor?" profil seçimi: ilk profil (çocuk profili ve düzenle/ekle hariç)
+        if (!profilePicked && s.elements.any { PROFILE.containsMatchIn(it.norm) }) {
+            s.elements.filter { it.clickable && usable(it) && it.norm.isNotBlank() && !PROFILE.containsMatchIn(it.norm) &&
+                !Regex("(duzenle|edit|ekle|add|cocuk|kids|yonet|manage)").containsMatchIn(it.norm) }
+                .minByOrNull { it.top * 10 + it.left / 100 }
+                ?.let { profilePicked = true; return UiAction.Click(it.id, "profil: ${it.label}") }
+        }
         when (phase) {
             Phase.START -> {
                 // Kavram isteği ("en popüler diziler", "son dinlediğim albüm"): önce ekranda o bölümü ara
@@ -171,8 +190,7 @@ class HeuristicPlanner(val goal: AppGoal, private val learnedSearchLabel: String
                     phase = when {
                         goal.season != null -> Phase.SEASON
                         goal.episode != null -> Phase.EPISODE
-                        goal.kind == AppGoal.Kind.PLAY -> Phase.PLAY
-                        else -> Phase.DONE
+                        else -> Phase.DONE   // yalnızca dizinin/filmin/kanalın sayfası açılır; gerisini kullanıcı seçer
                     }
                     scrolls = 0
                     return UiAction.Click(r.id, "sonuç: ${r.label}")

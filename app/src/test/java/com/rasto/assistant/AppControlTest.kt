@@ -134,6 +134,25 @@ class AppControlTest {
         assertEquals(64, (p.next(screen(el(63, "Bölüm 3", top = 1600), el(64, "Bölüm 4", top = 1900))) as UiAction.Click).id)
     }
 
+    /** Kullanıcı kararı: yalnızca dizinin/filmin/kanalın sayfası açılır */
+    @Test fun yalnizca_sayfayi_ac() {
+        val g = goal("Netflix'te Dark'ı aç")!!
+        val p = HeuristicPlanner(g)
+        // "Kim izliyor?" profil ekranı
+        assertEquals(2, (p.next(screen(el(1, "Kim izliyor?", click = false, top = 200), el(2, "Ahmet", top = 600), el(3, "Çocuk", top = 600), el(4, "Profil Ekle", top = 900))) as UiAction.Click).id)
+        p.next(screen(el(9, "Ara", top = 100, vid = "x:id/search")))
+        val f = el(10, "dark", edit = true, top = 100)
+        p.next(screen(f)); p.next(screen(f))
+        assertEquals(21, (p.next(screen(f, el(21, "Dark", top = 400))) as UiAction.Click).id)
+        assertTrue(p.next(screen(el(30, "Dark"), el(31, "Oynat"))) is UiAction.Done)   // oynatmaya basmaz
+        assertTrue(p.titleVisible(screen(el(30, "Dark"), el(31, "Oynat"))))
+        // Reklamı geç
+        assertEquals(7, (HeuristicPlanner(g).next(screen(el(7, "Reklamı geç"))) as UiAction.Click).id)
+        assertEquals("trt 1", goal("REC TV'de TRT 1'i aç")!!.query)
+        assertEquals("blutv", goal("Blue TV'de Gibi'yi aç")!!.app)
+        assertEquals("show tv", goal("REC TV'de Show TV kanalını aç")!!.query)
+    }
+
     @Test fun giris_ekrani_ve_hassas_islemler() {
         val p = HeuristicPlanner(goal("Netflix'te Dark aç")!!)
         assertTrue(p.next(screen(el(1, "E-posta", edit = true), el(2, "Şifre", edit = true, pwd = true), el(3, "Oturum Aç"))) is UiAction.Fail)

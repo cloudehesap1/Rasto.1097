@@ -10,7 +10,7 @@ package com.rasto.assistant.control
 object GoalParser {
     /** Ses tanımanın yazdığı biçimler → kanonik ad (InstalledApps.find bu adla arar) */
     val KNOWN = linkedMapOf(
-        "netflix" to "netflix", "blutv" to "blutv", "blu tv" to "blutv", "rec tv" to "rec tv", "rectv" to "rec tv", "spotify" to "spotify",
+        "netflix" to "netflix", "blutv" to "blutv", "blu tv" to "blutv", "blue tv" to "blutv", "bluetv" to "blutv", "inatbox" to "inatbox", "inat box" to "inatbox", "inat tv" to "inatbox", "rec tv" to "rec tv", "rectv" to "rec tv", "spotify" to "spotify",
         "youtube music" to "youtube music", "yt music" to "youtube music", "disney" to "disney+", "disney plus" to "disney+", "prime video" to "prime video",
         "amazon prime" to "prime video", "exxen" to "exxen", "tabii" to "tabii", "gain" to "gain", "tod" to "tod", "puhutv" to "puhutv", "puhu tv" to "puhutv",
         "mubi" to "mubi", "hbo max" to "max", "max" to "max", "deezer" to "deezer", "fizy" to "fizy", "apple music" to "apple music", "soundcloud" to "soundcloud",
@@ -81,7 +81,11 @@ object GoalParser {
         // Mesaj gönderme başka araçta
         if (Regex(" (yaz|yazar mısın|gönder|yolla|ilet|at|mesaj at)$").containsMatchIn(" $rest")) return null
         // Web adresi ("rastkafiye.com" normalize edilince "rastkafiye com" olur)
-        Regex("([a-z0-9-]+(?:\\.[a-z0-9-]+)*)(?:\\.|\\s)(com|net|org|io|app|dev|tv|info|gov|edu|co)(?:(?:\\.|\\s)(tr|uk|de))?(?=\\s|$|/)").find(rest)?.let { u ->
+        // "show tv" bir kanal adıdır, adres değil: boşluklu yazımda yalnızca com/net/org ya da ardından "sitesi/adresi" gelirse
+        Regex("([a-z0-9-]+(?:\\.[a-z0-9-]+)*)(?:\\.|\\s)(com|net|org|io|app|dev|tv|info|gov|edu|co)(?:(?:\\.|\\s)(tr|uk|de))?(?=\\s|$|/)").findAll(rest).firstOrNull { m ->
+            val after = rest.substring(m.range.last + 1).trim()
+            m.value.contains('.') || m.groupValues[2] in setOf("com", "net", "org") || Regex("^(sitesi|sitesine|adresi|adresine|sayfasına|sayfası)").containsMatchIn(after)
+        }?.let { u ->
             val host = listOf(u.groupValues[1], u.groupValues[2], u.groupValues[3]).filter { it.isNotBlank() }.joinToString(".")
             return AppGoal(app, AppGoal.Kind.URL, url = "https://$host", raw = c)
         }
@@ -94,7 +98,7 @@ object GoalParser {
         val episode = ordinalBefore(rest, "bölüm")
         rest = rest.replace(PLAY_V, "").replace(SEARCH_V, "").trim()
             .replace(Regex("(\\d{1,2}\\s*\\.?|birinci|ikinci|üçüncü|dördüncü|beşinci|altıncı|yedinci|sekizinci|dokuzuncu|onuncu|ilk|son)?\\s*(sezonunun|sezonun|sezon|bölümünü|bölümü|bölüm)(?![\\p{L}])\\s*(\\d{1,2})?"), " ")
-            .replace(Regex("(?<![\\p{L}\\d])(bana|bir|şu|şunu|hemen|lütfen|uygulamasında|üzerinden|içinde|bölümünü|dizisinin|dizisini|dizisinde|dizisi|filminin|filmini|filmi|programını|programının|şarkısını|şarkıyı|videosunu|videoyu|albümünü|profilini|sayfasını)(?![\\p{L}\\d])"), " ")
+            .replace(Regex("(?<![\\p{L}\\d])(bana|bir|şu|şunu|hemen|lütfen|uygulamasında|üzerinden|içinde|bölümünü|dizisinin|dizisini|dizisinde|dizisi|filminin|filmini|filmi|programını|programının|kanalını|kanalı|kanalında|filmini aç|şarkıyı|videosunu|videoyu|albümünü|profilini|sayfasını)(?![\\p{L}\\d])"), " ")
             .replace(Regex("'(in|ın|un|ün|nin|nın|nun|nün|i|ı|u|ü|yi|yı|yu|yü|ni|nı)(?=\\s|$)"), "")
             .replace(Regex("\\s+"), " ").trim()
         val query = rest.takeIf { it.isNotBlank() && it !in setOf("film", "dizi", "müzik", "şarkı", "video", "bir film", "bir dizi") }

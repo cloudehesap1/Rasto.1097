@@ -232,6 +232,12 @@ class UniversalAppControlEngine(private val ctx: Context, private val c: AppCont
                     val playing = if (goal.kind == AppGoal.Kind.PLAY) AppStateVerifier.isPlaying(ctx, pkg) ?: planner.looksPlaying(snap) else null
                     val what = listOfNotNull(goal.query, goal.season?.let { "$it. sezon" }, goal.episode?.let { "$it. bölüm" }).joinToString(", ")
                     return when {
+                        goal.kind == AppGoal.Kind.PLAY && goal.season == null && goal.episode == null -> {
+                            val title = goal.query?.split(' ')?.joinToString(" ") { w -> w.replaceFirstChar { ch -> ch.uppercase(java.util.Locale("tr")) } } ?: "İçerik"
+                            val shown = AppStateVerifier.waitForChange(an, snap.signature, 1500, capPkg) ?: snap
+                            if (planner.titleVisible(shown) || planner.titleVisible(snap)) finish(true, "$label'da $title açıldı. Gerisini sen seçebilirsin.")
+                            else finish(true, "$label'da $title için sonuca dokundum ama açılan sayfada başlığı göremedim; ekrana bir bakar mısın?")
+                        }
                         goal.kind == AppGoal.Kind.PLAY && playing == true -> finish(true, "$label'da ${what.ifBlank { "içerik" }} oynatılıyor.")
                         goal.kind == AppGoal.Kind.PLAY -> finish(true, "$label'da ${what.ifBlank { "içeriği" }} açtım ama oynatıldığını doğrulayamadım; ekrana bir bakar mısın?")
                         goal.kind == AppGoal.Kind.SEARCH -> finish(true, "$label'da \"${goal.query}\" sonuçları açıldı.")
@@ -305,6 +311,8 @@ class UniversalAppControlEngine(private val ctx: Context, private val c: AppCont
         val target = listOfNotNull(goal.query?.let { "içerik: $it" }, goal.season?.let { "sezon: $it" }, goal.episode?.let { "bölüm: $it" }).joinToString(", ")
         val stepLine = if (hint.isNotBlank()) "ŞU ANKİ ADIM: $hint" else ""
         val sys = """Sen ROZA'nın uygulama kullanma birimisin. Android'de "$label" uygulaması açık. Görev: "${goal.raw}" ($target).
+Amaç yalnızca istenen dizinin, filmin ya da kanalın SAYFASINI açmak; sezon/bölüm seçme, oynatma.
+Kanal (TRT 1, Show TV gibi) aramada çıkmazsa "TV", "Canlı" ya da "Kanallar" sekmesinde olabilir.
 Ekrandaki yazıları kelimesi kelimesine değil ANLAMINA göre yorumla: "1.S" = 1. sezon, "S2 E5" = 2. sezon 5. bölüm, "8.7" puan, "7 sezon" toplam sezon sayısıdır, "00:05 / 38:07" bir oynatıcıdır, "Premium ol" ve "Şimdi al" reklamdır.
 $stepLine
 Ekrandaki öğeler [numara] tür "etiket" biçiminde verilir. Görevi ilerletecek TEK bir adım seç ve yalnızca JSON yaz:

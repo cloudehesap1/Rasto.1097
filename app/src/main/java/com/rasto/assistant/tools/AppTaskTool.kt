@@ -36,8 +36,11 @@ class AppTaskTool : Tool() {
             "open" -> AppGoal.Kind.OPEN
             else -> if (args.str("query") != null) AppGoal.Kind.PLAY else AppGoal.Kind.OPEN
         }
-        val goal = AppGoal(app, kind, args.str("query"), args.int("season"), args.int("episode"), args.str("url"), args.str("goal") ?: "$app ${args.str("query") ?: ""}")
-        val o = engine.run(goal)
+        // Kullanıcı kararı: ROZA yalnızca dizinin/filmin/kanalın sayfasını açar; sezon ve bölümü kullanıcı seçer
+        val askedEpisode = args.int("season") != null || args.int("episode") != null
+        val goal = AppGoal(app, kind, args.str("query"), null, null, args.str("url"), args.str("goal") ?: "$app ${args.str("query") ?: ""}")
+        val o0 = engine.run(goal)
+        val o = if (askedEpisode && o0.ok) o0.copy(speech = o0.speech.replace("Gerisini sen seçebilirsin.", "Sezonu ve bölümü sen seçebilirsin.")) else o0
         return when {
             o.approvalLabel != null -> ToolResult.ask(o.speech, "_approve", listOf("evet", "hayır"))
             o.ok -> ToolResult.ok(o.speech)
