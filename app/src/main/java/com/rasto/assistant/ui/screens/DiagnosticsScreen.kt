@@ -148,11 +148,16 @@ fun DiagnosticsScreen(vm: MainViewModel, nav: NavController) {
                 Text(if (a11y) "Erişilebilirlik izni AÇIK ✓ — mesajları ben gönderebilirim." else "Erişilebilirlik izni KAPALI — mesajı hazırlarım ama gönder tuşuna senin basman gerekir.",
                     style = MaterialTheme.typography.bodyMedium, color = if (a11y) RastoColors.Success else RastoColors.Warning)
                 if (!a11y) {
-                    Text("aShell'de (Shizuku bağlıyken) şunu çalıştır:", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
+                    Text("1) Anahtar gri/açılmıyorsa önce aShell'de şunu çalıştır:", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
                     Text(A11Y_CMD, fontFamily = FontFamily.Monospace, fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
                     OutlinedButton(onClick = {
                         ctx.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("ROZA erişilebilirlik", A11Y_CMD))
                     }) { Text("Komutu kopyala") }
+                    Text("2) Ayarlar → Ek ayarlar → Erişilebilirlik → Yüklü uygulamalar → \"ROZA WhatsApp okuyucu\" → Aç → İzin ver.",
+                        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
+                    OutlinedButton(onClick = {
+                        try { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { }
+                    }, modifier = Modifier.padding(top = 4.dp)) { Text("Erişilebilirlik ayarlarını aç") }
                 }
             }
         }
@@ -175,5 +180,9 @@ fun DiagnosticsScreen(vm: MainViewModel, nav: NavController) {
     }
 }
 
-/** Erişilebilirlik servisini aShell (Shizuku) ile açan komut: mevcut servisleri silmeden ROZA'yı ekler. */
-const val A11Y_CMD = "settings put secure enabled_accessibility_services \"$(settings get secure enabled_accessibility_services | sed 's/^null$//'):com.rasto.assistant/com.rasto.assistant.access.RastoAccessibilityService\"; settings put secure accessibility_enabled 1; echo BITTI"
+/**
+ * Yandan yüklenen uygulamalarda Android 13+ erişilebilirlik anahtarını kilitler ("kısıtlanmış ayar").
+ * Bu appops komutu kilidi kaldırır; servisi açmak yine kullanıcının kendi elindedir.
+ * (Xiaomi'de "settings put secure" kabuk için engelli: WRITE_SECURE_SETTINGS yok.)
+ */
+const val A11Y_CMD = "appops set com.rasto.assistant ACCESS_RESTRICTED_SETTINGS allow; echo BITTI"

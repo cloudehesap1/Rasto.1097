@@ -48,7 +48,7 @@ class RastoApp : Application() {
                         android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
                         android.app.PendingIntent.FLAG_IMMUTABLE)
                     Notifications.alert(this@RastoApp, "ROZA: mesaj gönderme izni kapandı",
-                        "Telefon erişilebilirlik iznini kapatmış. Açmak için dokun ya da ROZA > Ayarlar > Tanılama'daki aShell komutunu çalıştır.", pi)
+                        "Telefon erişilebilirlik iznini kapatmış. Açmak için dokun: Erişilebilirlik → Yüklü uygulamalar → ROZA WhatsApp okuyucu → Aç.", pi)
                 }
             } catch (_: Exception) { }
             // Uyandırma kelimesi RASTO → ROZA oldu: "Sesimi öğret" ile öğrenilmiş eski "rasto" biçimleri
