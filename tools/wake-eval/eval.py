@@ -19,7 +19,8 @@ CANDS = ["roza","rosa","roze","rose","rozza","ruza","rouza","roza'","rozay","roz
          "boza","koza","poza","oza","raza","rıza","riza","ruze","roja","rosaya","ro za","ros","rasto","rasta","resto","rosto"]
 present = [w for w in CANDS if " " not in w and w in vocab]
 # Sözlük dosyası yoksa: her aday kelimeyi tek başına dilbilgisiyle dene; "Roza" sesinde hiç çıkmayan kelime ya sözlükte yok ya da benzemiyor
-grammar = ["roza", "rosa", "rozet", "roze", "rose", "rıza", "razı", "roz", "ro", "za"]
+# Uygulamadaki (WakeWordEngine.grammarJson) liste ile birebir aynı
+grammar = ["roza", "rosa", "rozet", "roze", "rose", "ro za", "ro sa"]
 model = Model(MODEL)
 rows = []
 for wav in sorted(glob.glob(os.path.join(AUD, "*.wav"))):
@@ -36,7 +37,7 @@ for wav in sorted(glob.glob(os.path.join(AUD, "*.wav"))):
     ft.append(json.loads(free.FinalResult()).get("text",""))
     r = json.loads(gram.FinalResult()); gt.append(r.get("text","")); gconf += [w["conf"] for w in r.get("result",[]) if w["word"]!="[unk]"]
     rows.append({"id": name, "free": " ".join(t for t in ft if t).strip(), "gram": " ".join(t for t in gt if t).strip(),
-                 "gconf": round(sum(gconf)/len(gconf),3) if gconf else 0.0})
+                 "gconf": round(sum(gconf)/len(gconf),3) if gconf else 0.0, "confs": [round(c,3) for c in gconf]})
 json.dump({"vocab_present": present, "grammar": grammar, "rows": rows}, open(os.path.join(OUT,"results.json"),"w",encoding="utf-8"), ensure_ascii=False, indent=1)
 with open(os.path.join(OUT,"report.txt"),"w",encoding="utf-8") as f:
     f.write(f"words.txt: {words_file} ({len(vocab)} kelime)\nSözlükte olan adaylar: {present}\nDilbilgisi: {grammar}\n\n")
