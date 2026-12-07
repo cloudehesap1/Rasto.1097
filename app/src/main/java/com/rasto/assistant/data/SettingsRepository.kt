@@ -72,6 +72,10 @@ data class AppSettings(
     val bootPrompt: Boolean = true,
     /** Bluetooth kulaklık bağlıyken komutu kulaklık mikrofonundan dinle */
     val headsetMic: Boolean = true,
+    /** Kulaklık bağlıyken "Rasto" kelimesini de kulaklıktan dinle (müzik çalmıyorken) */
+    val headsetWake: Boolean = true,
+    /** Müzik çalarken de kulaklıktan dinle (müzik telefon kalitesine düşer) */
+    val headsetWakeMusic: Boolean = false,
 ) {
     val effectiveBaseUrl: String get() = aiBaseUrl.ifBlank { aiProvider.defaultBaseUrl }
     val effectiveModel: String get() = aiModel.ifBlank { aiProvider.defaultModel }
@@ -112,6 +116,8 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val useOnDevice = booleanPreferencesKey("use_on_device_ai")
         val bootPrompt = booleanPreferencesKey("boot_prompt")
         val headsetMic = booleanPreferencesKey("headset_mic")
+        val headsetWake = booleanPreferencesKey("headset_wake")
+        val headsetWakeMusic = booleanPreferencesKey("headset_wake_music")
     }
 
     val flow: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -149,6 +155,8 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             useOnDeviceAi = p[K.useOnDevice] ?: d.useOnDeviceAi,
             bootPrompt = p[K.bootPrompt] ?: d.bootPrompt,
             headsetMic = p[K.headsetMic] ?: d.headsetMic,
+            headsetWake = p[K.headsetWake] ?: d.headsetWake,
+            headsetWakeMusic = p[K.headsetWakeMusic] ?: d.headsetWakeMusic,
         )
     }
 
@@ -189,6 +197,8 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             p[K.useOnDevice] = n.useOnDeviceAi
             p[K.bootPrompt] = n.bootPrompt
             p[K.headsetMic] = n.headsetMic
+            p[K.headsetWake] = n.headsetWake
+            p[K.headsetWakeMusic] = n.headsetWakeMusic
         }
     }
 }

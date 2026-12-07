@@ -285,6 +285,10 @@ fun VoiceSettingsScreen(vm: MainViewModel, nav: NavController) {
                 SwitchRow("Duyururken mesaj içeriğini de oku", "Kapalıyken yalnızca gönderen söylenir", s.readWhatsAppContent) { v -> vm.update { it.copy(readWhatsAppContent = v) } }
                 SwitchRow("Sohbet ekranındaki cevapları seslendir", null, s.speakChatReplies) { v -> vm.update { it.copy(speakChatReplies = v) } }
                 SwitchRow("Bluetooth kulaklık mikrofonunu kullan", "Kulaklık bağlıyken komutu kulaklığın mikrofonundan dinler. Müzik normal kalitede çalar; yalnızca komut söylerken birkaç saniye durur. (\"Rasto\" kelimesi telefonun mikrofonundan duyulur ya da kulaklık tuşuna uzun bas.)", s.headsetMic) { v -> vm.update { it.copy(headsetMic = v) } }
+                if (s.headsetMic) {
+                    SwitchRow("\"Rasto\" kelimesini de kulaklıktan duy", "Kulaklık bağlıyken ve müzik çalmıyorken telefon cepte olsa bile duyar. Müzik başlayınca otomatik olarak telefon mikrofonuna geçer, müzik bozulmaz. Kulaklığın şarjı biraz daha hızlı biter.", s.headsetWake) { v -> vm.update { it.copy(headsetWake = v) } }
+                    if (s.headsetWake) SwitchRow("Müzik çalarken de kulaklıktan duy", "Açarsan müzik çalarken de \"Rasto\"yu kulaklıktan duyar ama müzik telefon görüşmesi kalitesinde çalar (Bluetooth'un kendi sınırı).", s.headsetWakeMusic) { v -> vm.update { it.copy(headsetWakeMusic = v) } }
+                }
                 SwitchRow("Telefon açılınca başlatma bildirimi", "Android, mikrofon servisinin açılışta kendiliğinden başlamasına izin vermez; tek dokunuşla başlatman için bildirim gösterilir", s.bootPrompt) { v -> vm.update { it.copy(bootPrompt = v) } }
             }
         }

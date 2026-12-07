@@ -83,7 +83,8 @@ object HeadsetMic {
                 run { am.isBluetoothScoOn = false; am.stopBluetoothSco() }
             }
         } catch (_: Exception) { }
-        try { am.mode = if (oldMode == AudioManager.MODE_IN_COMMUNICATION) AudioManager.MODE_NORMAL else oldMode } catch (_: Exception) { }
+        // Yalnızca modu biz değiştirdiysek geri al (gelen arama sırasında telefonun modunu bozma)
+        try { if (am.mode == AudioManager.MODE_IN_COMMUNICATION) am.mode = if (oldMode == AudioManager.MODE_IN_COMMUNICATION) AudioManager.MODE_NORMAL else oldMode } catch (_: Exception) { }
     }
 
     val isActive: Boolean get() = active

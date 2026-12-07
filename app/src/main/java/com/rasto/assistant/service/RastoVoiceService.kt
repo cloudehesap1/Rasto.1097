@@ -165,6 +165,15 @@ class RastoVoiceService : Service() {
         wakeLock = null
     }
 
+    /** "Rasto" kelimesi kulaklık mikrofonundan mı dinlensin */
+    private fun wantHeadsetWake(s: AppSettings): Boolean {
+        if (!s.headsetMic || !s.headsetWake) return false
+        if (AudioCapture.isCallActive(this)) return false
+        if (!HeadsetMic.available(this)) return false
+        val am = getSystemService(AudioManager::class.java) ?: return false
+        return s.headsetWakeMusic || !am.isMusicActive
+    }
+
     private fun variants(s: AppSettings) = s.wakeVariants.split(',', '\n').map { it.trim() }.filter { it.isNotBlank() }
 
     private suspend fun runLoop() {
@@ -182,7 +191,24 @@ class RastoVoiceService : Service() {
             acquireWakeLock(s.keepCpuAwake)
             if (pending == null) {
                 ctl.setState(AssistantState.STANDBY, if (wakeReady) "" else "Uyandırma modeli yüklü değil")
-                when (val ev = c.wake.awaitWake(s.sensitivity, variants(s), s.noiseSuppression, manual = { ctl.hasInterrupt() })) {
+                // Kulaklık bağlıysa "Rasto"yu kulaklıktan dinle; müzik başlayınca/bitince mikrofonu otomatik değiştir
+                val useHs = wantHeadsetWake(s)
+                if (useHs) HeadsetMic.start(this) else HeadsetMic.stop(this)
+                var reroute = false
+                var lastCheck = 0L
+                val ev = c.wake.awaitWake(s.sensitivity, variants(s), s.noiseSuppression, manual = {
+                    if (ctl.hasInterrupt()) true
+                    else {
+                        val now = System.currentTimeMillis()
+                        if (now - lastCheck > 1000) {
+                            lastCheck = now
+                            if (wantHeadsetWake(c.settings.state.value) != useHs) reroute = true
+                        }
+                        reroute
+                    }
+                })
+                if (reroute && ev is WakeWordEngine.Event.Manual) continue
+                when (ev) {
                     is WakeWordEngine.Event.Wake -> {
                         errors = 0
                         ctl.setState(AssistantState.WAKE_WORD_DETECTED)
@@ -198,6 +224,7 @@ class RastoVoiceService : Service() {
                         ctl.consumeManual()
                     }
                     WakeWordEngine.Event.CallActive -> {
+                        HeadsetMic.stop(this)
                         ctl.setPausedForCall(true)
                         ctl.setState(AssistantState.STANDBY, "Telefon görüşmesi")
                         while (AudioCapture.isCallActive(this)) delay(2000)
