@@ -404,7 +404,14 @@ class RastoVoiceService : Service() {
         biasAt = System.currentTimeMillis()
         val words = LinkedHashSet<String>()
         words += listOf("Rasto", "WhatsApp", "Telegram", "YouTube", "selfie", "fener", "alarm", "hatırlat", "mesaj", "gönder", "yaz", "ara")
-        try { com.rasto.assistant.tools.Contacts.load(this).forEach { words += it.name } } catch (_: Exception) { }
+        try {
+            com.rasto.assistant.tools.Contacts.load(this).forEach {
+                words += it.name
+                // Kiril yazılmış kişiler ("Анжелика") Türkçe söylenişiyle de ("Anjelika") ipucu olsun
+                val tr = com.rasto.assistant.core.text.TurkishText.transliterate(it.name)
+                if (tr != it.name) words += tr
+            }
+        } catch (_: Exception) { }
         c.androidStt.biasing = words.toList()
     }
 

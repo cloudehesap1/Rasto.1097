@@ -81,6 +81,17 @@ class CommandMatrixTest {
   "Türkiye'nin nüfusu kaç" to "web_search", "einstein kimdir" to "web_search",
 ))
 
+    @Test fun kirilRehber() {
+        val list = listOf(
+            com.rasto.assistant.tools.ContactMatcher.Candidate("1", "Анжелика", "+79001112233"),
+            com.rasto.assistant.tools.ContactMatcher.Candidate("2", "Hakan Yılmaz", "05321112233"),
+            com.rasto.assistant.tools.ContactMatcher.Candidate("4", "Angela", "0533"),
+        )
+        for (q in listOf("anjelika", "anjelika'ya", "angelika", "Angelica", "anjelik"))
+            assertEquals(q, "Анжелика", com.rasto.assistant.tools.ContactMatcher.resolve(q, list).first?.name)
+        assertEquals("anjelika", com.rasto.assistant.core.text.TurkishText.asciiFold("Анжелика").lowercase())
+    }
+
     @Test fun argumanlar() {
         val a = engine.parse("Hakan'a yazsana yarın görüşelim").calls[0]
         assertEquals("hakan", a.args["contact"]); assertEquals("Yarın görüşelim", a.args["message"])

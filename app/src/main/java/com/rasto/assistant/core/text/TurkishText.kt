@@ -27,7 +27,27 @@ object TurkishText {
         return out.replace(Regex("\\s+"), " ").trim()
     }
 
-    fun asciiFold(s: String): String {
+    /** Kiril harflerini Türkçe okunuşa çevirir: "Анжелика" → "anjelika", "Дмитрий" → "dmitriy" */
+    private val CYR = mapOf(
+        'а' to "a", 'б' to "b", 'в' to "v", 'г' to "g", 'д' to "d", 'е' to "e", 'ё' to "yo", 'ж' to "j", 'з' to "z", 'и' to "i",
+        'й' to "y", 'к' to "k", 'л' to "l", 'м' to "m", 'н' to "n", 'о' to "o", 'п' to "p", 'р' to "r", 'с' to "s", 'т' to "t",
+        'у' to "u", 'ф' to "f", 'х' to "h", 'ц' to "ts", 'ч' to "ç", 'ш' to "ş", 'щ' to "şç", 'ъ' to "", 'ы' to "ı", 'ь' to "",
+        'э' to "e", 'ю' to "yu", 'я' to "ya", 'і' to "i", 'ї' to "yi", 'є' to "ye", 'ґ' to "g",
+    )
+
+    fun transliterate(s: String): String {
+        if (s.none { it in '\u0400'..'\u04FF' }) return s
+        val sb = StringBuilder(s.length + 4)
+        for (ch in s) {
+            val low = ch.lowercaseChar()
+            val t = CYR[low]
+            if (t == null) sb.append(ch) else sb.append(if (ch.isUpperCase() && t.isNotEmpty()) t.replaceFirstChar { it.uppercase(TR) } else t)
+        }
+        return sb.toString()
+    }
+
+    fun asciiFold(input: String): String {
+        val s = transliterate(input)
         val sb = StringBuilder(s.length)
         for (c in s) {
             sb.append(

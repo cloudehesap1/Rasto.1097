@@ -16,7 +16,12 @@ object ContactMatcher {
         "teyze" to listOf("teyze", "teyzem"), "hala" to listOf("hala", "halam"), "dayı" to listOf("dayı", "dayım"), "amca" to listOf("amca", "amcam"),
     )
 
-    private fun norm(s: String) = TurkishText.asciiFold(TurkishText.normalize(s))
+    private fun norm(s: String) = TurkishText.asciiFold(TurkishText.normalize(TurkishText.transliterate(s)))
+
+    /** Kaba ses benzerliği anahtarı: c/k/q, g/j, w/v, ph/f, th/t, çift harfler, y/i */
+    private fun phon(s: String): String = s.replace("ph", "f").replace("th", "t").replace("sh", "s").replace("ch", "c")
+        .replace('q', 'k').replace('w', 'v').replace('x', 'k').replace('c', 'k').replace('g', 'j').replace('y', 'i')
+        .replace(Regex("(.)\\1"), "$1")
 
     fun queryForms(query: String): List<String> {
         val q = TurkishText.normalize(query).trim()
@@ -47,6 +52,8 @@ object ContactMatcher {
                     f.length >= 3 && n.startsWith(f) -> 70
                     f.length >= 4 && n.contains(f) -> 60
                     f.length >= 4 && tokens.any { TurkishText.levenshtein(it, f) <= 1 } -> 55
+                    // Farklı alfabe/yazım: "Anjelika" ↔ "Анжелика"/"Angelica", "Dimitri" ↔ "Дмитрий"
+                    f.length >= 5 && tokens.any { phon(it) == phon(f) || (f.length >= 6 && TurkishText.levenshtein(phon(it), phon(f)) <= 1) } -> 52
                     else -> 0
                 }
                 if (s > best) best = s
