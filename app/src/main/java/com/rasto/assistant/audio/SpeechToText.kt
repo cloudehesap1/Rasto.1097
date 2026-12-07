@@ -132,7 +132,8 @@ class OfflineSpeechToText(
         val cap = AudioCapture(context, useEffects())
         try {
             if (!cap.start()) return@withContext SttResult.Error(cap.lastError, false)
-            val vad = EnergyVad(1)
+            val vad = EnergyVad(2)
+            val gain = SoftGain(8.0)
             val frame = ShortArray(AudioCapture.FRAME)
             val start = System.currentTimeMillis()
             var started = false
@@ -144,12 +145,13 @@ class OfflineSpeechToText(
                 if (n <= 0) { delay(30); continue }
                 val speech = vad.isSpeech(frame, n)
                 AudioLevel.set(vad.level)
+                val boosted = gain.apply(frame.copyOf(n), vad.rms, speech)
                 val elapsed = System.currentTimeMillis() - start
                 if (!started) {
                     if (speech) started = true
                     else if (elapsed > maxMs) return@withContext SttResult.NoSpeech
                 }
-                if (rec.acceptWaveForm(frame, n)) {
+                if (rec.acceptWaveForm(boosted, n)) {
                     val t = field(rec.result, "text"); if (t.isNotBlank()) { buf.append(t).append(' '); onPartial(buf.toString()) }
                 } else {
                     val p = field(rec.partialResult, "partial"); if (p.isNotBlank()) onPartial(buf.toString() + p)

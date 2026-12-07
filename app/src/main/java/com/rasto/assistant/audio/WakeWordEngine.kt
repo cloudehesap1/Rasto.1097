@@ -52,11 +52,12 @@ class WakeWordEngine(
         val grammar = try {
             Recognizer(model, AudioCapture.SAMPLE_RATE.toFloat(), grammarJson(extraVariants)).also { it.setWords(true) }
         } catch (e: Throwable) { null }
-        val minConf = when (sensitivity) { 0 -> 0.92; 2 -> 0.7; else -> 0.82 }
+        val minConf = when (sensitivity) { 0 -> 0.92; 2 -> 0.7; 3 -> 0.62; else -> 0.8 }
         val capture = AudioCapture(context, useEffects)
         try {
             if (!capture.start()) return@withContext Event.Failed(capture.lastError)
             val vad = EnergyVad(sensitivity)
+            val gain = SoftGain.forSensitivity(sensitivity)
             val frame = ShortArray(AudioCapture.FRAME)
             val preRoll = ArrayDeque<ShortArray>()
             var inSpeech = false
@@ -78,8 +79,10 @@ class WakeWordEngine(
                     delay(50); continue
                 }
                 errors = 0
-                val chunk = frame.copyOf(n)
-                val speech = vad.isSpeech(chunk, n)
+                val raw = frame.copyOf(n)
+                val speech = vad.isSpeech(raw, n)
+                // Kısık sesi tanıyıcı için yükselt
+                val chunk = gain.apply(raw, vad.rms, speech)
                 AudioLevel.set(vad.level)
                 if (!inSpeech) {
                     preRoll.addLast(chunk)

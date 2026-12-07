@@ -73,6 +73,8 @@ class AudioCapture(private val context: Context, private val useEffects: Boolean
         if (r.state != AudioRecord.STATE_INITIALIZED) {
             r.release(); lastError = "Mikrofon başka bir uygulama tarafından kullanılıyor olabilir"; return false
         }
+        // Donanım otomatik kazanç kontrolü (varsa): kısık sesi yükseltir
+        try { if (android.media.audiofx.AutomaticGainControl.isAvailable()) android.media.audiofx.AutomaticGainControl.create(r.audioSessionId)?.let { it.enabled = true; effects.add(it) } } catch (_: Exception) { }
         if (useEffects) {
             try {
                 if (NoiseSuppressor.isAvailable()) NoiseSuppressor.create(r.audioSessionId)?.let { it.enabled = true; effects.add(it) }
@@ -108,20 +110,50 @@ class AudioCapture(private val context: Context, private val useEffects: Boolean
 
 /** Enerji tabanlı ses aktivitesi algılama. Sessizlikte tanıyıcı çalıştırılmaz → düşük CPU/pil. */
 class EnergyVad(sensitivity: Int) {
-    private var noise = 200.0
-    private val factor = when (sensitivity) { 0 -> 3.0; 2 -> 1.9; else -> 2.4 }
-    private val minAbs = when (sensitivity) { 0 -> 450.0; 2 -> 200.0; else -> 300.0 }
+    private var noise = 120.0
+    // Eşikler: sessiz/kısık konuşma da "konuşma" sayılsın diye mutlak alt sınır düşük tutulur;
+    // asıl ayrımı ortam gürültüsüne göre uyarlanan eşik yapar.
+    private val factor = when (sensitivity) { 0 -> 2.8; 2 -> 1.7; 3 -> 1.45; else -> 2.0 }
+    private val minAbs = when (sensitivity) { 0 -> 350.0; 2 -> 80.0; 3 -> 45.0; else -> 120.0 }
     var level = 0f
+        private set
+    /** Son çerçevenin RMS değeri (yazılımsal kazanç için) */
+    var rms = 0.0
         private set
 
     fun isSpeech(buf: ShortArray, n: Int = buf.size): Boolean {
         if (n <= 0) return false
         var sum = 0.0
         for (i in 0 until n) { val v = buf[i].toDouble(); sum += v * v }
-        val rms = sqrt(sum / n)
+        rms = sqrt(sum / n)
         level = ((20 * log10(rms + 1.0) - 30) / 55).toFloat().coerceIn(0f, 1f)
         val speech = rms > maxOf(noise * factor, minAbs)
-        if (!speech) noise = (noise * 0.95 + rms * 0.05).coerceIn(40.0, 4000.0)
+        if (!speech) noise = (noise * 0.95 + rms * 0.05).coerceIn(20.0, 4000.0)
         return speech
+    }
+}
+
+/**
+ * Yazılımsal otomatik kazanç: kısık/fısıltıya yakın konuşmayı tanıyıcı için yükseltir.
+ * Kazanç yalnızca konuşma çerçevelerinde güncellenir, yumuşak değişir ve kırpılmayı önler.
+ */
+class SoftGain(private val maxGain: Double) {
+    private var gain = 1.0
+    private val target = 3500.0
+
+    fun apply(buf: ShortArray, rms: Double, speech: Boolean): ShortArray {
+        if (maxGain <= 1.0) return buf
+        if (speech && rms > 1.0) {
+            val want = (target / rms).coerceIn(1.0, maxGain)
+            gain = if (want < gain) gain * 0.5 + want * 0.5 else gain * 0.85 + want * 0.15
+        }
+        if (gain <= 1.05) return buf
+        val out = ShortArray(buf.size)
+        for (i in buf.indices) out[i] = (buf[i] * gain).toInt().coerceIn(-32768, 32767).toShort()
+        return out
+    }
+
+    companion object {
+        fun forSensitivity(s: Int) = SoftGain(when (s) { 0 -> 2.0; 2 -> 10.0; 3 -> 16.0; else -> 6.0 })
     }
 }

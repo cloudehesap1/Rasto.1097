@@ -80,6 +80,8 @@ fun SubPage(title: String, nav: NavController, content: @Composable () -> Unit) 
     }
 }
 
+private val sensLabels = listOf("Sıkı (az yanlış uyanma)", "Normal", "Hassas (uzaktan / kısık ses)", "Çok hassas (alçak ses / fısıltıya yakın)")
+
 @Composable
 fun SettingsScreen(vm: MainViewModel, nav: NavController) {
     val s by vm.settings.collectAsState()
@@ -214,8 +216,8 @@ fun WakeWordScreen(vm: MainViewModel, nav: NavController) {
         SectionCard {
             Column {
                 Picker(
-                    "Algılama", listOf("Sıkı (az yanlış uyanma)", "Normal", "Hassas (gürültülü ortam / uzak)")[s.sensitivity.coerceIn(0, 2)],
-                    listOf(0, 1, 2), { listOf("Sıkı (az yanlış uyanma)", "Normal", "Hassas (gürültülü ortam / uzak)")[it] }
+                    "Algılama", sensLabels[s.sensitivity.coerceIn(0, 3)],
+                    listOf(0, 1, 2, 3), { sensLabels[it] }
                 ) { v -> vm.update { it.copy(sensitivity = v) } }
                 var vars by remember { mutableStateOf(s.wakeVariants) }
                 OutlinedTextField(vars, { vars = it }, label = { Text("Ek telaffuz varyantları (virgülle)") }, modifier = Modifier.fillMaxWidth())
