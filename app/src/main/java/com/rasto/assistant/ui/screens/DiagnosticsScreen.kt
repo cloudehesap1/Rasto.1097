@@ -152,7 +152,7 @@ fun DiagnosticsScreen(vm: MainViewModel, nav: NavController) {
                     if (canSelf) {
                         Button(onClick = { com.rasto.assistant.access.RastoAccessibilityService.tryEnable(ctx) }, modifier = Modifier.padding(top = 6.dp)) { Text("İzni şimdi aç") }
                     } else {
-                        Text("aShell ile (Ayarlar elle açılamıyorsa):\n1) Geliştirici seçenekleri → \"USB hata ayıklama (Güvenlik ayarları)\" → Aç\n2) aShell'de şunu çalıştır:",
+                        Text("aShell ile (Ayarlar elle açılamıyorsa):\n1) Geliştirici seçenekleri → \"USB hata ayıklama (Güvenlik ayarları)\" → Aç\n2) aShell'de şunu çalıştır (Xiaomi kapatırsa yeniden çalıştır):",
                             style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
                         Text(A11Y_CMD, fontFamily = FontFamily.Monospace, fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
                         OutlinedButton(onClick = {
@@ -191,4 +191,4 @@ fun DiagnosticsScreen(vm: MainViewModel, nav: NavController) {
  * Xiaomi'de kabuğun bu yetkisi yalnızca "USB hata ayıklama (Güvenlik ayarları)" açıkken vardır.
  * Bundan sonra Xiaomi servisi kapatırsa ROZA açılışta kendini yeniden açar.
  */
-const val A11Y_CMD = "pm grant com.rasto.assistant android.permission.WRITE_SECURE_SETTINGS; am start -n com.rasto.assistant/.MainActivity; echo BITTI"
+const val A11Y_CMD = "settings put secure enabled_accessibility_services com.rasto.assistant/com.rasto.assistant.access.RastoAccessibilityService; settings put secure accessibility_enabled 1; echo BITTI"
