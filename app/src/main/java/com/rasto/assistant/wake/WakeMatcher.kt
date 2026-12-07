@@ -30,8 +30,8 @@ class WakeMatcher(
         return when (sensitivity) {
             0 -> false
             1 -> folded.length in 4..6 && folded.startsWith("ra") && TurkishText.levenshtein(folded, target) <= 1
-            else -> folded.length in 4..7 && (folded.startsWith("r") || folded.startsWith("ra")) &&
-                TurkishText.levenshtein(folded, target) <= if (folded.length >= 5) 2 else 1
+            else -> folded.length in 4..6 && folded.startsWith("ra") &&
+                TurkishText.levenshtein(folded, target) <= if (folded.length == 5) 2 else 1
         }
     }
 
@@ -59,6 +59,9 @@ class WakeMatcher(
             "rasto", "rastoo", "rastu", "rastö", "rasta", "raston", "rastom", "rasdo", "rastoya", "rastoyu"
         )
         /** Gerçek Türkçe kelimeler: bunlar asla uyandırmaz. */
-        val BLOCKLIST = setOf("rast", "rastı", "rasti", "rastla", "rasat", "basta", "pasta", "resto", "rota", "rasim")
+        val BLOCKLIST = setOf(
+            "rast", "rastı", "rasti", "rastla", "rasat", "basta", "pasta", "resto", "rota", "rasim", "rasa", "raks", "rahat",
+            "radyo", "rakı", "raki", "razı", "razi", "rapor", "resmi", "rosa", "rakam", "ranza", "rampa", "rasyo", "rastgele", "rasgele",
+        )
     }
 }

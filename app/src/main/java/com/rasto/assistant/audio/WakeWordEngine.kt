@@ -52,7 +52,7 @@ class WakeWordEngine(
         val grammar = try {
             Recognizer(model, AudioCapture.SAMPLE_RATE.toFloat(), grammarJson(extraVariants)).also { it.setWords(true) }
         } catch (e: Throwable) { null }
-        val minConf = when (sensitivity) { 0 -> 0.85; 2 -> 0.45; else -> 0.65 }
+        val minConf = when (sensitivity) { 0 -> 0.92; 2 -> 0.7; else -> 0.82 }
         val capture = AudioCapture(context, useEffects)
         try {
             if (!capture.start()) return@withContext Event.Failed(capture.lastError)
@@ -98,7 +98,7 @@ class WakeWordEngine(
                 val text = if (isFinal) field(rec.result, "text") else field(rec.partialResult, "partial")
                 val gPartial = if (grammar != null && !gFinal) field(grammar.partialResult, "partial") else ""
                 if (text.isNotBlank() || gPartial.isNotBlank()) onHeard(display(text, gPartial))
-                if (!detected && (matcher.find(text) != null || grammarHit(gPartial, null, minConf, text))) detected = true
+                if (!detected && matcher.find(text) != null) detected = true
                 val endSilence = if (detected) 6 else 8
                 if (isFinal || gFinal || silence >= endSilence || speechFrames > 120) {
                     val finalText = if (isFinal) text else field(rec.finalResult, "text")
@@ -109,7 +109,8 @@ class WakeWordEngine(
                     inSpeech = false
                     val m = matcher.find(finalText) ?: if (detected) matcher.find(text) else null
                     if (m != null) return@withContext Event.Wake(m.trailing.trim())
-                    if (grammarHit(gText, gJson, minConf, finalText)) {
+                    // Dilbilgisi tanıyıcısı tek başına yetmez: serbest tanıyıcı da "ra.."ya benzer bir şey duymuş olmalı
+                    if (speechFrames >= 3 && grammarHit(gText, gJson, minConf, finalText) && corroborated(finalText)) {
                         // Komut aynı cümlede söylendiyse serbest tanıyıcıdan "rasto"dan sonrasını almaya çalış
                         val words = finalText.split(' ').filter { it.isNotBlank() }
                         val trailing = if (words.size >= 3) words.drop(1).joinToString(" ") else ""
@@ -127,13 +128,23 @@ class WakeWordEngine(
         }
     }
 
+    /** Serbest tanıyıcının metninde "rasto"ya yakın bir kelime (ya da bitişik iki kelime) var mı? */
+    private fun corroborated(free: String): Boolean {
+        val w = com.rasto.assistant.core.text.TurkishText.normalize(free).split(' ').filter { it.isNotBlank() }
+            .map { com.rasto.assistant.core.text.TurkishText.asciiFold(it) }
+        if (w.isEmpty() || w.size > 6) return false
+        val cands = w + w.zipWithNext { a, b -> a + b }
+        return cands.any { t -> t.length in 4..7 && (t.startsWith("ra") || t.startsWith("re") || t.startsWith("ro")) &&
+            com.rasto.assistant.core.text.TurkishText.levenshtein(t, "rasto") <= 2 }
+    }
+
     private fun display(free: String, gram: String): String =
         if (gram.isBlank() || gram == "[unk]") free else "$free   [anahtar: $gram]"
 
     private fun grammarJson(extra: List<String>): String {
         val words = linkedSetOf(
             "rasto", "rasta", "rastu", "rastı", "rasti", "rastö", "raston", "rastom", "rasdo", "rosto", "resto",
-            "rast o", "ras to", "rast u", "raz to", "ras do", "rasa o", "rast", "ras", "rasa"
+            "rast o", "ras to", "rast u", "raz to", "ras do", "rasa o"
         )
         extra.forEach { if (it.isNotBlank()) words.add(it.trim().lowercase()) }
         val arr = org.json.JSONArray()
@@ -151,7 +162,7 @@ class WakeWordEngine(
         if (t.isBlank()) return false
         val joined = t.replace(" ", "")
         val strong = joined in setOf("rasto", "rasta", "rastu", "rastö", "raston", "rastom", "rasdo", "razto", "rosto", "rasao")
-        val weak = joined in setOf("rastı", "rasti", "resto", "rast", "ras", "rasa")
+        val weak = joined in setOf("rastı", "rasti", "resto")
         if (!strong && !weak) return false
         if (gJson == null) return strong // kısmi sonuçta yalnızca güçlü eşleşme
         val freeCount = freeText.split(' ').count { it.isNotBlank() }

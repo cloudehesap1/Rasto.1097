@@ -88,6 +88,11 @@ class LogicTest {
         assertNotNull(w.find("ras to sesi kıs"))
         assertNull(w.find("rastladım onu"))
         assertNull(w.find("pasta yedim"))
+        val hassas = WakeMatcher(sensitivity = 2)
+        assertNull(hassas.find("radyoyu aç"))
+        assertNull(hassas.find("radyo"))
+        assertNull(hassas.find("rahat ol"))
+        assertNotNull(hassas.find("rasto"))
     }
 
     @Test fun calc() {
