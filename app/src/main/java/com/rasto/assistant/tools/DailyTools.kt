@@ -224,13 +224,30 @@ class MemoryTool : Tool() {
                 ToolResult.ok("${hits.size} kaydı sildim.")
             }
             else -> {
-                val all = dao.allOnce()
-                val q = args.str("text")?.let { TurkishText.lower(it) }
-                val list = if (q.isNullOrBlank() || args.str("action") == "list") all else all.filter { TurkishText.lower(it.text).contains(q.take(5)) }
-                if (list.isEmpty()) ToolResult.ok("Hafızamda kayıtlı bilgi yok.", info = true)
-                else ToolResult.ok("Hatırladıklarım: " + list.take(8).joinToString(". ") { it.text } + ".", info = true)
+                val all = dao.allOnce().filter { it.category != "görev" }
+                val q = args.str("text")
+                if (q.isNullOrBlank() || args.str("action") == "list") {
+                    return if (all.isEmpty()) ToolResult.ok("Hafızamda kayıtlı bilgi yok.", info = true)
+                    else ToolResult.ok("Hatırladıklarım: " + all.take(8).joinToString(". ") { secondPerson(it.text) } + ".", info = true)
+                }
+                val kw = WebSnippets.keywords(q)
+                val scored = all.map { f -> f to kw.count { k -> TurkishText.asciiFold(TurkishText.lower(f.text)).contains(k.take(4)) } }
+                    .filter { it.second > 0 }.sortedByDescending { it.second }
+                if (scored.isEmpty()) ToolResult.ok("Bununla ilgili bana söylediğin bir şey hafızamda yok. İstersen şimdi söyle, aklımda tutayım.", info = true)
+                else ToolResult.ok("Evet, hatırlıyorum: " + scored.take(3).joinToString(". ") { secondPerson(it.first.text) } + ".", info = true)
             }
         }
+    }
+
+    /** "Benim sevdiğim müzik…" → "Senin sevdiğin müzik…" */
+    private fun secondPerson(t: String): String {
+        var x = " $t "
+        listOf(
+            " benim " to " senin ", " Benim " to " Senin ", " bana " to " sana ", " beni " to " seni ",
+            "sevdiğim " to "sevdiğin ", "doğum günüm" to "doğum günün", " adım " to " adın ", " annem" to " annen", " babam" to " baban",
+            " eşim" to " eşin", " kardeşim" to " kardeşin", " işim" to " işin", " evim" to " evin", " arabam" to " araban",
+        ).forEach { (a, b) -> x = x.replace(a, b) }
+        return x.trim()
     }
 }
 

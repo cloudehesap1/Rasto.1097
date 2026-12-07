@@ -230,7 +230,10 @@ class RastoVoiceService : Service() {
             while (command != null && turns < 6 && scope.isActive) {
                 turns++
                 ctl.setHeard(command)
-                ctl.setState(AssistantState.PROCESSING, detailFor(command))
+                val detail = detailFor(command)
+                ctl.setState(AssistantState.PROCESSING, detail)
+                // Uzun sürecek işlerde JARVIS gibi kısa bir ara cevap
+                if (detail == "Araştırıyor") ctl.speak(listOf("Hemen bakıyorum.", "Kontrol ediyorum.", "Bir saniye, bakıyorum.").random())
                 val reply = ctl.process(command, fromVoice = true)
                 command = null
                 ctl.setState(AssistantState.SPEAKING)
@@ -258,7 +261,7 @@ class RastoVoiceService : Service() {
 
     private fun detailFor(cmd: String): String {
         val l = cmd.lowercase()
-        return if (listOf("araştır", "haber", "nedir", "kimdir", "hava", "kur", "dolar", "euro").any { l.contains(it) }) "Araştırıyor" else "Düşünüyor"
+        return if (listOf("araştır", "haber", "nedir", "kimdir", "hava", "döviz", "dolar", "euro", "neresi", "hangisi", "özetle", "neler oldu").any { l.contains(it) }) "Araştırıyor" else "Düşünüyor"
     }
 
     /** Komut dinler; müzik çalıyorsa dinleme süresince duraklatılır. */

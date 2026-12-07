@@ -276,6 +276,7 @@ fun VoiceSettingsScreen(vm: MainViewModel, nav: NavController) {
                 SwitchRow("Yabancı dildeki mesajları Türkçeye çevir", "Rusça, İngilizce vb. WhatsApp mesajlarını okurken Türkçesini de söyler", s.autoTranslateMessages) { v -> vm.update { it.copy(autoTranslateMessages = v) } }
                 SwitchRow("Duyururken mesaj içeriğini de oku", "Kapalıyken yalnızca gönderen söylenir", s.readWhatsAppContent) { v -> vm.update { it.copy(readWhatsAppContent = v) } }
                 SwitchRow("Sohbet ekranındaki cevapları seslendir", null, s.speakChatReplies) { v -> vm.update { it.copy(speakChatReplies = v) } }
+                SwitchRow("Telefon açılınca başlatma bildirimi", "Android, mikrofon servisinin açılışta kendiliğinden başlamasına izin vermez; tek dokunuşla başlatman için bildirim gösterilir", s.bootPrompt) { v -> vm.update { it.copy(bootPrompt = v) } }
             }
         }
     }
@@ -291,8 +292,7 @@ fun RoutinesScreen(vm: MainViewModel, nav: NavController) {
         routines.forEach { r ->
             SectionCard(Modifier.padding(vertical = 4.dp)) {
                 Column {
-                    Text(r.name, style = MaterialTheme.typography.titleMedium)
-                    Text("Tetikleyici: \"${r.trigger}\"", color = RastoColors.BlueSoft, style = MaterialTheme.typography.bodyMedium)
+                    SwitchRow(r.name, "Tetikleyici: \"${r.trigger}\"", r.enabled) { v -> vm.saveRoutine(r.copy(enabled = v)) }
                     Text(r.commands, color = RastoColors.TextDim, style = MaterialTheme.typography.bodyMedium)
                     Row {
                         TextButton(onClick = { vm.send(r.trigger) }) { Text("Çalıştır") }

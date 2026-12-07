@@ -49,6 +49,7 @@ class AgentEngine(private val c: AppContainer) {
         "timer", "alarm", "bluetooth", "wifi", "mobile_data", "airplane_mode", "open_settings", "assistant_control",
         "calculator", "unit_convert", "phone_call", "open_app", "notes", "whatsapp_read", "call_log", "contact_lookup",
         "currency", "weather", "navigation", "say", "news", "youtube", "phone_mode",
+        "todo", "agenda", "notifications", "screen_action", "calendar_add", "memory", "reminder",
     )
 
     private val summarizeTools = setOf("web_search", "news")
@@ -104,11 +105,51 @@ class AgentEngine(private val c: AppContainer) {
                 ?: ordinal(norm)?.let { pq.options.getOrNull(it) }
                 ?: (if (pq.options.isEmpty()) text else null)
             val arg = pq.argName
-            if (choice != null && arg != null) {
+            // Zaman sorusuna cevap: "Saat kaçta?" → "sabah sekizde" / "yarım saat sonra" / "5 dakika"
+            if (arg in setOf("hour", "in_minutes", "seconds")) {
+                val ts = com.rasto.assistant.ai.local.TimeParser.parse(text)
+                    ?: com.rasto.assistant.ai.local.TimeParser.parse("$text sonra")
+                val extra = HashMap<String, Any?>()
+                when {
+                    arg == "seconds" && ts?.inMinutes != null -> extra["seconds"] = ts.inMinutes * 60
+                    ts?.inMinutes != null -> extra["in_minutes"] = ts.inMinutes
+                    ts?.hour != null -> {
+                        extra["hour"] = ts.hour; extra["minute"] = ts.minute ?: 0
+                        if (ts.dayOffset == 1) extra["day"] = "tomorrow"
+                    }
+                }
+                if (extra.isNotEmpty()) return execute(listOf(pq.call.copy(args = pq.call.args + extra)) + pq.rest, "soru")
+                if (text.split(' ').size <= 4) {
+                    pendingClarify = pq
+                    return AgentReply("Saati anlayamadım. Örneğin \"sabah sekizde\" ya da \"yarım saat sonra\" diyebilirsin.", expectReply = true)
+                }
+            } else if (choice != null && arg != null) {
                 return execute(listOf(pq.call.copy(args = pq.call.args + (arg to choice))) + pq.rest, "soru")
             }
             // Cevap seçeneklere uymuyor: yeni komut olarak değerlendir
         }
+        // 2b) WhatsApp cevap taslağı akışı
+        val dc = c.convo.draftContact
+        if (dc != null) {
+            val dm = c.convo.draftMessage
+            val yn = TurkishText.yesNo(text)
+            val short = text.split(' ').size <= 3
+            when {
+                dm != null && yn == true && short -> {
+                    c.convo.draftContact = null; c.convo.draftMessage = null
+                    return execute(listOf(ToolCall("whatsapp_send", mapOf("contact" to dc, "message" to dm, "_confirmed" to true))), "taslak")
+                }
+                yn == false && short -> { c.convo.draftContact = null; c.convo.draftMessage = null; return AgentReply("Tamam, göndermiyorum.") }
+                !looksLikeCommand(text) -> {
+                    // Kullanıcı kendi cevabını söyledi: onayla gönder
+                    c.convo.draftContact = null; c.convo.draftMessage = null
+                    val msg = text.trim().removeSuffix(" yaz").removeSuffix(" de").replaceFirstChar { it.uppercase() }
+                    return execute(listOf(ToolCall("whatsapp_send", mapOf("contact" to dc, "message" to msg))), "taslak")
+                }
+                else -> { c.convo.draftContact = null; c.convo.draftMessage = null }
+            }
+        }
+
         // 3) Kullanıcı rutinleri
         if (allowRoutines) {
             val norm = TurkishText.normalize(text)
@@ -149,6 +190,12 @@ class AgentEngine(private val c: AppContainer) {
             else -> ""
         }
         return AgentReply("Bunu tam anlayamadım.$hint", success = false)
+    }
+
+    /** Cümle bilinen bir komut gibi mi duruyor? (taslak akışında yeni komutu cevap sanmamak için) */
+    private fun looksLikeCommand(text: String): Boolean {
+        val p = local.parse(text)
+        return p.confident && p.calls.none { it.tool == "web_search" || it.tool == "say" }
     }
 
     private fun ordinal(norm: String): Int? = when {

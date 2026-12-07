@@ -68,6 +68,8 @@ data class AppSettings(
     /** Telefondaki yapay zekâ modeli (boş = indirilmiş en büyük model) */
     val localModel: String = "",
     val useOnDeviceAi: Boolean = true,
+    /** Telefon açılınca "RASTO'yu başlat" bildirimi göster */
+    val bootPrompt: Boolean = true,
 ) {
     val effectiveBaseUrl: String get() = aiBaseUrl.ifBlank { aiProvider.defaultBaseUrl }
     val effectiveModel: String get() = aiModel.ifBlank { aiProvider.defaultModel }
@@ -106,6 +108,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val autoTr = booleanPreferencesKey("auto_translate_msgs")
         val localModel = stringPreferencesKey("local_model")
         val useOnDevice = booleanPreferencesKey("use_on_device_ai")
+        val bootPrompt = booleanPreferencesKey("boot_prompt")
     }
 
     val flow: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -141,6 +144,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             autoTranslateMessages = p[K.autoTr] ?: d.autoTranslateMessages,
             localModel = p[K.localModel] ?: d.localModel,
             useOnDeviceAi = p[K.useOnDevice] ?: d.useOnDeviceAi,
+            bootPrompt = p[K.bootPrompt] ?: d.bootPrompt,
         )
     }
 
@@ -179,6 +183,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             p[K.autoTr] = n.autoTranslateMessages
             p[K.localModel] = n.localModel
             p[K.useOnDevice] = n.useOnDeviceAi
+            p[K.bootPrompt] = n.bootPrompt
         }
     }
 }

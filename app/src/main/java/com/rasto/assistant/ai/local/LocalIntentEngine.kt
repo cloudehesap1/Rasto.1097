@@ -35,6 +35,8 @@ class LocalIntentEngine(
             val sub = parts.mapNotNull { parseClause(it) }
             if (sub.size == parts.size) return Parse(sub, true, emptyList())
         }
+        // "YouTube'u aç, sonra şarkıyı oynat" → yalnızca oynat (uygulama zaten açılacak)
+        if (calls.any { it.tool == "youtube" && it.args["mode"] == "play" }) calls.removeAll { it.tool == "open_app" && (it.args["name"] as? String)?.contains("youtube") == true }
         val confident = calls.isNotEmpty() && unparsed.isEmpty() && calls.none { it.args["_fallback"] == true }
         return Parse(calls, confident, unparsed)
     }
@@ -122,6 +124,75 @@ class LocalIntentEngine(
         if (has(c, "günlerden ne", "bugün hangi gün", "bugünün tarihi", "tarih ne", "ayın kaçı", "bugün ayın", "hangi gündeyiz", "tarihi söyle"))
             return ToolCall("time_date", mapOf("what" to "date"))
 
+        // 2b) Ekran / gezinme eylemleri (erişilebilirlik)
+        screenAction(c)?.let { return ToolCall("screen_action", mapOf("action" to it)) }
+
+        // 2c) Ajanda, sıradaki alarm
+        if (has(c, "sıradaki alarm", "alarmım kaçta", "alarm kurulu mu", "alarmlarımı kontrol", "alarmımı kontrol", "kurulu alarm")) return ToolCall("agenda", mapOf("day" to "next_alarm"))
+        if (Regex("(bugün|yarın|yarınki|bugünkü) (neler var|ne var|planım|programım|işlerim|ajandam|neler yapacağım)").containsMatchIn(c) ||
+            has(c, "takvimimde ne var", "takvimimde neler", "hatırlatıcılarım neler", "hatırlatıcılarımı söyle", "planım ne", "programım ne")) {
+            return ToolCall("agenda", mapOf("day" to if (has(c, "yarın")) "tomorrow" else "today"))
+        }
+
+        // 2d) Yapılacaklar
+        if (Regex("(yapılacaklar|görevlerim|görev listem|yapılacak işler)").containsMatchIn(c)) {
+            if (has(c, "temizle", "hepsini sil", "boşalt")) return ToolCall("todo", mapOf("action" to "clear"))
+            Regex("^(.+?) (?:yapılacaklar(?:ıma|a)?|yapılacaklar listeme|yapılacaklar listesine|görevlerime|görev listeme) (?:ekle|yaz|kaydet)$").find(c)?.let { return ToolCall("todo", mapOf("action" to "add", "text" to it.groupValues[1])) }
+            Regex("^(?:yapılacaklar(?:ıma|a)?|yapılacaklar listeme|görevlerime|görev listeme) (.+?) (?:ekle|yaz|kaydet)$").find(c)?.let { return ToolCall("todo", mapOf("action" to "add", "text" to it.groupValues[1])) }
+            Regex("^(.+?)'?(?:y[ıiuü]|[ıiuü])? (?:yapılacaklardan|listeden|görevlerden) (?:sil|çıkar)$").find(c)?.let { return ToolCall("todo", mapOf("action" to "done", "text" to it.groupValues[1])) }
+            return ToolCall("todo", mapOf("action" to "list"))
+        }
+        Regex("^(.+?) (?:görevini|işini) (?:tamamla|tamamladım|bitirdim|sil|yaptım)$").find(c)?.let { return ToolCall("todo", mapOf("action" to "done", "text" to it.groupValues[1])) }
+
+        // 2e) Bildirimler (WhatsApp'a özel değil, hepsi)
+        if (has(c, "bildirim") && !has(c, "bildirim ayar", "bildirim sesi", "bildirim panel", "bildirim çubuğ")) {
+            when {
+                has(c, "temizle", "sil", "kaldır") -> return ToolCall("notifications", mapOf("action" to "clear"))
+                has(c, "özetle", "özet") -> return ToolCall("notifications", mapOf("action" to "summary"))
+                has(c, "oku", "var mı", "göster", "neler", "ne var", "söyle") -> return ToolCall("notifications", mapOf("action" to "read"))
+            }
+        }
+
+        // 2f) Hafızadan hatırlama
+        if (has(c, "hatırlıyor musun", "hatırlıyormusun", "hatırlıyor mısın", "unutmadın", "ne söylemiştim", "ne demiştim")) {
+            val q = c.replace(Regex("(hatırlıyor musun|hatırlıyormusun|hatırlıyor mısın|unutmadın değil mi|unutmadın|ne söylemiştim|ne demiştim|benim|bana)"), " ").replace(Regex("\\s+"), " ").trim()
+            return ToolCall("memory", mapOf("action" to "recall", "text" to q.ifBlank { null }))
+        }
+
+        // 2g) Web sayfası özeti
+        if (has(c, "özetle", "özetler misin") && (has(c, "sayfa", "link", "bağlantı", "makale", "haberi", "http") || raw.contains("http"))) {
+            val url = Regex("https?://\\S+").find(raw)?.value
+            return ToolCall("web_page", mapOf("url" to url))
+        }
+
+        // 2h) Takvim
+        if (has(c, "takvime", "takvimime", "etkinlik ekle", "etkinlik oluştur", "randevu ekle", "toplantı ekle")) {
+            val ts = TimeParser.parse(c)
+            var title = c
+            ts?.matchedText?.takeIf { it.isNotBlank() }?.let { title = title.replace(it, " ") }
+            title = title.replace(Regex("(?<![\\p{L}])(takvime|takvimime|etkinlik|olarak|ekle|oluştur|kaydet|yarın|bugün|sabah|akşam|öğlen|öğleden sonra|gece|saat|için|bir|diye)(?![\\p{L}])"), " ")
+                .replace(Regex("\\s+"), " ").trim().ifBlank { if (has(c, "toplantı")) "Toplantı" else if (has(c, "randevu")) "Randevu" else "Etkinlik" }
+            val args = HashMap<String, Any?>()
+            args["title"] = title
+            if (ts?.inMinutes != null) args["in_minutes"] = ts.inMinutes
+            else if (ts?.hour != null) {
+                // Etkinliklerde "saat 3" çoğunlukla öğleden sonradır (sabah/gece denmediyse)
+                val h = if (ts.hour in 1..6 && !has(c, "sabah", "gece")) ts.hour + 12 else ts.hour
+                args["hour"] = h; args["minute"] = ts.minute ?: 0; args["day"] = if (ts.dayOffset == 1) "tomorrow" else "today"
+            }
+            else if (has(c, "yarın")) args["day"] = "tomorrow"
+            return ToolCall("calendar_add", args)
+        }
+
+        // 2h2) WhatsApp cevap taslağı
+        Regex("^(.+?)'?(?:y[ae]|n[ae]|[ae]) (?:bir )?(?:cevap|yanıt) (?:yaz|ver|hazırla|taslağı hazırla|taslağı yaz|gönder)$").find(c)?.let {
+            if (!has(it.groupValues[1], "soru")) return ToolCall("whatsapp_draft", mapOf("contact" to cleanName(it.groupValues[1])))
+        }
+        Regex("^(.+?)'?(?:n[ıiuü]n|[ıiuü]n) mesajına (?:cevap|yanıt) (?:yaz|ver|hazırla)$").find(c)?.let { return ToolCall("whatsapp_draft", mapOf("contact" to cleanName(it.groupValues[1]))) }
+
+        // 2i) SMS
+        smsCall(c)?.let { return it }
+
         // 3) Notlar ve hafıza (alarm/hatırlatıcıdan önce kontrol edilir)
         if (Regex("(notlarımı|notları|kayıtlı notlar|notlarım)").containsMatchIn(c) && has(c, "göster", "oku", "listele", "neler", "ne var", "aç")) {
             return ToolCall("notes", mapOf("action" to "list"))
@@ -163,6 +234,7 @@ class LocalIntentEngine(
             val args = HashMap<String, Any?>()
             if (ts?.inMinutes != null) args["in_minutes"] = ts.inMinutes
             else if (ts?.hour != null) { args["hour"] = ts.hour; args["minute"] = ts.minute ?: 0; if (ts.dayOffset == 1) args["day"] = "tomorrow" }
+            else if (has(c, "yarın")) args["day"] = "tomorrow"
             return ToolCall("alarm", args)
         }
         if (has(c, "zamanlayıcı", "geri sayım", "sayaç", "kronometre", "timer")) {
@@ -181,6 +253,11 @@ class LocalIntentEngine(
             if (ts?.inMinutes != null) args["in_minutes"] = ts.inMinutes
             else if (ts?.hour != null) { args["hour"] = ts.hour; args["minute"] = ts.minute ?: 0; args["day"] = if (ts.dayOffset == 1) "tomorrow" else "today" }
             return ToolCall("reminder", args)
+        }
+
+        // 5a) Son dinlenen şarkı
+        if (has(c, "son dinlediğim", "son açtığın", "son çaldığın", "en son dinlediğim", "aynı şarkıyı", "o şarkıyı tekrar", "şarkıyı tekrar aç", "tekrar çal")) {
+            return ToolCall("youtube", mapOf("query" to "__last_song__", "mode" to "play"))
         }
 
         // 5b) Açıkça şarkı/müzik isteniyorsa (ses komutu değil) doğrudan YouTube
@@ -406,6 +483,29 @@ class LocalIntentEngine(
 
     private val KIS = Regex("(?<![\\p{L}])kıs(ar|ın|abilir|alım|sana|ıver|ar mısın)?(?![\\p{L}])")
     private val PIL = Regex("(?<![\\p{L}])pil(i|in|im|imi|ini|de|e|ler)?(?![\\p{L}])")
+
+    private fun screenAction(c: String): String? = when {
+        Regex("^(geri git|geri dön|geri gel|bir önceki ekrana dön|geri)$").matches(c) -> "back"
+        Regex("^(ana ekrana dön|ana ekrana git|ana ekran|ana sayfaya dön|eve dön)$").matches(c) -> "home"
+        has(c, "son uygulamalar", "açık uygulamaları göster", "açık uygulamalar") -> "recents"
+        has(c, "önceki uygulamaya", "uygulamalar arasında geç", "diğer uygulamaya geç", "bir önceki uygulama") -> "previous_app"
+        has(c, "bildirim panelini aç", "bildirim çubuğunu aç", "bildirimleri aç") -> "notifications"
+        has(c, "hızlı ayarları aç", "kontrol merkezini aç") -> "quick_settings"
+        has(c, "ekranı kilitle", "telefonu kilitle", "ekranı kapat") -> "lock"
+        has(c, "ekran görüntüsü al", "ekran resmi al", "ss al", "screenshot") -> "screenshot"
+        else -> null
+    }
+
+    private fun smsCall(c: String): ToolCall? {
+        if (!has(c, "sms", "kısa mesaj")) return null
+        val m1 = Regex("^(.+?)'?(?:y[ae]|n[ae]|[ae]) (.+?) (?:diye )?(?:sms|kısa mesaj)(?: olarak)? (?:at|gönder|yolla|yaz)$").find(c)
+        if (m1 != null) return ToolCall("sms_send", mapOf("contact" to cleanName(m1.groupValues[1]), "message" to m1.groupValues[2].replaceFirstChar { it.uppercase() }))
+        val m2 = Regex("^(.+?)'?(?:y[ae]|n[ae]|[ae]) (?:bir )?(?:sms|kısa mesaj) (?:at|gönder|yolla|yaz)(?: ve)?[,:]? ?(.*)$").find(c)
+        if (m2 != null) return ToolCall("sms_send", mapOf("contact" to cleanName(m2.groupValues[1]), "message" to m2.groupValues[2].removePrefix("de ").removePrefix("yaz ").ifBlank { null }?.replaceFirstChar { it.uppercase() }))
+        val m3 = Regex("^(?:sms|kısa mesaj) (?:at|gönder) (.+?)'?(?:y[ae]|n[ae]|[ae]) (.+)$").find(c)
+        if (m3 != null) return ToolCall("sms_send", mapOf("contact" to cleanName(m3.groupValues[1]), "message" to m3.groupValues[2].replaceFirstChar { it.uppercase() }))
+        return null
+    }
 
     private fun modeCall(c: String): ToolCall? {
         val off = has(c, "kapat", "kapa", "devre dışı", "çıkar", "çık", "iptal")

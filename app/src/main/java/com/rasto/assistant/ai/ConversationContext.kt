@@ -7,6 +7,9 @@ class ConversationContext {
     @Volatile var lastContact: String? = null
     @Volatile var lastQuery: String? = null
     @Volatile var lastFiles: List<FoundFile> = emptyList()
+    /** WhatsApp cevap taslağı: kişi + (varsa) hazırlanan mesaj. Mesaj boşsa kullanıcının söyleyeceği cümle beklenir. */
+    @Volatile var draftContact: String? = null
+    @Volatile var draftMessage: String? = null
     private val history = ArrayDeque<Pair<String, String>>()
     private var lastAt = 0L
 

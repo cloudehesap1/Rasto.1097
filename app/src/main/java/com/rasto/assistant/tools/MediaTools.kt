@@ -135,6 +135,10 @@ class YouTubeTool : Tool() {
 
     override suspend fun run(ctx: ToolContext, args: ToolArgs): ToolResult {
         var query = args.str("query") ?: ""
+        val media = ctx.app.getSharedPreferences("rasto_media", android.content.Context.MODE_PRIVATE)
+        if (query == "__last_song__") {
+            query = media.getString("last_query", null) ?: return ToolResult.fail("Henüz benimle bir şarkı açmadın, o yüzden son dinlediğin şarkıyı bilmiyorum.")
+        }
         query = query.replace(Regex("(?<![\\p{L}])(herhangi|rastgele|rasgele|karışık|güzel|bir)(?![\\p{L}])"), " ").replace(Regex("\\s+"), " ").trim()
         if (query.isBlank() || query in setOf("müzik", "şarkı", "bir şarkı", "music", "şarkısı", "şarkıları")) {
             val pref = ctx.c.db.memory().allOnce().firstOrNull { f ->
@@ -156,6 +160,7 @@ class YouTubeTool : Tool() {
             val found = findVideo(ctx, query, args.bool("random"))
             if (found != null) {
                 val (id, title) = found
+                media.edit().putString("last_query", query).putString("last_title", title).apply()
                 val intent = when {
                     target == yt -> Intent(Intent.ACTION_VIEW, Uri.parse("vnd.youtube:$id")).setPackage(yt)
                     target != null -> Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=$id")).setPackage(target)

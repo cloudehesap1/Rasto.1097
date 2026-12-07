@@ -78,6 +78,9 @@ class AppContainer(val app: Application) {
             NotesTool(), MemoryTool(), CalculatorTool(), UnitConvertTool(), WebSearchTool(), NewsTool(),
             WeatherTool(), CurrencyTool(), TranslateTool(), NavigationTool(), FileSearchTool(),
             AssistantControlTool(), SayTool(), PhoneModeTool(),
+            com.rasto.assistant.tools.TodoTool(), com.rasto.assistant.tools.AgendaTool(), com.rasto.assistant.tools.SmsTool(),
+            com.rasto.assistant.tools.CalendarTool(), com.rasto.assistant.tools.NotificationsTool(), com.rasto.assistant.tools.ScreenActionTool(),
+            com.rasto.assistant.tools.WebPageTool(), com.rasto.assistant.tools.WhatsAppDraftTool(),
         )
     )
 

@@ -268,3 +268,40 @@ class WhatsAppSendTool : Tool() {
         return launchedResult(o, "${c.name} sohbetini mesaj yazılmış halde açtım. Android, WhatsApp'ta gönder tuşuna benim basmama izin vermiyor; göndermek için gönder tuşuna dokun.")
     }
 }
+
+
+/** Gelen WhatsApp mesajına cevap taslağı hazırlar; göndermeden önce mutlaka onay alınır. */
+class WhatsAppDraftTool : Tool() {
+    override val name = "whatsapp_draft"
+    override val description = "Bir kişinin son WhatsApp mesajına cevap taslağı hazırlar (göndermez; kullanıcı 'gönder' deyince gönderilir)"
+    override val params = listOf(Param("contact", ParamType.STRING, "kime", true), Param("hint", ParamType.STRING, "cevabın içeriği hakkında ipucu"))
+
+    override suspend fun run(ctx: ToolContext, args: ToolArgs): ToolResult {
+        val who = args.str("contact") ?: return ToolResult.ask("Kime cevap yazayım?", "contact", emptyList())
+        if (WhatsAppStore.listenerEnabled(ctx.app)) com.rasto.assistant.service.RastoNotificationListener.rescan()
+        var last = WhatsAppStore.recent(who, 1).firstOrNull()?.let { it.sender to it.text }
+        if (last == null && com.rasto.assistant.access.RastoAccessibilityService.isEnabled(ctx.app)) {
+            val r = com.rasto.assistant.access.WhatsAppScreenReader.read(ctx.app)
+            if (r is com.rasto.assistant.access.WhatsAppScreenReader.Result.Rows) {
+                r.rows.firstOrNull { com.rasto.assistant.access.WhatsAppScreenReader.matches(it.name, who) && !it.mine }?.let { last = it.name to it.preview }
+            }
+        }
+        val (sender, text) = last ?: (who to "")
+        ctx.c.convo.draftContact = sender
+        val llm = ctx.c.answerLlm()
+        if (llm != null && text.isNotBlank()) {
+            try {
+                val d = llm.complete(
+                    "Kullanıcının ağzından, gelen WhatsApp mesajına kısa ve samimi bir Türkçe cevap taslağı yaz. Yalnızca cevap metnini yaz, en fazla 2 cümle.",
+                    listOf("user" to "Gelen mesaj ($sender): $text${args.str("hint")?.let { "\nCevapta şunu söyle: $it" } ?: ""}")
+                ).trim().trim('"')
+                if (d.isNotBlank() && d.length < 300) {
+                    ctx.c.convo.draftMessage = d
+                    return ToolResult.ok("$sender yazmış: \"$text\". Taslak cevabım: \"$d\". Göndereyim mi, yoksa ne yazmamı istersin?")
+                }
+            } catch (_: Exception) { }
+        }
+        ctx.c.convo.draftMessage = null
+        return ToolResult.ok(if (text.isNotBlank()) "$sender yazmış: \"$text\". Ne cevap yazayım?" else "$sender kişisine ne yazayım?")
+    }
+}

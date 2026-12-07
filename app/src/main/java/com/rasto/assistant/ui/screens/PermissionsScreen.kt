@@ -64,6 +64,8 @@ private fun items(): List<PermItem> = buildList {
     add(PermItem("Kişiler", "\"Annemi ara\", \"Ahmet'in numarası ne\" için.", { it.has(Manifest.permission.READ_CONTACTS) }, listOf(Manifest.permission.READ_CONTACTS)))
     add(PermItem("Telefon araması", "Onay ekranı olmadan doğrudan arama başlatmak için.", { it.has(Manifest.permission.CALL_PHONE) }, listOf(Manifest.permission.CALL_PHONE)))
     add(PermItem("Arama kaydı", "\"Son aradığım kişi kim\" için.", { it.has(Manifest.permission.READ_CALL_LOG) }, listOf(Manifest.permission.READ_CALL_LOG)))
+    add(PermItem("SMS gönderme", "\"Ahmet'e SMS at\" için (her gönderimde onay sorulur).", { it.has(Manifest.permission.SEND_SMS) }, listOf(Manifest.permission.SEND_SMS)))
+    add(PermItem("Takvim", "Etkinlik eklemek ve \"bugün neler var\" için.", { it.has(Manifest.permission.WRITE_CALENDAR) && it.has(Manifest.permission.READ_CALENDAR) }, listOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)))
     if (Build.VERSION.SDK_INT >= 31) add(PermItem("Yakındaki cihazlar", "Bluetooth durumu ve eşleşmiş cihazlar için.", { it.has(Manifest.permission.BLUETOOTH_CONNECT) }, listOf(Manifest.permission.BLUETOOTH_CONNECT)))
     add(PermItem("Konum (yaklaşık)", "Hava durumunu bulunduğun yere göre vermek için. Verilmezse varsayılan şehir kullanılır.", { it.has(Manifest.permission.ACCESS_COARSE_LOCATION) }, listOf(Manifest.permission.ACCESS_COARSE_LOCATION)))
     add(
