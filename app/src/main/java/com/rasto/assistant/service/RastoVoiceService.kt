@@ -71,6 +71,7 @@ class RastoVoiceService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        try { com.rasto.assistant.access.RastoAccessibilityService.tryEnable(this) } catch (_: Exception) { }
         if (intent?.action == ACTION_STOP) {
             stopEverything()
             return START_NOT_STICKY

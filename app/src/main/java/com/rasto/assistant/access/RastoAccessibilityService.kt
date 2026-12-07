@@ -28,6 +28,23 @@ class RastoAccessibilityService : AccessibilityService() {
         @Volatile var lastForegroundAt: Long = 0
             private set
 
+        /** Kullanıcı aShell'den WRITE_SECURE_SETTINGS verdiyse kapalı servisi kendisi açar (başka servislere dokunmaz). */
+        fun tryEnable(context: Context): Boolean {
+            if (isEnabled(context)) return true
+            if (context.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") != android.content.pm.PackageManager.PERMISSION_GRANTED) return false
+            return try {
+                val me = ComponentName(context, RastoAccessibilityService::class.java).flattenToString()
+                val cur = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+                val list = cur.split(':').filter { it.isNotBlank() && !it.equals(me, true) } + me
+                Settings.Secure.putString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, list.joinToString(":"))
+                Settings.Secure.putInt(context.contentResolver, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
+                isEnabled(context)
+            } catch (_: Exception) { false }
+        }
+
+        fun canSelfEnable(context: Context) =
+            context.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") == android.content.pm.PackageManager.PERMISSION_GRANTED
+
         fun isEnabled(context: Context): Boolean {
             val flat = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
             val me = ComponentName(context, RastoAccessibilityService::class.java)

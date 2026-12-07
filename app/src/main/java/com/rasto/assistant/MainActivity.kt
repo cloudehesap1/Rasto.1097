@@ -78,6 +78,12 @@ class MainActivity : ComponentActivity() {
         setContent { RastoTheme { RastoRoot(openRoute.value) { openRoute.value = null } } }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // aShell'den yetki verildiyse ve Xiaomi erişilebilirliği kapattıysa yeniden aç
+        try { com.rasto.assistant.access.RastoAccessibilityService.tryEnable(this) } catch (_: Exception) { }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         openRoute.value = intent.getStringExtra(EXTRA_OPEN)

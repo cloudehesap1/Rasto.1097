@@ -148,16 +148,22 @@ fun DiagnosticsScreen(vm: MainViewModel, nav: NavController) {
                 Text(if (a11y) "Erişilebilirlik izni AÇIK ✓ — mesajları ben gönderebilirim." else "Erişilebilirlik izni KAPALI — mesajı hazırlarım ama gönder tuşuna senin basman gerekir.",
                     style = MaterialTheme.typography.bodyMedium, color = if (a11y) RastoColors.Success else RastoColors.Warning)
                 if (!a11y) {
-                    Text("1) Anahtar gri/açılmıyorsa önce aShell'de şunu çalıştır:", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
-                    Text(A11Y_CMD, fontFamily = FontFamily.Monospace, fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
-                    OutlinedButton(onClick = {
-                        ctx.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("ROZA erişilebilirlik", A11Y_CMD))
-                    }) { Text("Komutu kopyala") }
-                    Text("2) Ayarlar → Ek ayarlar → Erişilebilirlik → Yüklü uygulamalar → \"ROZA WhatsApp okuyucu\" → Aç → İzin ver.",
-                        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
-                    OutlinedButton(onClick = {
-                        try { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { }
-                    }, modifier = Modifier.padding(top = 4.dp)) { Text("Erişilebilirlik ayarlarını aç") }
+                    val canSelf = com.rasto.assistant.access.RastoAccessibilityService.canSelfEnable(ctx)
+                    if (canSelf) {
+                        Button(onClick = { com.rasto.assistant.access.RastoAccessibilityService.tryEnable(ctx) }, modifier = Modifier.padding(top = 6.dp)) { Text("İzni şimdi aç") }
+                    } else {
+                        Text("aShell ile (Ayarlar elle açılamıyorsa):\n1) Geliştirici seçenekleri → \"USB hata ayıklama (Güvenlik ayarları)\" → Aç\n2) aShell'de şunu çalıştır:",
+                            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
+                        Text(A11Y_CMD, fontFamily = FontFamily.Monospace, fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
+                        OutlinedButton(onClick = {
+                            ctx.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("ROZA erişilebilirlik", A11Y_CMD))
+                        }) { Text("Komutu kopyala") }
+                        Text("Ya da elle: Ayarlar → Ek ayarlar → Erişilebilirlik → Yüklü uygulamalar → \"ROZA WhatsApp okuyucu\" → Aç.",
+                            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
+                        OutlinedButton(onClick = {
+                            try { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { }
+                        }, modifier = Modifier.padding(top = 4.dp)) { Text("Erişilebilirlik ayarlarını aç") }
+                    }
                 }
             }
         }
@@ -181,8 +187,8 @@ fun DiagnosticsScreen(vm: MainViewModel, nav: NavController) {
 }
 
 /**
- * Yandan yüklenen uygulamalarda Android 13+ erişilebilirlik anahtarını kilitler ("kısıtlanmış ayar").
- * Bu appops komutu kilidi kaldırır; servisi açmak yine kullanıcının kendi elindedir.
- * (Xiaomi'de "settings put secure" kabuk için engelli: WRITE_SECURE_SETTINGS yok.)
+ * aShell (Shizuku) komutu: ROZA'ya WRITE_SECURE_SETTINGS verir ve erişilebilirlik servisini açar.
+ * Xiaomi'de kabuğun bu yetkisi yalnızca "USB hata ayıklama (Güvenlik ayarları)" açıkken vardır.
+ * Bundan sonra Xiaomi servisi kapatırsa ROZA açılışta kendini yeniden açar.
  */
-const val A11Y_CMD = "appops set com.rasto.assistant ACCESS_RESTRICTED_SETTINGS allow; echo BITTI"
+const val A11Y_CMD = "pm grant com.rasto.assistant android.permission.WRITE_SECURE_SETTINGS; am start -n com.rasto.assistant/.MainActivity; echo BITTI"

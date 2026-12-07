@@ -40,7 +40,7 @@ class RastoApp : Application() {
             // Erişilebilirlik izni (WhatsApp/Telegram'da gönder'e basmak için) daha önce açıkken kapandıysa haber ver
             try {
                 val prefs = getSharedPreferences("rasto_seed", MODE_PRIVATE)
-                val on = com.rasto.assistant.access.RastoAccessibilityService.isEnabled(this@RastoApp)
+                val on = com.rasto.assistant.access.RastoAccessibilityService.tryEnable(this@RastoApp)
                 if (on) prefs.edit().putBoolean("a11y_was_on", true).apply()
                 else if (prefs.getBoolean("a11y_was_on", false)) {
                     prefs.edit().putBoolean("a11y_was_on", false).apply()

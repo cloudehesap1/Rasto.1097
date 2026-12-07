@@ -42,6 +42,8 @@
 
     <!-- Ekran parlaklığı -->
     <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
+    <!-- Yalnızca kullanıcı aShell ile "pm grant" verirse: Xiaomi erişilebilirlik iznini kapattığında ROZA kendi servisini yeniden açar -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
 
     <!-- Dosyalar -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
