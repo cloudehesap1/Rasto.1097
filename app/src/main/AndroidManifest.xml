@@ -83,6 +83,14 @@
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
         <package android:name="com.google.android.youtube" />
+        <package android:name="app.revanced.android.youtube" />
+        <package android:name="app.rvx.android.youtube" />
+        <package android:name="com.vanced.android.youtube" />
+        <package android:name="org.schabi.newpipe" />
+        <package android:name="com.github.libretube" />
+        <package android:name="free.rm.skytube.oss" />
+        <package android:name="com.kapp.youtube.final" />
+        <package android:name="com.google.android.apps.youtube.music" />
         <package android:name="com.google.android.apps.maps" />
         <package android:name="com.google.android.googlequicksearchbox" />
     </queries>

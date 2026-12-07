@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Shield
@@ -86,6 +87,7 @@ fun SettingsScreen(vm: MainViewModel, nav: NavController) {
                 NavRow(Icons.Filled.Lock, "İzin yönetimi", "Mikrofon, rehber, bildirim erişimi…") { nav.navigate("settings/permissions") }
                 NavRow(Icons.Filled.GraphicEq, "Wake word", "Hassasiyet, model, canlı test") { nav.navigate("settings/wake") }
                 NavRow(Icons.Filled.RecordVoiceOver, "Ses ve konuşma", "Konuşma hızı, ses seçimi, tanıma") { nav.navigate("settings/voice") }
+                NavRow(Icons.Filled.MusicNote, "Müzik / YouTube uygulaması", if (s.youtubePackage.isBlank()) "Otomatik" else s.youtubePackage) { nav.navigate("settings/music") }
                 NavRow(Icons.Filled.AutoAwesome, "Hızlı işlemler ve rutinler", "Tek cümleyle çok adımlı görevler") { nav.navigate("settings/routines") }
                 NavRow(Icons.Filled.PhoneAndroid, "Xiaomi / HyperOS rehberi", "Arka planda kesintisiz çalışma") { nav.navigate("settings/xiaomi") }
                 NavRow(Icons.Filled.Shield, "Gizlilik", "Ne saklanır, ne gönderilir") { nav.navigate("settings/privacy") }
@@ -334,5 +336,46 @@ fun RoutinesScreen(vm: MainViewModel, nav: NavController) {
             },
             dismissButton = { TextButton(onClick = { editing = null }) { Text("Vazgeç") } }
         )
+    }
+}
+
+
+@Composable
+fun MusicAppScreen(vm: MainViewModel, nav: NavController) {
+    val s by vm.settings.collectAsState()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val apps = remember { com.rasto.assistant.tools.InstalledApps.youtubeHandlers(ctx) }
+    SubPage("Müzik / YouTube uygulaması", nav) {
+        Text(
+            "\"… şarkısını aç\" dediğinde video hangi uygulamada açılsın? Telefonundaki YouTube linklerini açabilen uygulamalar aşağıda listelenir (ReVanced, NewPipe, LibreTube vb.).",
+            style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim
+        )
+        Spacer(Modifier.height(8.dp))
+        SectionCard {
+            Column {
+                ChoiceRow("Otomatik", "Resmî YouTube varsa o, yoksa bulunan ilk YouTube uygulaması", s.youtubePackage.isBlank()) {
+                    vm.update { it.copy(youtubePackage = "") }
+                }
+                apps.forEach { a ->
+                    ChoiceRow(a.label, a.pkg, s.youtubePackage == a.pkg) { vm.update { it.copy(youtubePackage = a.pkg) } }
+                }
+                if (apps.isEmpty()) Text("YouTube linklerini açabilen bir uygulama bulunamadı; şarkılar tarayıcıda açılır.", color = RastoColors.Warning)
+            }
+        }
+        Button(onClick = { vm.send("Tarkan Şımarık şarkısını aç") }, modifier = Modifier.padding(top = 12.dp)) { Text("Dene: Tarkan – Şımarık") }
+    }
+}
+
+@Composable
+private fun ChoiceRow(title: String, subtitle: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        androidx.compose.material3.RadioButton(selected = selected, onClick = onClick)
+        Column(Modifier.weight(1f).padding(start = 4.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim)
+        }
     }
 }

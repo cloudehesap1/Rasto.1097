@@ -55,6 +55,30 @@ object InstalledApps {
         return null
     }
 
+    /**
+     * YouTube linklerini açabilen uygulamalar (resmî YouTube, ReVanced, NewPipe, LibreTube…).
+     * Tarayıcılar listeden çıkarılır.
+     */
+    fun youtubeHandlers(context: Context): List<App> {
+        val pm = context.packageManager
+        fun handlers(url: String) = try {
+            pm.queryIntentActivities(Intent(Intent.ACTION_VIEW, Uri.parse(url)), PackageManager.MATCH_ALL)
+                .map { App(it.loadLabel(pm).toString(), it.activityInfo.packageName) }
+        } catch (_: Exception) { emptyList() }
+        val browsers = handlers("https://example.com/sayfa").map { it.pkg }.toSet()
+        val yt = (handlers("https://www.youtube.com/watch?v=dQw4w9WgXcQ") + handlers("https://youtu.be/dQw4w9WgXcQ"))
+            .filter { it.pkg !in browsers && it.pkg != context.packageName }
+            .distinctBy { it.pkg }
+        val known = listOf(
+            "com.google.android.youtube", "app.revanced.android.youtube", "app.rvx.android.youtube", "com.vanced.android.youtube",
+            "org.schabi.newpipe", "com.github.libretube", "free.rm.skytube.oss", "com.kapp.youtube.final", "com.google.android.apps.youtube.music",
+        )
+        val extra = known.filter { k -> yt.none { it.pkg == k } && isInstalled(context, k) }.map { k ->
+            App(try { pm.getApplicationLabel(pm.getApplicationInfo(k, 0)).toString() } catch (_: Exception) { k }, k)
+        }
+        return (yt + extra).sortedBy { if (it.pkg == "com.google.android.youtube") 1 else 0 }
+    }
+
     fun isInstalled(context: Context, pkg: String): Boolean = try {
         context.packageManager.getPackageInfo(pkg, 0); true
     } catch (_: PackageManager.NameNotFoundException) { false }
@@ -121,22 +145,39 @@ class YouTubeTool : Tool() {
         }
         ctx.c.convo.lastQuery = query
         val mode = args.str("mode") ?: "play"
-        val installed = InstalledApps.isInstalled(ctx.app, yt)
+        // Kullanıcının seçtiği YouTube uygulaması; yoksa resmî YouTube; o da yoksa bulunan ilk YouTube istemcisi
+        val chosen = ctx.c.settings.state.value.youtubePackage.takeIf { it.isNotBlank() && InstalledApps.isInstalled(ctx.app, it) }
+        val target: String? = chosen
+            ?: yt.takeIf { InstalledApps.isInstalled(ctx.app, it) }
+            ?: InstalledApps.youtubeHandlers(ctx.app).firstOrNull()?.pkg
+        val installed = target != null
+        val appLabel = target?.let { p -> try { ctx.app.packageManager.getApplicationLabel(ctx.app.packageManager.getApplicationInfo(p, 0)).toString() } catch (_: Exception) { "YouTube" } } ?: "YouTube"
         if (mode == "play") {
             val found = findVideo(ctx, query, args.bool("random"))
             if (found != null) {
                 val (id, title) = found
-                val intent = if (installed) Intent(Intent.ACTION_VIEW, Uri.parse("vnd.youtube:$id")).setPackage(yt)
-                else Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=$id"))
-                val o = ActivityLauncher.launch(ctx.app, intent, "YouTube: $title")
-                return ToolResult.ok("YouTube'da \"$title\" açılıyor." + ActivityLauncher.suffix(o))
+                val intent = when {
+                    target == yt -> Intent(Intent.ACTION_VIEW, Uri.parse("vnd.youtube:$id")).setPackage(yt)
+                    target != null -> Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=$id")).setPackage(target)
+                    else -> Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=$id"))
+                }
+                var o = ActivityLauncher.launch(ctx.app, intent, "$appLabel: $title")
+                if (o == ActivityLauncher.Outcome.NOT_FOUND) {
+                    o = ActivityLauncher.launch(ctx.app, Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=$id")), "YouTube: $title")
+                }
+                return ToolResult.ok("$appLabel ile \"$title\" açılıyor." + ActivityLauncher.suffix(o))
             }
         }
-        val intent = if (installed) Intent(Intent.ACTION_SEARCH).setPackage(yt).putExtra(SearchManager.QUERY, query)
-        else Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=${Uri.encode(query)}"))
-        val o = ActivityLauncher.launch(ctx.app, intent, "YouTube: $query")
+        val resultsUrl = Uri.parse("https://www.youtube.com/results?search_query=${Uri.encode(query)}")
+        val intent = when {
+            target == yt -> Intent(Intent.ACTION_SEARCH).setPackage(yt).putExtra(SearchManager.QUERY, query)
+            target != null -> Intent(Intent.ACTION_VIEW, resultsUrl).setPackage(target)
+            else -> Intent(Intent.ACTION_VIEW, resultsUrl)
+        }
+        var o = ActivityLauncher.launch(ctx.app, intent, "YouTube: $query")
+        if (o == ActivityLauncher.Outcome.NOT_FOUND) o = ActivityLauncher.launch(ctx.app, Intent(Intent.ACTION_VIEW, resultsUrl), "YouTube: $query")
         val note = if (mode == "play") " Videoyu doğrudan bulamadım (${YouTubeSearch.lastError.take(60)}), arama sonuçlarını gösteriyorum." else ""
-        val where = if (installed) "YouTube'da" else "YouTube yüklü olmadığı için tarayıcıda"
+        val where = if (installed) "$appLabel içinde" else "YouTube uygulaması bulunamadığı için tarayıcıda"
         return ToolResult.ok("$where \"$query\" için sonuçları açtım.$note" + ActivityLauncher.suffix(o))
     }
 }

@@ -44,6 +44,7 @@ import com.rasto.assistant.ui.screens.ChatScreen
 import com.rasto.assistant.ui.screens.HistoryScreen
 import com.rasto.assistant.ui.screens.HomeScreen
 import com.rasto.assistant.ui.screens.MemoryScreen
+import com.rasto.assistant.ui.screens.MusicAppScreen
 import com.rasto.assistant.ui.screens.PermissionsScreen
 import com.rasto.assistant.ui.screens.PrivacyScreen
 import com.rasto.assistant.ui.screens.RoutinesScreen
@@ -140,6 +141,7 @@ private fun RastoRoot(openRoute: String?, consumed: () -> Unit) {
             composable("settings/wake") { WakeWordScreen(vm, nav) }
             composable("settings/voice") { VoiceSettingsScreen(vm, nav) }
             composable("settings/routines") { RoutinesScreen(vm, nav) }
+            composable("settings/music") { MusicAppScreen(vm, nav) }
             composable("settings/xiaomi") { XiaomiGuideScreen(nav) }
             composable("settings/privacy") { PrivacyScreen(vm, nav) }
             composable("settings/about") { AboutScreen(nav) }
