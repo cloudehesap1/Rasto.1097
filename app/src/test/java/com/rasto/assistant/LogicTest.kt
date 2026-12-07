@@ -71,6 +71,7 @@ class LogicTest {
         assertEquals(false, engine.parse("karanlık modu kapat").calls[0].args["on"])
         assertEquals(listOf("whatsapp_read", "translate"), tools("WhatsApp'tan gelen son mesajı Türkçe'ye çevir"))
         assertEquals("__last_data__", engine.parse("bunu Türkçeye çevir").calls[0].args["text"])
+        assertEquals(listOf("web_search"), tools("Jamaika'nın başkenti neresi"))
         assertEquals("vibrate", engine.parse("telefonu titreşime al").calls[0].args["mode"])
     }
 

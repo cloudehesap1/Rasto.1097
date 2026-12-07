@@ -392,14 +392,13 @@ class LocalIntentEngine(
         smallTalk(c)?.let { return ToolCall("say", mapOf("text" to it)) }
 
         // 26) Araştırma / soru
-        if (has(c, "araştır", "internette ara", "internetten bak", "google", "webde ara", "hakkında bilgi", "bilgi ver", "nedir", "kimdir", "ne demek", "nerede", "ne zaman", "neden", "niçin", "nasıl yapılır", "alınır mı", "kaç yaşında", "kimin", "hangisi", "anlat")) {
+        if (has(c, "araştır", "internette ara", "internetten bak", "google", "webde ara", "hakkında bilgi", "bilgi ver", "nedir", "kimdir", "ne demek", "nerede", "neresi", "ne zaman", "neden", "niçin", "nasıl yapılır", "nasıl yapılır", "alınır mı", "kaç yaşında", "kimin", "hangisi", "hangi", "anlat", "kaçtır", "kaç tane", "kaç kişi", "ne kadar", "kim icat", "kim buldu", "kim yazdı", "ne anlama", "başkenti", "nüfusu", "kaç yılında")) {
             val deep = has(c, "araştır", "detaylı", "ayrıntılı")
             val q = c.replace(Regex("(?<![\\p{L}\\d])(araştır|araştırır mısın|internette ara|internetten bak|google'da ara|googleda ara|webde ara|detaylı|ayrıntılı|bana|lütfen|bilgi ver|hakkında bilgi|anlat)(?![\\p{L}\\d])"), " ").replace(Regex("\\s+"), " ").trim()
             return ToolCall("web_search", mapOf("query" to q.ifBlank { c }, "deep" to deep))
         }
-        if (c.endsWith(" mi") || c.endsWith(" mı") || c.endsWith(" mu") || c.endsWith(" mü") || c.endsWith("?") || c.startsWith("ne ") || c.startsWith("kim ") || c.startsWith("nasıl ")) {
-            return ToolCall("web_search", mapOf("query" to c, "deep" to false, "_fallback" to true))
-        }
+        // Tanınmayan her cümle: anlamadım demek yerine internette ara (yapay zekâ varsa önce o yorumlar)
+        if (c.split(' ').size >= 2) return ToolCall("web_search", mapOf("query" to c, "deep" to false, "_fallback" to true))
         return null
     }
 
