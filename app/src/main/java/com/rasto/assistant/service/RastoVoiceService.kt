@@ -166,12 +166,20 @@ class RastoVoiceService : Service() {
     }
 
     /** "Rasto" kelimesi kulaklık mikrofonundan mı dinlensin */
+    @Volatile private var lastMusicAt = 0L
+    @Volatile private var lastTurnAt = 0L
+
     private fun wantHeadsetWake(s: AppSettings): Boolean {
         if (!s.headsetMic || !s.headsetWake) return false
         if (AudioCapture.isCallActive(this)) return false
         if (!HeadsetMic.available(this)) return false
         val am = getSystemService(AudioManager::class.java) ?: return false
-        return s.headsetWakeMusic || !am.isMusicActive
+        if (s.headsetWakeMusic) return true
+        val now = System.currentTimeMillis()
+        if (am.isMusicActive) { lastMusicAt = now; return false }
+        // Sık sık geçiş yapıp sesi bozmamak için: müzik en az 5 sn susmuş ve son komuttan 8 sn geçmiş olsun
+        // (ör. "şarkı aç" dedikten sonra müzik başlayana kadar kulaklığa geçme)
+        return now - lastMusicAt > 5000 && now - lastTurnAt > 8000
     }
 
     private fun variants(s: AppSettings) = s.wakeVariants.split(',', '\n').map { it.trim() }.filter { it.isNotBlank() }
@@ -257,8 +265,10 @@ class RastoVoiceService : Service() {
             }
 
             var turns = 0
+            lastTurnAt = System.currentTimeMillis()
             while (command != null && turns < 6 && scope.isActive) {
                 turns++
+                lastTurnAt = System.currentTimeMillis()
                 ctl.setHeard(command)
                 val detail = detailFor(command)
                 ctl.setState(AssistantState.PROCESSING, detail)
@@ -286,6 +296,7 @@ class RastoVoiceService : Service() {
                     command = listen(s, 5000)
                 }
             }
+            lastTurnAt = System.currentTimeMillis()
         }
     }
 
@@ -303,7 +314,7 @@ class RastoVoiceService : Service() {
      */
     private suspend fun dictate(s: AppSettings, maxMs: Long): String? {
         val parts = ArrayList<String>()
-        val first = listen(s, maxMs, silenceMs = 2500, keepHeadset = true) ?: run { HeadsetMic.stop(this); return null }
+        val first = listen(s, maxMs, silenceMs = 2500, keepHeadset = true) ?: run { HeadsetMic.stopAndSettle(this); return null }
         parts.add(first)
         val started = System.currentTimeMillis()
         while (System.currentTimeMillis() - started < 45_000) {
@@ -311,7 +322,7 @@ class RastoVoiceService : Service() {
             val more = listen(s, 2200, silenceMs = 2500, quiet = true, keepHeadset = true) ?: break
             parts.add(more)
         }
-        HeadsetMic.stop(this)
+        HeadsetMic.stopAndSettle(this)
         return parts.joinToString(" ").also { c.controller.setHeard(it) }
     }
 
@@ -348,7 +359,7 @@ class RastoVoiceService : Service() {
                 }
             }
         } finally {
-            if (!keepHeadset) HeadsetMic.stop(this)
+            if (!keepHeadset) try { HeadsetMic.stopAndSettle(this) } catch (_: Exception) { HeadsetMic.stop(this) }
             focus.abandon()
         }
     }

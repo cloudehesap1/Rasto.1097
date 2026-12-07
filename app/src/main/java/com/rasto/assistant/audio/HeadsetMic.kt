@@ -89,6 +89,23 @@ object HeadsetMic {
 
     val isActive: Boolean get() = active
 
+    /**
+     * Mikrofonu kapatır ve ses yolu kulaklığın müzik moduna tamamen dönene kadar bekler.
+     * Beklemeden konuşursak ses geçiş sırasında kesik kesik / takılarak duyulur.
+     */
+    suspend fun stopAndSettle(context: Context) {
+        if (!active) return
+        stop(context)
+        val am = context.getSystemService(AudioManager::class.java) ?: return
+        for (i in 0 until 15) {
+            val stillBt = if (Build.VERSION.SDK_INT >= 31) am.communicationDevice?.let { isBt(it) } == true
+            else am.isBluetoothScoOn
+            if (!stillBt && am.mode != AudioManager.MODE_IN_COMMUNICATION) break
+            delay(100)
+        }
+        delay(450)
+    }
+
     /** Kayıt cihazını kulaklık mikrofonuna yönlendirmek için giriş cihazı */
     fun inputDevice(context: Context): AudioDeviceInfo? {
         if (!active) return null

@@ -100,6 +100,14 @@ class AgentEngine(private val c: AppContainer) {
         val pc = pendingConfirm
         if (pc != null) {
             pendingConfirm = null
+            // "Ne gönderiyorsun?", "ne dedin", "tekrar et", "anlamadım" → onay sorusunu yavaşça tekrar et
+            val qn = TurkishText.normalize(text)
+            if (Regex("(ne (gönderiyorsun|yazıyorsun|yapıyorsun|dedin|diyorsun|yazacaksın|göndereceksin)|tekrar (et|söyle)|anlamadım|anlayamadım|duymadım|bir daha söyle|ne mesajı|hangi mesaj|kime)").containsMatchIn(qn)) {
+                pendingConfirm = pc
+                val v = c.registry.validate(pc.call)
+                val prompt = if (v is ToolRegistry.Validation.Ok) v.tool.confirmationPrompt(v.args) else "Bu işlemi"
+                return AgentReply("$prompt Evet ya da hayır de.", expectReply = true, tools = listOf(pc.call.tool))
+            }
             // Mesaj onayı beklerken düzeltme: "Hayır, burada da kar yağıyor yaz" / mesajı yeniden söyleme
             if (pc.call.tool in setOf("whatsapp_send", "sms_send")) {
                 fixMessageConfirm(pc, text)?.let { return it }
