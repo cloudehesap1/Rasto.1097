@@ -51,7 +51,8 @@ android {
         buildConfig = true
     }
     packaging {
-        resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        resources.excludes += listOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/DEPENDENCIES", "/META-INF/INDEX.LIST")
+        jniLibs.useLegacyPackaging = true
     }
     lint {
         abortOnError = false
@@ -88,6 +89,9 @@ dependencies {
     // Cihaz üzerinde çevrimdışı konuşma tanıma (wake word + yedek STT). Apache-2.0
     implementation("com.alphacephei:vosk-android:0.3.47@aar")
     implementation("net.java.dev.jna:jna:5.13.0@aar")
+
+    // Telefonda çalışan açık kaynak dil modeli (Qwen 2.5, Apache-2.0) için Google MediaPipe LLM çalıştırıcısı
+    implementation("com.google.mediapipe:tasks-genai:0.10.24")
 
     testImplementation("junit:junit:4.13.2")
 }

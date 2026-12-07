@@ -83,7 +83,8 @@ fun SettingsScreen(vm: MainViewModel, nav: NavController) {
         Spacer(Modifier.height(8.dp))
         SectionCard {
             Column {
-                NavRow(Icons.Filled.SmartToy, "Yapay zekâ sağlayıcı", s.aiProvider.label) { nav.navigate("settings/ai") }
+                NavRow(Icons.Filled.PhoneAndroid, "Telefondaki yapay zekâ (ücretsiz)", "Açık kaynak Qwen 2.5 · internetsiz çalışır") { nav.navigate("settings/ondevice") }
+                NavRow(Icons.Filled.SmartToy, "Bulut yapay zekâ (isteğe bağlı)", s.aiProvider.label) { nav.navigate("settings/ai") }
                 NavRow(Icons.Filled.Lock, "İzin yönetimi", "Mikrofon, rehber, bildirim erişimi…") { nav.navigate("settings/permissions") }
                 NavRow(Icons.Filled.GraphicEq, "Wake word", "Hassasiyet, model, canlı test") { nav.navigate("settings/wake") }
                 NavRow(Icons.Filled.RecordVoiceOver, "Ses ve konuşma", "Konuşma hızı, ses seçimi, tanıma") { nav.navigate("settings/voice") }

@@ -81,10 +81,21 @@ class AppContainer(val app: Application) {
         )
     )
 
+    val onDevice = com.rasto.assistant.ai.ondevice.OnDeviceAi(app, scope)
     val agent: AgentEngine by lazy { AgentEngine(this) }
     val controller = AssistantController(this)
 
-    /** Kullanıcının ayarladığı yapay zekâ sağlayıcısı (yoksa null → yalnızca yerel motor). */
+    /**
+     * Cevap yazmak (özet, çeviri, genel kültür) için yapay zekâ: önce bulut sağlayıcı, yoksa telefondaki açık kaynak model.
+     * Telefondaki küçük model araç planlamada kullanılmaz (komutları yerel motor anlar).
+     */
+    fun answerLlm(): LlmClient? {
+        llm()?.let { return it }
+        val s = settings.state.value
+        return if (s.useOnDeviceAi) onDevice.client(s.localModel) else null
+    }
+
+    /** Kullanıcının ayarladığı bulut yapay zekâ sağlayıcısı (yoksa null → yerel motor). */
     fun llm(): LlmClient? {
         val s = settings.state.value
         return LlmFactory.create(s.aiProvider, s.effectiveBaseUrl, s.effectiveModel, secure.get(SecureStore.AI_KEY))

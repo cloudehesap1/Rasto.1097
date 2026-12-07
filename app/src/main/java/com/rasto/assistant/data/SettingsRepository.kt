@@ -65,6 +65,9 @@ data class AppSettings(
     val youtubePackage: String = "",
     val keepWhatsAppHistory: Boolean = true,
     val autoTranslateMessages: Boolean = true,
+    /** Telefondaki yapay zekâ modeli (boş = indirilmiş en büyük model) */
+    val localModel: String = "",
+    val useOnDeviceAi: Boolean = true,
 ) {
     val effectiveBaseUrl: String get() = aiBaseUrl.ifBlank { aiProvider.defaultBaseUrl }
     val effectiveModel: String get() = aiModel.ifBlank { aiProvider.defaultModel }
@@ -101,6 +104,8 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val youtubePackage = stringPreferencesKey("youtube_package")
         val keepWa = booleanPreferencesKey("keep_wa_history")
         val autoTr = booleanPreferencesKey("auto_translate_msgs")
+        val localModel = stringPreferencesKey("local_model")
+        val useOnDevice = booleanPreferencesKey("use_on_device_ai")
     }
 
     val flow: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -134,6 +139,8 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             youtubePackage = p[K.youtubePackage] ?: d.youtubePackage,
             keepWhatsAppHistory = p[K.keepWa] ?: d.keepWhatsAppHistory,
             autoTranslateMessages = p[K.autoTr] ?: d.autoTranslateMessages,
+            localModel = p[K.localModel] ?: d.localModel,
+            useOnDeviceAi = p[K.useOnDevice] ?: d.useOnDeviceAi,
         )
     }
 
@@ -170,6 +177,8 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             p[K.youtubePackage] = n.youtubePackage
             p[K.keepWa] = n.keepWhatsAppHistory
             p[K.autoTr] = n.autoTranslateMessages
+            p[K.localModel] = n.localModel
+            p[K.useOnDevice] = n.useOnDeviceAi
         }
     }
 }

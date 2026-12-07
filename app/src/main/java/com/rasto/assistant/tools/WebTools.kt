@@ -156,7 +156,10 @@ class WebSearchTool : Tool() {
 
     override suspend fun run(ctx: ToolContext, args: ToolArgs): ToolResult {
         val q = args.str("query") ?: return ToolResult.ask("Neyi araştırayım?", "query", emptyList())
-        if (!Net.isOnline(ctx.app)) return ToolResult.fail("İnternet bağlantısı yok, şu an araştırma yapamıyorum.")
+        if (!Net.isOnline(ctx.app)) {
+            return directAnswer(ctx, q, "İnternet yok; kendi bilgime göre: ")
+                ?: ToolResult.fail("İnternet bağlantısı yok, şu an araştırma yapamıyorum. İnternetsiz cevap için Ayarlar > Telefondaki yapay zekâ'dan ücretsiz modeli indirebilirsin.")
+        }
         val deep = args.bool("deep")
         val limit = if (deep) 5 else 3
         val active = providers.filter { it.available(ctx) }
@@ -169,6 +172,7 @@ class WebSearchTool : Tool() {
             }.awaitAll()
         }.flatten().filter { it.snippet.isNotBlank() }
         if (results.isEmpty()) {
+            directAnswer(ctx, q, "")?.let { return it }
             return ToolResult.fail("\"$q\" için internette sonuç bulamadım" + if (failed.isNotEmpty()) " (${failed.joinToString()} yanıt vermedi)." else ".")
         }
         // Soruyla en çok örtüşen sonuçlar öne
@@ -184,7 +188,7 @@ class WebSearchTool : Tool() {
         val src = WebSnippets.answerSource(q, ranked)
         val speech = if (best != null) "$best Kaynak: ${hostOf(src?.url ?: "").removePrefix(", ").ifBlank { src?.source ?: "web" }}."
         else if (isNewsLike(q)) "Bulduğum başlıklar: " + top.take(3).joinToString(". ") { it.title } + "."
-        else "Bu soruya güvenilir bir cevap bulamadım. Sohbet ekranındaki kaynaklara bakabilirsin. Daha iyi cevaplar için Ayarlar > Yapay zekâ bölümünden ücretsiz bir Gemini anahtarı ekleyebilirsin."
+        else "Bu soruya güvenilir bir cevap bulamadım. Sohbet ekranındaki kaynaklara bakabilirsin. Daha iyi cevaplar için Ayarlar > Telefondaki yapay zekâ bölümünden ücretsiz modeli indirebilirsin."
         return ToolResult(true, speech, data, top.map { Source(it.title.take(90), it.url) }, informational = true)
     }
 }
@@ -195,6 +199,18 @@ private fun hostOf(url: String): String = try {
     val h = java.net.URI(url).host?.removePrefix("www.") ?: ""
     if (h.isBlank()) "" else ", $h"
 } catch (_: Exception) { "" }
+
+/** Yapay zekâ (bulut ya da telefondaki model) ile doğrudan kısa cevap. */
+suspend fun directAnswer(ctx: ToolContext, q: String, prefix: String): ToolResult? {
+    val llm = ctx.c.answerLlm() ?: return null
+    return try {
+        val out = llm.complete(
+            "Sen RASTO'sun, Türkçe konuşan yardımcı bir asistansın. Soruya en fazla 3 cümleyle, sade ve doğru cevap ver. Emin değilsen bilmediğini söyle. Markdown kullanma.",
+            listOf("user" to q)
+        ).trim()
+        if (out.isBlank()) null else ToolResult(true, prefix + out, out, informational = false)
+    } catch (e: Exception) { null }
+}
 
 class NewsTool : Tool() {
     override val name = "news"
@@ -339,7 +355,7 @@ object Translator {
 
     suspend fun translate(ctx: ToolContext, text: String, target: String, sourceIn: String? = null): String? {
         val source = sourceIn ?: detect(text).let { if (it == target) (if (target == "tr") "en" else "tr") else it }
-        ctx.c.llm()?.let { llm ->
+        ctx.c.answerLlm()?.let { llm ->
             try {
                 val out = llm.complete("Sen bir çevirmensin. Yalnızca çeviriyi yaz, açıklama ekleme.", listOf("user" to "Şu metni '$target' diline çevir: $text")).trim().trim('"')
                 if (out.isNotBlank()) return out

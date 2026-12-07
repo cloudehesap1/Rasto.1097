@@ -300,16 +300,16 @@ KURALLAR:
         }
         // Araştırma sonuçlarını yapay zekâ ile özetle (varsa)
         if (infos.isNotEmpty()) {
-            val llm = c.llm()
+            val llm = c.answerLlm()
             if (llm != null) {
                 try {
                     val question = userText ?: previousUserText ?: infos.first().first.args["query"]?.toString() ?: ""
                     val data = infos.joinToString("\n\n") { it.second.data ?: "" }
                     val summary = llm.complete(
-                        "Sen RASTO'sun. Aşağıdaki güncel arama sonuçlarına dayanarak kullanıcının sorusunu sesli okunacak şekilde, en fazla 4 cümleyle, " +
-                            "düz metinle yanıtla. Tarihlere dikkat et, sonuçlarda olmayan bilgiyi uydurma, kaynaklar çelişiyorsa belirt, sonda kaynak adlarını kısaca an. " +
+                        "Sen RASTO'sun. Aşağıdaki arama sonuçlarına dayanarak kullanıcının sorusunu sesli okunacak şekilde, en fazla 3 cümleyle, " +
+                            "düz metinle yanıtla. Sonuçlar soruyla ilgisizse kendi genel bilginle kısa cevap ver; emin değilsen bilmediğini söyle. Uydurma. " +
                             "Markdown ve emoji kullanma. ${if (c.settings.state.value.language == "tr") "Türkçe yaz." else ""}",
-                        listOf("user" to "Soru: $question\n\nSonuçlar:\n$data")
+                        listOf("user" to "Soru: $question\n\nSonuçlar:\n${data.take(2200)}")
                     ).trim()
                     if (summary.isNotBlank()) {
                         infos.forEach { (_, r) -> spoken.remove(r.speech) }

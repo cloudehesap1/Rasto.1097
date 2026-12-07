@@ -25,6 +25,8 @@ class LocalIntentEngine(
             val chain = translateChain(c)
             if (chain != null) { calls.addAll(chain); continue }
             val call = parseClause(c)
+            // Çok cümleli komutlarda tanınmayan cümle ("birazdan çıkacağım") aramaya gönderilmez
+            if (call != null && call.args["_fallback"] == true && clauses.size > 1) { if (!isFiller(c)) unparsed.add(c); continue }
             if (call != null) calls.add(call) else if (!isFiller(c)) unparsed.add(c)
         }
         // "X ve Y" gibi bağlaçlı ama ayrılmamış cümleleri dene

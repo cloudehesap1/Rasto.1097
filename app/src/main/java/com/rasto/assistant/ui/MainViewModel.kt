@@ -173,6 +173,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun saveRoutine(r: RoutineEntity) = viewModelScope.launch { if (r.id == 0L) c.db.routines().insert(r) else c.db.routines().update(r) }
     fun deleteRoutine(r: RoutineEntity) = viewModelScope.launch { c.db.routines().delete(r) }
 
+    // ---------- telefondaki yapay zekâ ----------
+    val onDeviceStates = c.onDevice.states
+    private val _localTest = MutableStateFlow<String?>(null)
+    val localTest: StateFlow<String?> = _localTest
+    fun downloadLocal(id: String) = c.onDevice.download(id)
+    fun cancelLocal(id: String) = c.onDevice.cancel(id)
+    fun deleteLocal(id: String) = c.onDevice.delete(id)
+    fun testLocal() = viewModelScope.launch {
+        val client = c.onDevice.client(settings.value.localModel)
+        if (client == null) { _localTest.value = "Önce bir model indir."; return@launch }
+        _localTest.value = "Model yükleniyor ve düşünüyor… (ilk seferde 10-30 sn sürebilir)"
+        val t0 = System.currentTimeMillis()
+        _localTest.value = try {
+            val out = client.complete("Sen RASTO'sun, Türkçe konuşan bir asistansın. Kısa cevap ver.", listOf("user" to "Türkiye'nin başkenti neresidir? Tek cümleyle cevap ver."))
+            "✓ ${(System.currentTimeMillis() - t0) / 1000} sn: $out"
+        } catch (e: Throwable) { "Hata: ${e.message}" }
+    }
+
     fun wipeKeys() { c.secure.clearAll(); _toast.value = "Bütün API anahtarları silindi" }
 
     fun stateLabel(): String {
