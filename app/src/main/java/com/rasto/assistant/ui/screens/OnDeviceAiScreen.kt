@@ -12,7 +12,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,19 +41,18 @@ fun OnDeviceAiScreen(vm: MainViewModel, nav: NavController) {
     SubPage("Telefondaki yapay zekâ", nav) {
         SectionCard {
             Text(
-                "Açık kaynak Qwen 2.5 modeli (Apache-2.0) telefonunun içinde çalışır: anahtar yok, ücret yok, indirdikten sonra internet bile gerekmez. " +
+                "Gemma 4 E2B (Google, açık kaynak, Apache-2.0) telefonunun içinde çalışır: hesap yok, anahtar yok, ücret yok; indirdikten sonra internet bile gerekmez. Ne demek istediğini anlar. " +
                     "Genel kültür sorularına cevap verir, internet arama sonuçlarını özetler, çeviri yapar. Komutları (fener, arama, alarm…) yine ROZA'nın hızlı komut motoru anlar.",
                 style = MaterialTheme.typography.bodyMedium
             )
         }
         Text("Boş alan: ${"%.1f".format(freeGb)} GB · İndirmeyi Wi-Fi'da yapman önerilir.", style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim, modifier = Modifier.padding(top = 8.dp))
-        SectionTitle("Modeller")
+        SectionTitle("Model")
         vm.c.onDevice.models.forEach { m ->
             val st = states[m.id] ?: OnDeviceAi.State.NotDownloaded
             SectionCard(Modifier.padding(vertical = 4.dp)) {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (st is OnDeviceAi.State.Ready) RadioButton(selected = s.localModel == m.id || (s.localModel.isBlank() && vm.c.onDevice.readyModels().maxByOrNull { it.sizeMb }?.id == m.id), onClick = { vm.update { it.copy(localModel = m.id) } })
                         Column(Modifier.padding(start = 4.dp)) {
                             Text(m.title, style = MaterialTheme.typography.titleMedium)
                             Text("${m.description} · ${m.sizeMb} MB", style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim)

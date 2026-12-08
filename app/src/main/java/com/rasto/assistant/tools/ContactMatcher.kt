@@ -52,7 +52,7 @@ object ContactMatcher {
                     f.length >= 3 && n.startsWith(f) -> 70
                     f.length >= 4 && n.contains(f) -> 60
                     f.length >= 4 && tokens.any { TurkishText.levenshtein(it, f) <= 1 } -> 55
-                    // Farklı alfabe/yazım: "Anjelika" ↔ "Анжелика"/"Angelica", "Dimitri" ↔ "Дмитрий"
+                    // Farklı alfabe/yazım: "Mariya" ↔ "Мария", "Dimitri" ↔ "Дмитрий"
                     f.length >= 5 && tokens.any { phon(it) == phon(f) || (f.length >= 6 && TurkishText.levenshtein(phon(it), phon(f)) <= 1) } -> 52
                     else -> 0
                 }

@@ -29,12 +29,12 @@ class AppControlTest {
         assertEquals(listOf("rec tv", "kurtlar vadisi", 3, 2), listOf(r.app, r.query, r.season, r.episode))
         assertEquals(AppGoal.Kind.SEARCH, goal("Trendyol'da kablosuz kulaklık ara")!!.kind)
         assertEquals("kablosuz kulaklık", goal("Trendyol'da kablosuz kulaklık ara")!!.query)
-        assertEquals("https://rastkafiye.com", goal("Chrome'da rastkafiye.com sitesine gir")!!.url)
+        assertEquals("https://orneksite.com", goal("Chrome'da orneksite.com sitesine gir")!!.url)
         assertEquals("ahmet", goal("Instagram'da Ahmet'in profilini bul")!!.query)
         assertEquals("youtube music", goal("YouTube Music'te Tarkan çal")!!.app)
         assertEquals("spotify", goal("Spotify'ı açıp son dinlediğim şarkıyı bul")!!.app)
         // Görev olmayanlar
-        assertNull(goal("Instagram'dan Hakan'a merhaba yaz")); assertNull(goal("instagram'ı aç")); assertNull(goal("telefonda Ahmet'i ara")); assertNull(goal("bugün hava nasıl"))
+        assertNull(goal("Instagram'dan Ercan'a merhaba yaz")); assertNull(goal("instagram'ı aç")); assertNull(goal("telefonda Ahmet'i ara")); assertNull(goal("bugün hava nasıl"))
     }
 
     @Test fun dizi_sezon_bolum() {
@@ -67,7 +67,7 @@ class AppControlTest {
 
     /** Gerçek cihaz bulgusu (REC TV): arama büyüteci yazısız; ROZA "Diziler"e takılıyordu */
     @Test fun yazisiz_arama_simgesi() {
-        val g = GoalParser.parse(TurkishText.normalize("güreş TV'de Doğu dizisinin 3 sezonunun 2 bölümünü aç")) { it == "güreş tv" }!!
+        val g = GoalParser.parse(TurkishText.normalize("dizi TV'de Doğu dizisinin 3 sezonunun 2 bölümünü aç")) { it == "dizi tv" }!!
         assertEquals(listOf("doğu", 3, 2), listOf(g.query, g.season, g.episode))
         val p = HeuristicPlanner(g)
         fun ic(id: Int, l: Int, r: Int, t: String = "") = UiElement(id, UiElement.Role.BUTTON, t, "", "", "", true, false, false, false, false, l, 60, r, 160)

@@ -114,10 +114,9 @@ fun PrivacyScreen(vm: MainViewModel, nav: NavController) {
                 "• Sürekli dinleme yalnızca sen açtığında çalışır ve Android'in mikrofon göstergesiyle görünür.\n" +
                     "• Uyandırma kelimesi tamamen telefonda algılanır. \"Roza\" demeden önceki sesler kaydedilmez, hiçbir sunucuya gönderilmez.\n" +
                     "• Komutun metne çevrilmesi: Android ses tanıma seçiliyse komut sesin cihazdaki ses tanıma servisine (genellikle Google) gider; \"Yalnızca çevrimdışı\" seçersen hiçbir ses telefondan çıkmaz.\n" +
-                    "• Yapay zekâ sağlayıcı eklediysen yalnızca komut METNİ ve kısa bağlam o sağlayıcıya gönderilir.\n" +
+                    "• Yapay zekâ (Gemma 4) tamamen telefonda çalışır; konuşmaların hiçbir yapay zekâ sunucusuna gönderilmez.\n" +
                     "• WhatsApp mesajları bildirimlerden okunur; istersen son 100 mesaj (en fazla 7 gün) yalnızca bu telefonda saklanır, hiçbir yere gönderilmez. Erişilebilirlik izni verirsen ROZA yalnızca WhatsApp sohbet listesini okur, sohbetlere girmez.\n" +
-                    "• Mesaj göndermek, dosya silmek, hafızayı silmek gibi işlemler her zaman onayını ister.\n" +
-                    "• API anahtarları Android Keystore ile şifreli saklanır.",
+                    "• Mesaj göndermek, dosya silmek, hafızayı silmek gibi işlemler her zaman onayını ister.",
                 style = MaterialTheme.typography.bodyMedium
             )
         }
@@ -138,7 +137,6 @@ fun PrivacyScreen(vm: MainViewModel, nav: NavController) {
             Column {
                 OutlinedButton(onClick = { vm.clearConversation() }) { Text("Konuşma geçmişini sil") }
                 OutlinedButton(onClick = { vm.clearHistory() }) { Text("Komut geçmişini sil") }
-                OutlinedButton(onClick = { vm.wipeKeys() }) { Text("Bütün API anahtarlarını sil") }
                 Button(onClick = { confirm = true }) { Text("Bütün hafızayı sil") }
                 OutlinedButton(onClick = { tryStart(ctx, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }) { Text("Bildirim erişimini kapat") }
             }

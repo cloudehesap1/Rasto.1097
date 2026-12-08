@@ -27,7 +27,7 @@ object TurkishText {
         return out.replace(Regex("\\s+"), " ").trim()
     }
 
-    /** Kiril harflerini Türkçe okunuşa çevirir: "Анжелика" → "anjelika", "Дмитрий" → "dmitriy" */
+    /** Kiril harflerini Türkçe okunuşa çevirir: "Мария" → "mariya", "Дмитрий" → "dmitriy" */
     private val CYR = mapOf(
         'а' to "a", 'б' to "b", 'в' to "v", 'г' to "g", 'д' to "d", 'е' to "e", 'ё' to "yo", 'ж' to "j", 'з' to "z", 'и' to "i",
         'й' to "y", 'к' to "k", 'л' to "l", 'м' to "m", 'н' to "n", 'о' to "o", 'п' to "p", 'р' to "r", 'с' to "s", 'т' to "t",

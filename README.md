@@ -21,20 +21,20 @@ Her `main` push'unda GitHub Actions APK'yı derler, birim testlerini çalıştı
 | Rutinler | işe gidiyorum, iyi geceler, günaydın (düzenlenebilir, kapatılabilir) | Kısmen |
 | Müzik | Tarkan Kuzu Kuzu aç (seçtiğin YouTube uygulamasında, anahtarsız) | Evet |
 | Araştırma | X nedir, günün haberleri, hava, döviz, bu sayfayı özetle, çeviri | Evet |
-| Yapay zekâ | Telefonda açık kaynak Qwen 2.5 (ücretsiz, internetsiz) veya kendi bulut anahtarın | İsteğe bağlı |
+| Yapay zekâ | Telefonda çalışan Gemma 4 E2B (ücretsiz, anahtarsız, internetsiz; bir kez indirilir) | İndirmek için |
 
 ## Mimari (özet)
 
 ```
 Mikrofon (16 kHz) → Enerji VAD → Vosk TR → WakeMatcher("roza") → STT
-   → AgentEngine: bekleyen soru/onay/taslak → rutin → LocalIntentEngine (kural) → [LLM planlayıcı]
+   → AgentEngine: bekleyen soru/onay/taslak → rutin → LocalIntentEngine (kural) → [Gemma 4 E2B: anlamadığı cümleler]
    → ToolRegistry (tip doğrulama) → Onay gereken araçlar → Çalıştırma → Doğrulama → TTS
 ```
 
 Ayrıntılı teknik rapor, aşamalar ve test edilemeyen özellikler: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 
 ## Güvenlik ilkeleri
-- API anahtarı koda gömülmez, GitHub'a gönderilmez.
+- Bulut yapay zekâ ve API anahtarı yoktur; tek yapay zekâ telefonda çalışan Gemma 4 E2B'dir.
 - Mesaj, SMS, arama ve bildirim temizleme her zaman kullanıcı onayıyla yapılır.
 - Gizli mikrofon kullanımı yoktur: dinleme sırasında kalıcı bildirim ve Android mikrofon göstergesi görünür.
 - Android'in izin vermediği işlemlerde sahte "yaptım" cevabı verilmez; açılış gerçekten doğrulanır, olmadıysa nedeni söylenir.

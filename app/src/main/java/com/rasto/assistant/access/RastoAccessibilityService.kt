@@ -208,7 +208,7 @@ object MessengerSender {
     /** Telegram paylaşım ekranında kişiyi bulup seçer ve gönderir. */
     suspend fun telegramPickAndSend(context: Context, pkg: String, name: String): Result = pickAndSend(context, pkg, name, null)
 
-    /** Ad eşleşmesi: "üçşebeke" ↔ "Üç Şebeke", "iş" ↔ "İş Grubu" */
+    /** Ad eşleşmesi: "üçsilahşor" ↔ "Üç Silahşor", "iş" ↔ "İş Grubu" */
     private fun nameMatches(text: String, name: String): Boolean {
         if (WhatsAppScreenReader.matches(text, name)) return true
         val a = TurkishText.asciiFold(TurkishText.normalize(text)).replace(" ", "")

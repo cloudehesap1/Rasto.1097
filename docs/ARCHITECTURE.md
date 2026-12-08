@@ -10,7 +10,7 @@
 | Ajan | `ai/AgentEngine` | Bekleyen netleştirme sorusu (ör. "Saat kaçta?"), onay, WhatsApp taslağı, rutin, yerel niyet motoru, isteğe bağlı LLM planlayıcı; araç çıktısını sonraki araca aktarma (`__previous_result__`). |
 | Niyet | `ai/local/LocalIntentEngine` | Türkçe kural tabanlı ayrıştırıcı; çok cümleli komutları böler. |
 | Araçlar | `tools/*` (45 araç) | `ToolRegistry` parametre tiplerini doğrular; LLM çıktısı asla komut satırında çalıştırılmaz. |
-| Yapay zekâ | `ai/llm/*`, `ai/ondevice/OnDeviceAi` | Bulut (kullanıcının anahtarı) veya telefonda Qwen 2.5 (MediaPipe LLM Inference, Apache-2.0). |
+| Yapay zekâ | `ai/llm/*`, `ai/ondevice/OnDeviceAi` | Yalnızca telefonda Gemma 4 E2B (LiteRT-LM, Apache-2.0). Bulut sağlayıcı ve API anahtarı yok. |
 | Hafıza | Room: mesajlar, komut geçmişi, hafıza (kategori `görev` = yapılacaklar), not, hatırlatıcı, rutin; `ConversationContext` kısa süreli bağlam | Üç katman: kısa süreli (son konuşma, son kişi/şarkı/taslak), uzun süreli (hafıza), görevler. |
 | Arayüz | `ui/screens/*`, `ui/components/JarvisCore` | JARVIS HUD çekirdeği (durum başına animasyon), 5 sekme: Ana, Hafıza, Yetenekler, Rutinler, Ayarlar; kurulum sihirbazı. |
 
@@ -50,7 +50,7 @@ Geliştirme ortamında Android cihaz yok; aşağıdakiler derleniyor ve mantık 
 3. **Takvime etkinlik ekleme** – yazılabilir takvim hesabı yoksa takvim uygulaması açılır.
 4. **Bildirim özetleme / temizleme** – bildirim erişimi açık olmalı.
 5. **Önceki uygulamaya dönme** – "son uygulamalar" tuşuna iki kez basma yöntemi; HyperOS'ta davranış farklı olabilir.
-6. **Telefondaki Qwen modeli** – MediaPipe ile hız ve Türkçe kalitesi cihazda ölçülmedi.
+6. **Gemma 4 E2B** – farklı telefonlarda hız ve bellek kullanımı ölçülmedi.
 7. **Uyandırma kelimesinin son ayarı** – yanlış uyanma azaltıldı; kaçırma oranı cihazda ölçülmeli.
 8. **Açılışta "ROZA hazır" bildirimi** – Android 14, mikrofon servisinin açılışta kendiliğinden başlamasına izin vermez; bu yüzden dokunmak gerekir.
 

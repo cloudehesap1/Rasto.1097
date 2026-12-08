@@ -18,17 +18,6 @@ import kotlinx.coroutines.flow.stateIn
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "rasto_settings")
 
-enum class AiProviderType(val label: String, val defaultBaseUrl: String, val defaultModel: String) {
-    NONE("Kapalı (yalnızca yerel)", "", ""),
-    GEMINI("Google Gemini", "https://generativelanguage.googleapis.com/v1beta", "gemini-flash-latest"),
-    OPENAI("OpenAI", "https://api.openai.com/v1", "gpt-4o-mini"),
-    GROQ("Groq (ücretsiz katman)", "https://api.groq.com/openai/v1", "llama-3.3-70b-versatile"),
-    OPENROUTER("OpenRouter", "https://openrouter.ai/api/v1", "meta-llama/llama-3.3-70b-instruct:free"),
-    DEEPSEEK("DeepSeek", "https://api.deepseek.com/v1", "deepseek-chat"),
-    ANTHROPIC("Anthropic Claude", "https://api.anthropic.com/v1", "claude-haiku-5-5"),
-    CUSTOM("Özel (OpenAI uyumlu)", "", ""),
-}
-
 enum class SttMode(val label: String) {
     AUTO("Otomatik (Android, olmazsa çevrimdışı)"),
     ANDROID("Android ses tanıma"),
@@ -53,9 +42,6 @@ data class AppSettings(
     val bargeIn: Boolean = true,
     val announceWhatsApp: Boolean = true,
     val readWhatsAppContent: Boolean = false,
-    val aiProvider: AiProviderType = AiProviderType.NONE,
-    val aiBaseUrl: String = "",
-    val aiModel: String = "",
     val defaultCity: String = "İstanbul",
     val keepCpuAwake: Boolean = true,
     val saveConversations: Boolean = true,
@@ -84,8 +70,6 @@ data class AppSettings(
     /** "Uygulamalarım": iş türü → seçilen uygulama paketi (JSON: {"film":"com.x", "music":"youtube", …}) */
     val defaultApps: String = "",
 ) {
-    val effectiveBaseUrl: String get() = aiBaseUrl.ifBlank { aiProvider.defaultBaseUrl }
-    val effectiveModel: String get() = aiModel.ifBlank { aiProvider.defaultModel }
     val localeTag: String get() = when (language) { "en" -> "en-US"; "ru" -> "ru-RU"; else -> "tr-TR" }
 }
 
@@ -106,9 +90,6 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val bargeIn = booleanPreferencesKey("barge_in")
         val announceWa = booleanPreferencesKey("announce_wa")
         val readWaContent = booleanPreferencesKey("read_wa_content")
-        val aiProvider = stringPreferencesKey("ai_provider")
-        val aiBaseUrl = stringPreferencesKey("ai_base_url")
-        val aiModel = stringPreferencesKey("ai_model")
         val defaultCity = stringPreferencesKey("default_city")
         val keepCpuAwake = booleanPreferencesKey("keep_cpu_awake")
         val saveConversations = booleanPreferencesKey("save_conversations")
@@ -148,9 +129,6 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             bargeIn = p[K.bargeIn] ?: d.bargeIn,
             announceWhatsApp = p[K.announceWa] ?: d.announceWhatsApp,
             readWhatsAppContent = p[K.readWaContent] ?: d.readWhatsAppContent,
-            aiProvider = p[K.aiProvider]?.let { runCatching { AiProviderType.valueOf(it) }.getOrNull() } ?: d.aiProvider,
-            aiBaseUrl = p[K.aiBaseUrl] ?: d.aiBaseUrl,
-            aiModel = p[K.aiModel] ?: d.aiModel,
             defaultCity = p[K.defaultCity] ?: d.defaultCity,
             keepCpuAwake = p[K.keepCpuAwake] ?: d.keepCpuAwake,
             saveConversations = p[K.saveConversations] ?: d.saveConversations,
@@ -193,9 +171,6 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             p[K.bargeIn] = n.bargeIn
             p[K.announceWa] = n.announceWhatsApp
             p[K.readWaContent] = n.readWhatsAppContent
-            p[K.aiProvider] = n.aiProvider.name
-            p[K.aiBaseUrl] = n.aiBaseUrl
-            p[K.aiModel] = n.aiModel
             p[K.defaultCity] = n.defaultCity
             p[K.keepCpuAwake] = n.keepCpuAwake
             p[K.saveConversations] = n.saveConversations

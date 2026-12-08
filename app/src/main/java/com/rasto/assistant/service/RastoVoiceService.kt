@@ -408,7 +408,7 @@ class RastoVoiceService : Service() {
         try {
             com.rasto.assistant.tools.Contacts.load(this).forEach {
                 words += it.name
-                // Kiril yazılmış kişiler ("Анжелика") Türkçe söylenişiyle de ("Anjelika") ipucu olsun
+                // Kiril yazılmış kişiler ("Мария") Türkçe söylenişiyle de ("Mariya") ipucu olsun
                 val tr = com.rasto.assistant.core.text.TurkishText.transliterate(it.name)
                 if (tr != it.name) words += tr
             }

@@ -105,7 +105,6 @@ fun HomeScreen(vm: MainViewModel, nav: NavController) {
         else -> AssistantState.DISABLED
     }
     val aiLabel = when {
-        settings.aiProvider != com.rasto.assistant.data.AiProviderType.NONE -> "AI: bulut"
         onDevice.values.any { it is com.rasto.assistant.ai.ondevice.OnDeviceAi.State.Ready } && settings.useOnDeviceAi -> "AI: cihaz"
         else -> "AI: yerel"
     }
@@ -142,6 +141,7 @@ fun HomeScreen(vm: MainViewModel, nav: NavController) {
         }
 
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+            GemmaBanner(vm, nav)
             // Sistem durumu
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 Hud(if (running) Icons.Filled.Mic else Icons.Filled.MicOff, if (running) "MİKROFON" else "MİK. KAPALI", running)
@@ -216,5 +216,43 @@ private fun Hud(icon: ImageVector, label: String, ok: Boolean) {
         Icon(icon, null, tint = RastoColors.TextDim, modifier = Modifier.size(13.dp))
         Spacer(Modifier.width(3.dp))
         Text(label, fontSize = 9.sp, letterSpacing = 1.sp, fontFamily = FontFamily.Monospace, color = RastoColors.TextDim)
+    }
+}
+
+/** Gemma 4 indirilmediyse en üstte: indirmeye teşvik eden kart (indirme sürerken ilerleme). */
+@Composable
+private fun GemmaBanner(vm: MainViewModel, nav: NavController) {
+    val states by vm.c.onDevice.states.collectAsState()
+    val G = com.rasto.assistant.ai.ondevice.OnDeviceAi.GEMMA
+    val st = states[G] ?: com.rasto.assistant.ai.ondevice.OnDeviceAi.State.NotDownloaded
+    if (st is com.rasto.assistant.ai.ondevice.OnDeviceAi.State.Ready) return
+    val size = vm.c.onDevice.models.firstOrNull { it.id == G }?.sizeMb ?: 2580
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(18.dp))
+            .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(RastoColors.Rose.copy(alpha = 0.22f), RastoColors.Cyan.copy(alpha = 0.10f))))
+            .border(1.dp, RastoColors.Rose.copy(alpha = 0.5f), RoundedCornerShape(18.dp))
+            .clickable { nav.navigate("settings/ondevice") }.padding(14.dp)
+    ) {
+        Text("ROZA'yı akıllandır: Gemma 4'ü indir", style = MaterialTheme.typography.titleMedium, color = RastoColors.Text)
+        Text(
+            "Google'ın ücretsiz yapay zekâsı telefonunda çalışır: ne demek istediğini anlar, sorularını cevaplar, mesaj yazar. Hesap ve anahtar gerekmez; indirdikten sonra internetsiz çalışır.",
+            style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim, modifier = Modifier.padding(top = 2.dp)
+        )
+        when (st) {
+            is com.rasto.assistant.ai.ondevice.OnDeviceAi.State.Downloading -> {
+                androidx.compose.material3.LinearProgressIndicator(progress = { st.progress }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp), color = RastoColors.Rose)
+                Text("İndiriliyor %${(st.progress * 100).toInt()}" + if (st.note.isNotBlank()) " · ${st.note}" else "", style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim, modifier = Modifier.padding(top = 4.dp))
+            }
+            is com.rasto.assistant.ai.ondevice.OnDeviceAi.State.Error -> {
+                Text(st.message, style = MaterialTheme.typography.bodyMedium, color = RastoColors.Error, modifier = Modifier.padding(top = 6.dp))
+                androidx.compose.material3.Button(onClick = { vm.directLocal(G) }, modifier = Modifier.padding(top = 6.dp),
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = RastoColors.Rose, contentColor = Color.White)) { Text("Tekrar dene") }
+            }
+            else -> androidx.compose.material3.Button(
+                onClick = { vm.downloadLocal(G) }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = RastoColors.Rose, contentColor = Color.White),
+                shape = RoundedCornerShape(14.dp)
+            ) { Text("Gemma 4'ü indir (${"%.1f".format(size / 1000.0)} GB, ücretsiz)") }
+        }
     }
 }

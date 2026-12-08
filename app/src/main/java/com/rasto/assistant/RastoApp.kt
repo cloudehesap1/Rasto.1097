@@ -60,6 +60,11 @@ class RastoApp : Application() {
                     prefs.edit().putString("wake_word", "roza").apply()
                 }
             } catch (_: Exception) { }
+            // Bulut yapay zekâ kaldırıldı: eski sürümlerde girilmiş API anahtarlarını telefondan da sil
+            try {
+                deleteSharedPreferences("rasto_secure")
+                java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.let { if (it.containsAlias("rasto_api_keys")) it.deleteEntry("rasto_api_keys") }
+            } catch (_: Exception) { }
             try {
                 container.db.reminders().pending(System.currentTimeMillis()).forEach { ReminderScheduler.schedule(this@RastoApp, it) }
             } catch (_: Exception) { }

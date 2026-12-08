@@ -7,7 +7,6 @@ import android.location.LocationManager
 import android.util.Xml
 import androidx.core.content.ContextCompat
 import com.rasto.assistant.core.Net
-import com.rasto.assistant.data.SecureStore
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -107,34 +106,6 @@ fun parseRss(xml: String, limit: Int, sourceId: String): List<SearchHit> {
     return out
 }
 
-class BraveProvider : SearchProvider {
-    override val id = "Brave Search"
-    override fun available(ctx: ToolContext) = ctx.c.secure.has(SecureStore.BRAVE_KEY)
-    override suspend fun search(ctx: ToolContext, query: String, limit: Int): List<SearchHit> {
-        val key = ctx.c.secure.get(SecureStore.BRAVE_KEY) ?: return emptyList()
-        val j = JSONObject(Net.get("https://api.search.brave.com/res/v1/web/search?q=${Net.enc(query)}&count=$limit&search_lang=tr", mapOf("X-Subscription-Token" to key, "Accept" to "application/json")))
-        val arr = j.optJSONObject("web")?.optJSONArray("results") ?: return emptyList()
-        return (0 until minOf(arr.length(), limit)).map { i ->
-            val o = arr.getJSONObject(i)
-            SearchHit(stripHtml(o.optString("title")), stripHtml(o.optString("description")), o.optString("url"), id, o.optString("age").ifBlank { null })
-        }
-    }
-}
-
-class TavilyProvider : SearchProvider {
-    override val id = "Tavily"
-    override fun available(ctx: ToolContext) = ctx.c.secure.has(SecureStore.TAVILY_KEY)
-    override suspend fun search(ctx: ToolContext, query: String, limit: Int): List<SearchHit> {
-        val key = ctx.c.secure.get(SecureStore.TAVILY_KEY) ?: return emptyList()
-        val body = JSONObject().put("api_key", key).put("query", query).put("max_results", limit).put("search_depth", "basic").toString()
-        val arr = JSONObject(Net.postJson("https://api.tavily.com/search", body)).optJSONArray("results") ?: return emptyList()
-        return (0 until arr.length()).map { i ->
-            val o = arr.getJSONObject(i)
-            SearchHit(o.optString("title"), o.optString("content"), o.optString("url"), id, o.optString("published_date").ifBlank { null })
-        }
-    }
-}
-
 class FreeWebProvider : SearchProvider {
     override val id = "Web"
     override fun available(ctx: ToolContext) = true
@@ -152,7 +123,7 @@ class WebSearchTool : Tool() {
         Param("deep", ParamType.BOOL, "detaylı araştırma (daha fazla kaynak)"),
     )
 
-    private val providers = listOf(BraveProvider(), TavilyProvider(), FreeWebProvider(), GoogleNewsProvider(), WikipediaProvider(), DuckDuckGoProvider())
+    private val providers = listOf(FreeWebProvider(), GoogleNewsProvider(), WikipediaProvider(), DuckDuckGoProvider())
 
     override suspend fun run(ctx: ToolContext, args: ToolArgs): ToolResult {
         val q = args.str("query") ?: return ToolResult.ask("Neyi araştırayım?", "query", emptyList())
@@ -200,7 +171,7 @@ private fun hostOf(url: String): String = try {
     if (h.isBlank()) "" else ", $h"
 } catch (_: Exception) { "" }
 
-/** Yapay zekâ (bulut ya da telefondaki model) ile doğrudan kısa cevap. */
+/** Telefondaki yapay zekâ (Gemma 4) ile doğrudan kısa cevap. */
 suspend fun directAnswer(ctx: ToolContext, q: String, prefix: String): ToolResult? {
     val llm = ctx.c.answerLlm() ?: return null
     return try {

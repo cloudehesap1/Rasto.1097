@@ -5,8 +5,8 @@ import com.rasto.assistant.core.text.TurkishNumbers
 
 /**
  * Cihaz operatörü niyetleri: galeri/müzik/dosya bulma, dosya paylaşma (WhatsApp/Telegram), kamera.
- * Tek cümleden birden çok adım üretebilir: "son fotoğrafı bul ve Angelica'ya WhatsApp'tan gönder"
- *   → [media_find(photo, latest), share_file(whatsapp, angelica)]
+ * Tek cümleden birden çok adım üretebilir: "son fotoğrafı bul ve Ayla'ya WhatsApp'tan gönder"
+ *   → [media_find(photo, latest), share_file(whatsapp, ayla)]
  */
 object DeviceIntents {
 

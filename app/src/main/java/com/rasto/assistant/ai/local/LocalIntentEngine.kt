@@ -19,7 +19,7 @@ class LocalIntentEngine(
 
     fun parse(input: String): Parse {
         val clauses = splitClauses(input)
-        // "WhatsApp'tan X grubuna biz ilgilenmiyoruz. Koçum yazar mısın?" → mesajın içindeki nokta cümleyi bölmesin
+        // "WhatsApp'tan X grubuna biz ilgilenmiyoruz. Canım yazar mısın?" → mesajın içindeki nokta cümleyi bölmesin
         if (clauses.size > 1) {
             val whole = stripPrefix(TurkishText.normalize(input.replace(Regex("[.!?;,]+(?=\\s|$)"), " ")))
             val msg = if (Regex(" (yaz|yazar mısın|yazsana|yazalım|gönder|gönderir misin|gönderelim|yolla|at|atar mısın|de|söyle|ilet)$").containsMatchIn(whole)) sendMessage(whole) else null
@@ -59,7 +59,7 @@ class LocalIntentEngine(
         return Parse(calls, confident, unparsed)
     }
 
-    /** Birden çok alıcı: "Hakan'a ve Kadir'e günaydın yaz" → iki ayrı mesaj */
+    /** Birden çok alıcı: "Ercan'a ve Bekir'e günaydın yaz" → iki ayrı mesaj */
     private fun expandRecipients(calls: List<ToolCall>): List<ToolCall> {
         val expanded = ArrayList<ToolCall>()
         for (call in calls) {
@@ -399,7 +399,7 @@ class LocalIntentEngine(
         // 11) Ayar kısayolları
         settingsPage(c)?.let { return ToolCall("open_settings", mapOf("page" to it)) }
 
-        // 12a) "Hakan ne yazmış", "kim yazmış", "bana ne gelmiş"
+        // 12a) "Ercan ne yazmış", "kim yazmış", "bana ne gelmiş"
         Regex("^(?:(.+?) )?(?:ne yazmış|neler yazmış|ne yazdı|ne demiş)$").find(c)?.let { m0 ->
             val who = m0.groupValues[1].replace(Regex("(whatsapp|vatsap)'?(tan|dan|ta|da)?"), "").trim().takeIf { it.isNotBlank() && it !in setOf("bana", "en son", "son") }
             return ToolCall("whatsapp_read", mapOf("contact" to who?.let { cleanName(it) }, "count" to 1))
@@ -598,7 +598,7 @@ class LocalIntentEngine(
 
     /**
      * Uygulama adı söylenmeyen içerik istekleri "Uygulamalarım"daki seçime gider:
-     * "Breaking Bad dizisini aç" → film uygulaması, "TRT 1'i aç" → canlı TV, "rastkafiye.com'a gir" → tarayıcı,
+     * "Breaking Bad dizisini aç" → film uygulaması, "TRT 1'i aç" → canlı TV, "orneksite.com'a gir" → tarayıcı,
      * "alışverişte kulaklık ara" → alışveriş. Uygulama AgentEngine'de seçilir (@film, @tv, @browser, @shop).
      */
     private fun myAppsCall(c: String, raw: String): ToolCall? {
@@ -827,13 +827,13 @@ class LocalIntentEngine(
     }
 
     private fun sendMessageMulti(c: String): ToolCall? {
-        // WhatsApp grubu: "üçşebeke grubuna … yaz", "aile grubuna mesaj at"
+        // WhatsApp grubu: "üçsilahşor grubuna … yaz", "aile grubuna mesaj at"
         val cw = c.replace(Regex("(whatsapp|vatsap|watsap)('?(tan|dan|den|ten|ta|da|ın|in|ı|i))?( (üzerinden|aracılığıyla|ile|yoluyla))?"), " ").replace(Regex("\\s+"), " ").trim()
         Regex("^([\\p{L}\\d]+(?: [\\p{L}\\d]+)?) grub(?:u|un)a (.+)$").find(cw)?.let { g ->
             val one = sendMessageSingle("grupx'a ${g.groupValues[2]}")
             if (one != null) return one.copy(args = one.args + ("contact" to "${g.groupValues[1]} grubu") + ("group" to true))
         }
-        // Birden çok alıcı: "hakan'a ve kadir'e günaydın yaz", "kadir ile hakan'a merhaba yaz" → tek komut, sonra kişi başına çoğaltılır
+        // Birden çok alıcı: "ercan'a ve bekir'e günaydın yaz", "bekir ile ercan'a merhaba yaz" → tek komut, sonra kişi başına çoğaltılır
         Regex("^((?:[\\p{L}\\d]+(?: \\d+)?(?:'?(?:y[ae]|n[ae]|[ae]))?,? (?:ve|hem de|ile|hem) )+)([\\p{L}\\d]+(?: \\d+)?)('?(?:y[ae]|n[ae]|[ae]) .+)$").find(c)?.let { mm ->
             val firsts = mm.groupValues[1].split(Regex(",? (?:ve|hem de|ile|hem) ")).map { it.trim().replace(Regex("'?(y[ae]|n[ae]|[ae])$"), "") }.filter { it.isNotBlank() }
             val last = mm.groupValues[2]
@@ -850,17 +850,17 @@ class LocalIntentEngine(
         cc = cc.replace(Regex("(yazalım|yazar mısın|yazabilir misin|yazsana|yazıver|yazın|yazarsın|yazmanı istiyorum)$"), "yaz")
             .replace(Regex("(gönderelim|gönderir misin|gönderebilir misin|göndersene|gönderiver|gönderin)$"), "gönder")
             .replace(Regex("(atalım|atar mısın|atabilir misin|atsana|atıver)$"), "at")
-        // "Anjelika için güzel bir mesaj yaz" → "anjelika'ya güzel bir mesaj yaz"
+        // "Selin için güzel bir mesaj yaz" → "selin'e güzel bir mesaj yaz"
         Regex("^([\\p{L}\\d]+(?: [\\p{L}\\d]+)?) için (.+ (?:yaz|gönder|at|yolla))$").find(cc)?.let { m0 ->
             val name = m0.groupValues[1]
             if (name.split(' ').size <= 2 && name !in setOf("bunun", "onun", "benim", "senin")) cc = "$name'a ${m0.groupValues[2]}"
         }
-        // "Hakan'a yazsana yarın görüşelim" (fiil ortada)
+        // "Ercan'a yazsana yarın görüşelim" (fiil ortada)
         Regex("^([\\p{L}\\d]+(?: [\\p{L}\\d]+)?)'(?:y[ae]|n[ae]|[ae]) (?:yazsana|yaz|yazar mısın|yazabilir misin|söyle|de ki) (.{3,})$").find(cc)?.let { m1 ->
             val body = m1.groupValues[2].trim().removeSuffix(" diye")
             if (!Regex(" (yaz|gönder)$").containsMatchIn(body)) return ToolCall("whatsapp_send", mapOf("contact" to contactName(m1.groupValues[1]), "message" to body.replaceFirstChar { it.uppercase() }))
         }
-        // "Kadir 2 kişisine mesaj yaz burada kar yağıyor", "Ahmet'e mesaj at: geliyorum"
+        // "Bekir 2 kişisine mesaj yaz burada kar yağıyor", "Ahmet'e mesaj at: geliyorum"
         (Regex("^(.+?)(?: kişisine|'?(?:y[ae]|n[ae]|[ae])) (?:bir )?mesaj (?:yaz|at|gönder|yolla)(?:ar mısın|sana|ın)?:? (.+)$").find(cc)
             ?: if (viaWa || has(c, "kişisine")) Regex("^(.+?)(?: kişisine|'?(?:y[ae]|n[ae]|[ae])) (?:yaz|gönder|yolla)(?:ar mısın|sana|ın)?:? (.+)$").find(cc) else null)?.let { mm ->
             val to = mm.groupValues[1].trim()
@@ -870,11 +870,11 @@ class LocalIntentEngine(
                 return ToolCall("whatsapp_send", mapOf("contact" to contactName(to), "message" to body.replaceFirstChar { it.uppercase() }))
             }
         }
-        // Mesajsız: "Kadir 2 kişisine WhatsApp'tan yaz", "Ahmet'e mesaj at" → "Ne yazayım?" diye sorulur
+        // Mesajsız: "Bekir 2 kişisine WhatsApp'tan yaz", "Ahmet'e mesaj at" → "Ne yazayım?" diye sorulur
         if (viaWa || has(c, "mesaj", "kişisine")) {
             Regex("^(.+?)(?: kişisine|'?(?:y[ae]|n[ae]|[ae]))(?: bir)?(?: mesaj)? (?:yaz|at|gönder|yolla)(?:ar mısın|ın|sana)?$").find(cc)?.let { mm ->
                 val to = mm.groupValues[1].trim()
-                // "hakan'a merhaba yaz": kişi adının içinde ek ('a) varsa arkasında mesaj vardır → aşağıdaki kalıp
+                // "ercan'a merhaba yaz": kişi adının içinde ek ('a) varsa arkasında mesaj vardır → aşağıdaki kalıp
                 if (!to.contains('\'') && to.split(' ').size <= 3 && to !in setOf("bana", "sana", "ona", "kendime", "buna", "şuna"))
                     return ToolCall("whatsapp_send", mapOf("contact" to contactName(to)))
             }
@@ -895,7 +895,7 @@ class LocalIntentEngine(
         return ToolCall("whatsapp_send", mapOf("contact" to contactName(to), "message" to msg.replaceFirstChar { it.uppercase() }))
     }
 
-    /** "kadir iki" → "kadir 2" (rehberde "Kadir 2" gibi kayıtlar için) */
+    /** "bekir iki" → "bekir 2" (rehberde "Bekir 2" gibi kayıtlar için) */
     private fun contactName(s: String): String {
         val nums = mapOf("iki" to "2", "üç" to "3", "dört" to "4", "beş" to "5", "altı" to "6", "yedi" to "7", "sekiz" to "8", "dokuz" to "9", "on" to "10")
         val w = cleanName(s).split(' ').toMutableList()

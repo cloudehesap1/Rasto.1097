@@ -39,7 +39,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.rasto.assistant.ui.MainViewModel
 import com.rasto.assistant.ui.screens.AboutScreen
-import com.rasto.assistant.ui.screens.AiSettingsScreen
 import com.rasto.assistant.ui.screens.ChatScreen
 import com.rasto.assistant.ui.screens.HistoryScreen
 import com.rasto.assistant.ui.screens.HomeScreen
@@ -70,7 +69,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         openRoute.value = intent?.getStringExtra(EXTRA_OPEN)
-        if (savedInstanceState == null) {
+        // İlk açılışta izinleri tanışma ekranı ister
+        if (savedInstanceState == null && com.rasto.assistant.ui.screens.Onboarding.done(this)) {
             val first = mutableListOf(Manifest.permission.RECORD_AUDIO)
             if (Build.VERSION.SDK_INT >= 33) first.add(Manifest.permission.POST_NOTIFICATIONS)
             permLauncher.launch(first.toTypedArray())
@@ -111,7 +111,8 @@ private fun RastoRoot(openRoute: String?, consumed: () -> Unit) {
     LaunchedEffect(openRoute) {
         if (openRoute == "permissions") { nav.navigate("settings/permissions"); consumed() }
     }
-    LaunchedEffect(Unit) { if (openRoute == null && Caps.needsSetup(ctx)) nav.navigate("setup") }
+    val firstRun = remember { !com.rasto.assistant.ui.screens.Onboarding.done(ctx) }
+    LaunchedEffect(Unit) { if (!firstRun && openRoute == null && Caps.needsSetup(ctx)) nav.navigate("setup") }
     val entry by nav.currentBackStackEntryAsState()
     val current = entry?.destination?.route ?: "home"
 
@@ -119,7 +120,7 @@ private fun RastoRoot(openRoute: String?, consumed: () -> Unit) {
         containerColor = RastoColors.Bg,
         snackbarHost = { SnackbarHost(snack) },
         bottomBar = {
-            if (current != "setup") NavigationBar(containerColor = RastoColors.Surface) {
+            if (current != "setup" && current != "welcome") NavigationBar(containerColor = RastoColors.Surface) {
                 tabs.forEach { t ->
                     val selected = current == t.route || current.startsWith(t.route + "/")
                     NavigationBarItem(
@@ -142,7 +143,12 @@ private fun RastoRoot(openRoute: String?, consumed: () -> Unit) {
             }
         }
     ) { pad ->
-        NavHost(nav, startDestination = "home", modifier = Modifier.padding(pad)) {
+        NavHost(nav, startDestination = if (firstRun) "welcome" else "home", modifier = Modifier.padding(if (current == "welcome") androidx.compose.foundation.layout.PaddingValues() else pad)) {
+            composable("welcome") {
+                com.rasto.assistant.ui.screens.OnboardingScreen(vm) {
+                    nav.navigate("home") { popUpTo("welcome") { inclusive = true } }
+                }
+            }
             composable("home") { HomeScreen(vm, nav) }
             composable("chat") { ChatScreen(vm) }
             composable("history") { HistoryScreen(vm) }
@@ -151,7 +157,7 @@ private fun RastoRoot(openRoute: String?, consumed: () -> Unit) {
             composable("routines") { RoutinesScreen(vm, nav) }
             composable("setup") { SetupScreen(vm, nav) }
             composable("settings") { SettingsScreen(vm, nav) }
-            composable("settings/ai") { AiSettingsScreen(vm, nav) }
+            composable("settings/city") { com.rasto.assistant.ui.screens.CitySettingsScreen(vm, nav) }
             composable("settings/permissions") { PermissionsScreen(vm, nav) }
             composable("settings/wake") { WakeWordScreen(vm, nav) }
             composable("settings/voice") { VoiceSettingsScreen(vm, nav) }

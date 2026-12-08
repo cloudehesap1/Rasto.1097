@@ -8,7 +8,6 @@ import android.net.Uri
 import com.rasto.assistant.core.ActivityLauncher
 import com.rasto.assistant.core.Net
 import com.rasto.assistant.core.text.TurkishText
-import com.rasto.assistant.data.SecureStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -112,19 +111,8 @@ class YouTubeTool : Tool() {
 
     private val yt = "com.google.android.youtube"
 
-    /** Video bulur: varsa kullanıcının API anahtarı, yoksa anahtarsız YouTube araması. random=true ise ilk 5 sonuçtan rastgele. */
+    /** Video bulur: anahtarsız YouTube araması. random=true ise ilk 5 sonuçtan rastgele. */
     private suspend fun findVideo(ctx: ToolContext, query: String, random: Boolean): Pair<String, String>? {
-        ctx.c.secure.get(SecureStore.YOUTUBE_KEY)?.let { key ->
-            try {
-                val json = Net.get("https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=5&regionCode=TR&q=${Net.enc(query)}&key=${Net.enc(key)}")
-                val items = JSONObject(json).getJSONArray("items")
-                if (items.length() > 0) {
-                    val item = items.getJSONObject(if (random) (0 until items.length()).random() else 0)
-                    val id = item.getJSONObject("id").optString("videoId")
-                    if (id.isNotBlank()) return id to android.text.Html.fromHtml(item.getJSONObject("snippet").optString("title", query), 0).toString()
-                }
-            } catch (_: Exception) { }
-        }
         if (!Net.isOnline(ctx.app)) return null
         val list = withContext(Dispatchers.IO) { YouTubeSearch.search(query, 5) }
         if (list.isEmpty()) return null

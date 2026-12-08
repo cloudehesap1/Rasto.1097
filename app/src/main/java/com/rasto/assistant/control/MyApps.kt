@@ -6,7 +6,7 @@ import org.json.JSONObject
 
 /**
  * "Uygulamalarım": her iş türü için kullanıcının seçtiği uygulama.
- * "Breaking Bad'i aç" → film uygulaması, "Tarkan çal" → müzik uygulaması, "Hakan'a yaz" → mesaj uygulaması…
+ * "Breaking Bad'i aç" → film uygulaması, "Tarkan çal" → müzik uygulaması, "Ercan'a yaz" → mesaj uygulaması…
  * Kullanıcı bir uygulamanın adını söylerse ("Netflix'te …") seçim yok sayılır, söylenen kullanılır.
  */
 object MyApps {
@@ -19,9 +19,9 @@ object MyApps {
         MUSIC("music", "Müzik", "\"Tarkan çal\", \"bir şarkı aç\"", listOf(
             "com.spotify.music", "com.google.android.apps.youtube.music", "com.turkcell.gncplay", "deezer.android.app", "com.apple.android.music", "com.soundcloud.android")),
         VIDEO("video", "Video", "\"YouTube'da … aç\" dışında video istekleri", listOf("com.google.android.youtube", "com.zhiliaoapp.musically", "com.dailymotion.dailymotion")),
-        MESSAGE("message", "Mesajlaşma", "\"Hakan'a merhaba yaz\"", listOf(
+        MESSAGE("message", "Mesajlaşma", "\"Ercan'a merhaba yaz\"", listOf(
             "com.whatsapp", "com.whatsapp.w4b", "org.telegram.messenger", "com.facebook.orca", "org.thoughtcrime.securesms", "com.viber.voip", "com.google.android.apps.messaging")),
-        BROWSER("browser", "Tarayıcı", "\"rastkafiye.com'a gir\"", listOf(
+        BROWSER("browser", "Tarayıcı", "\"orneksite.com'a gir\"", listOf(
             "com.android.chrome", "com.opera.browser", "org.mozilla.firefox", "com.brave.browser", "com.mi.globalbrowser", "com.yandex.browser", "com.microsoft.emmx")),
         MAPS("maps", "Harita ve yol tarifi", "\"eve yol tarifi\"", listOf(
             "com.google.android.apps.maps", "ru.yandex.yandexnavi", "ru.yandex.yandexmaps", "com.waze", "com.here.app.maps")),

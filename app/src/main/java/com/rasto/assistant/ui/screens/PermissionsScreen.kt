@@ -18,6 +18,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -71,13 +72,13 @@ private fun items(): List<PermItem> = buildList {
     add(PermItem("Konum (yaklaşık)", "Hava durumunu bulunduğun yere göre vermek için. Verilmezse varsayılan şehir kullanılır.", { it.has(Manifest.permission.ACCESS_COARSE_LOCATION) }, listOf(Manifest.permission.ACCESS_COARSE_LOCATION)))
     add(
         PermItem(
-            "Fotoğraf, video ve müzik", "\"Son fotoğrafı bul ve Angelica'ya gönder\", \"telefonumdaki şarkıları listele\" için.",
+            "Fotoğraf, video ve müzik", "\"Son fotoğrafı bul ve Ayla'ya gönder\", \"telefonumdaki şarkıları listele\" için.",
             { if (Build.VERSION.SDK_INT >= 33) it.has(Manifest.permission.READ_MEDIA_IMAGES) else it.has(Manifest.permission.READ_EXTERNAL_STORAGE) },
             if (Build.VERSION.SDK_INT >= 33) listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_AUDIO) else listOf(Manifest.permission.READ_EXTERNAL_STORAGE)
         )
     )
     add(PermItem("Bildirim erişimi (WhatsApp)", "WhatsApp mesajlarını okumak ve bildirimden yanıtlamak için. İstediğin zaman kapatabilirsin.", { WhatsAppStore.listenerEnabled(it) }, intent = { Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) }))
-    add(PermItem("WhatsApp okuyucu (erişilebilirlik)", "Okuduğun mesajlar dahil WhatsApp'taki son mesajı okuyabilmek için. Yalnızca WhatsApp sohbet listesini okur, sohbetlere girmez. Listede ROZA'yı bulamazsan: Uygulama bilgileri > sağ üst ⋮ > 'Kısıtlanmış ayarlara izin ver'.", { com.rasto.assistant.access.RastoAccessibilityService.isEnabled(it) }, intent = { Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS) }))
+    add(PermItem("Erişilebilirlik (ROZA WhatsApp okuyucu)", "Mesajlarda gönder tuşuna basmak, istediğin uygulamada film/dizi açmak ve WhatsApp'taki son mesajı okumak için. Yalnızca sen bir şey istediğinde çalışır. Listede ROZA'yı bulamazsan: Uygulama bilgileri > sağ üst ⋮ > 'Kısıtlanmış ayarlara izin ver'.", { com.rasto.assistant.access.RastoAccessibilityService.isEnabled(it) }, intent = { Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS) }))
     add(PermItem("Diğer uygulamaların üzerinde göster", "ROZA arka plandayken YouTube, arama ekranı, ayarlar gibi ekranları açabilmesi için. Xiaomi'de ayrıca 'Arka planda açılır pencere' iznini aç.", { Settings.canDrawOverlays(it) }, intent = { Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkgUri(it)) }))
     add(PermItem("Pil optimizasyonundan muaf", "Ekran kapalıyken servisin kapatılmaması için.", { it.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(it.packageName) }, intent = { Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkgUri(it)) }))
     add(PermItem("Sistem ayarlarını değiştirme", "Ekran parlaklığını ayarlamak için.", { Settings.System.canWrite(it) }, intent = { Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, pkgUri(it)) }))
@@ -86,8 +87,9 @@ private fun items(): List<PermItem> = buildList {
     add(PermItem("Rahatsız Etmeyin erişimi", "Sessiz moddayken zil sesini değiştirebilmek için.", { it.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted }, intent = { Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS) }))
 }
 
+/** Tek tek izin kartları (izin yönetimi ekranında ve ilk açılışta kullanılır). */
 @Composable
-fun PermissionsScreen(vm: MainViewModel, nav: NavController) {
+fun PermissionCards(showAllButton: Boolean = false) {
     val ctx = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
     val owner = LocalLifecycleOwner.current
@@ -98,6 +100,39 @@ fun PermissionsScreen(vm: MainViewModel, nav: NavController) {
     }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { tick++ }
     val list = remember(tick) { items() }
+    if (showAllButton) {
+        val missing = list.filter { p -> p.runtime.isNotEmpty() && !(try { p.granted(ctx) } catch (_: Exception) { false }) }.flatMap { it.runtime }
+        if (missing.isNotEmpty()) Button(
+            onClick = { launcher.launch(missing.toTypedArray()) },
+            colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = RastoColors.Rose, contentColor = RastoColors.Bg),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
+        ) { Text("Temel izinlerin hepsini ver") }
+    }
+    list.forEach { p ->
+        val ok = try { p.granted(ctx) } catch (_: Exception) { false }
+        SectionCard(Modifier.padding(vertical = 4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                    Text(p.title + if (p.required) " *" else "", style = MaterialTheme.typography.titleMedium)
+                    Text(p.why, style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim)
+                }
+                if (ok) Text("Verildi ✓", color = RastoColors.Success)
+                else Button(onClick = {
+                    if (p.runtime.isNotEmpty()) launcher.launch(p.runtime.toTypedArray())
+                    else p.intent?.let { f ->
+                        try { ctx.startActivity(f(ctx).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {
+                            ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkgUri(ctx)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }
+                    }
+                }) { Text("İzin ver") }
+            }
+        }
+    }
+}
+
+@Composable
+fun PermissionsScreen(vm: MainViewModel, nav: NavController) {
+    val ctx = LocalContext.current
 
     SubPage("İzin yönetimi", nav) {
         Text("Her izin tek bir özellik için kullanılır. Vermediğin izinlerde ROZA o özelliği yapamadığını açıkça söyler.", style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim)
@@ -129,26 +164,7 @@ fun PermissionsScreen(vm: MainViewModel, nav: NavController) {
             }
         }
         SectionTitle("İzinler")
-        list.forEach { p ->
-            val ok = try { p.granted(ctx) } catch (_: Exception) { false }
-            SectionCard(Modifier.padding(vertical = 4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                        Text(p.title + if (p.required) " *" else "", style = MaterialTheme.typography.titleMedium)
-                        Text(p.why, style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim)
-                    }
-                    if (ok) Text("Verildi ✓", color = RastoColors.Success)
-                    else Button(onClick = {
-                        if (p.runtime.isNotEmpty()) launcher.launch(p.runtime.toTypedArray())
-                        else p.intent?.let { f ->
-                            try { ctx.startActivity(f(ctx).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {
-                                ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkgUri(ctx)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                            }
-                        }
-                    }) { Text("İzin ver") }
-                }
-            }
-        }
+        PermissionCards()
         OutlinedButton(onClick = { ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkgUri(ctx)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }, modifier = Modifier.padding(top = 12.dp)) {
             Text("Uygulama bilgileri (reddedilen izinler için)")
         }

@@ -77,7 +77,7 @@ class AgentEngine(private val c: AppContainer) {
 
         /**
          * Rutin yalnızca cümle rutinin kendisiyse çalışır ("iyi geceler", "roza günaydın", "işe gidiyorum rutini").
-         * "Hakan'a günaydın mesajı yaz" gibi içinde geçtiği başka komutlarda çalışmaz.
+         * "Ercan'a günaydın mesajı yaz" gibi içinde geçtiği başka komutlarda çalışmaz.
          */
         fun routineMatches(normText: String, trigger: String): Boolean {
             val t = TurkishText.normalize(trigger).split(' ').filter { it.isNotBlank() }
@@ -91,7 +91,7 @@ class AgentEngine(private val c: AppContainer) {
     }
 
     /**
-     * Alıcı listesi: "Hakan'a hem de Kadir'e gönder" → ([hakan, kadir], false); "Kadir'e de gönder" → ([kadir], true)
+     * Alıcı listesi: "Ercan'a hem de Bekir'e gönder" → ([ercan, bekir], false); "Bekir'e de gönder" → ([bekir], true)
      * Mesaj metni içermeyen, yalnızca kişi + gönder fiili olan cümleler.
      */
     private fun recipients(text: String): Pair<List<String>, Boolean>? {
@@ -181,7 +181,7 @@ class AgentEngine(private val c: AppContainer) {
                 val prompt = if (v is ToolRegistry.Validation.Ok) v.tool.confirmationPrompt(v.args) else "Bu işlemi"
                 return AgentReply("$prompt Evet ya da hayır de.", expectReply = true, tools = listOf(pc.call.tool))
             }
-            // Aynı mesajı başka kişilere de: "Hakan'a hem de Kadir'e gönder", "Kadir'e de gönder", "ikisine de yolla"
+            // Aynı mesajı başka kişilere de: "Ercan'a hem de Bekir'e gönder", "Bekir'e de gönder", "ikisine de yolla"
             if (pc.call.tool in setOf("whatsapp_send", "sms_send", "telegram_send", "app_message") && pc.call.args["message"] != null && TurkishText.yesNo(text) == null) {
                 recipients(text)?.takeIf { (names, _) -> names.all { isKnownContact(it) } }?.let { (names, also) ->
                     val current = pc.call.args["contact"]?.toString()
@@ -192,7 +192,7 @@ class AgentEngine(private val c: AppContainer) {
                     return AgentReply("${shown.joinToString(" ve ")} kişilerine \"${pc.call.args["message"]}\" mesajını göndereyim mi?", expectReply = true, tools = listOf(pc.call.tool))
                 }
             }
-            // Onay beklerken bambaşka bir komut geldiyse ("Anjelika'ya günaydın mesajı yazalım", "feneri aç"):
+            // Onay beklerken bambaşka bir komut geldiyse ("Selin'e günaydın mesajı yazalım", "feneri aç"):
             // eski işlemi bırak, yeni komutu çalıştır
             val fresh = local.parse(text).calls.firstOrNull()
             val editLike = MessageEditor.isStructural(text) || MessageEditor.isStyle(text) ||
@@ -284,7 +284,7 @@ class AgentEngine(private val c: AppContainer) {
                     return AgentReply("Saati anlayamadım. Örneğin \"sabah sekizde\" ya da \"yarım saat sonra\" diyebilirsin.", expectReply = true)
                 }
             } else if (arg == "message" && pq.options.isEmpty()) {
-                // Kullanıcı komutu tekrar ederek mesajı söylediyse ("Kadir 2'ye yaz eğer bu mesaj...") yalnızca mesajı al
+                // Kullanıcı komutu tekrar ederek mesajı söylediyse ("Bekir 2'ye yaz eğer bu mesaj...") yalnızca mesajı al
                 val sends = setOf("whatsapp_send", "sms_send", "telegram_send", "app_message")
                 val again = local.parse(text).calls.firstOrNull { it.tool in sends && it.args["contact"] != null }
                 val sameTarget = again != null && again.tool == pq.call.tool &&
@@ -295,13 +295,13 @@ class AgentEngine(private val c: AppContainer) {
                         pendingClarify = pq
                         return AgentReply("Dinliyorum, ne yazayım? Rahat konuş, sen susunca yazarım.", expectReply = true)
                     }
-                    // Başka uygulama/kişi: "Kadir'e mesaj yaz Telegram" → yeni komut (aşağıda normal akışa düşer)
+                    // Başka uygulama/kişi: "Bekir'e mesaj yaz Telegram" → yeni komut (aşağıda normal akışa düşer)
                 } else if (again != null && !sameTarget && isKnownContact(again.args["contact"].toString())) {
                     // Komutu baştan, mesajıyla birlikte söyledi → yeni komut
                 } else {
                     val msg = cleanDictated(pq, text)
                     if (msg.isNotBlank()) {
-                        // Aynı soruyu birden çok kişi için sorduysak ("Kadir ve Hakan'a ne yazayım?") cevap hepsine gider
+                        // Aynı soruyu birden çok kişi için sorduysak ("Bekir ve Ercan'a ne yazayım?") cevap hepsine gider
                         val more = pq.rest.takeWhile { it.tool == pq.call.tool && it.args["message"] == null && it.args["contact"] != null }
                         val filled = (listOf(pq.call) + more).map { it.copy(args = it.args + ("message" to msg)) }
                         return execute(filled + pq.rest.drop(more.size), "soru")
@@ -349,40 +349,18 @@ class AgentEngine(private val c: AppContainer) {
         // 4) Niyet anlama
         val parsed0 = local.parse(text)
         val parsed = parsed0.copy(calls = restoreCase(parsed0.calls, text))
-        val settings = c.settings.state.value
-        val llm = c.llm()
-        val online = Net.isOnline(c.app)
-        val simple = parsed.confident && parsed.calls.all { it.tool in fastLocal } &&
-            !(parsed.calls.size == 1 && parsed.calls[0].tool == "youtube" && llm != null && online)
-        if (simple && (settings.localFirst || llm == null || !online)) {
-            return execute(parsed.calls, "yerel")
-        }
-        if (llm != null && online) {
-            try {
-                return planWithLlm(text)
-            } catch (e: Exception) {
-                if (parsed.calls.isNotEmpty()) {
-                    val r = execute(parsed.calls, "yerel")
-                    return r.copy(speech = r.speech + " (Yapay zekâ servisine ulaşılamadı, yerel motorla yaptım.)")
-                }
-                return AgentReply("Yapay zekâ servisine ulaşılamadı: ${shortErr(e)}", success = false, engine = "yapay zekâ")
-            }
-        }
-        // Kurallar tam anlayamadıysa: telefondaki yapay zekâ "ne demek istedi?" diye yorumlasın
+        // Kurallar tam anlayamadıysa: telefondaki yapay zekâ (Gemma 4) "ne demek istedi?" diye yorumlasın
         val unsure = !parsed.confident || parsed.calls.all { it.args["_fallback"] == true }
-        if (unsure && llm == null) {
+        if (unsure) {
             understandOnDevice(text)?.let { calls -> return execute(restoreCase(calls, text), "telefondaki yapay zekâ") }
         }
         if (parsed.calls.isNotEmpty()) return execute(parsed.calls, "yerel")
-        val hint = when {
-            llm == null && c.onDevice.readyModels().none { it.id == "gemma4-e2b" } -> " Daha serbest konuşmayı anlamam için Ayarlar > Telefondaki yapay zekâ bölümünden Gemma 4 modelini indirebilirsin."
-            llm == null -> " Biraz farklı söyler misin?"
-            !online -> " İnternet olmadığı için yapay zekâya soramadım."
-            else -> ""
-        }
+        val hint = if (c.onDevice.readyModels().none { it.id == com.rasto.assistant.ai.ondevice.OnDeviceAi.GEMMA })
+            " Daha serbest konuşmayı anlamam için ana ekrandaki \"Gemma 4'ü indir\" düğmesiyle telefondaki yapay zekâyı indirebilirsin."
+        else " Biraz farklı söyler misin?"
         val n = TurkishText.normalize(text)
         val example = when {
-            listOf("yaz", "mesaj", "gönder", "whatsapp").any { n.contains(it) } -> " Mesaj için örneğin \"Kadir 2 kişisine WhatsApp'tan yaz\" de, sonra mesajı söyle."
+            listOf("yaz", "mesaj", "gönder", "whatsapp").any { n.contains(it) } -> " Mesaj için örneğin \"Bekir 2 kişisine WhatsApp'tan yaz\" de, sonra mesajı söyle."
             listOf("ara", "telefon").any { n.contains(it) } -> " Arama için örneğin \"annemi ara\" de."
             listOf("alarm", "uyandır", "hatırlat").any { n.contains(it) } -> " Örneğin \"yarın sabah 8'e alarm kur\" ya da \"10 dakika sonra hatırlat\" de."
             listOf("şarkı", "müzik", "youtube").any { n.contains(it) } -> " Örneğin \"Tarkan Kuzu Kuzu aç\" de."
@@ -433,7 +411,7 @@ class AgentEngine(private val c: AppContainer) {
             }
         }
         val contact = TurkishText.normalize(pc.call.args["contact"]?.toString() ?: "")
-        // "Hayır, Kadir 2 kişisine" → alıcı doğru, mesajı yeniden sor
+        // "Hayır, Bekir 2 kişisine" → alıcı doğru, mesajı yeniden sor
         if (startsNo && rest.isNotBlank() && contact.isNotBlank() && TurkishText.normalize(rest).split(' ').any { it.length >= 3 && contact.contains(it.take(4)) }) {
             pendingClarify = Pending(pc.call.copy(args = pc.call.args - "message"), pc.rest, "message", emptyList())
             return AgentReply("Tamam, ${TurkishText.stripName(pc.call.args["contact"].toString()).replaceFirstChar { it.uppercase() }} kişisine ne yazayım?", expectReply = true)
@@ -458,77 +436,8 @@ class AgentEngine(private val c: AppContainer) {
         else -> null
     }
 
-    private fun shortErr(e: Exception): String {
-        val m = e.message ?: return "bilinmeyen hata"
-        return when {
-            m.contains("HTTP 401") || m.contains("HTTP 403") -> "API anahtarı geçersiz ya da yetkisiz."
-            m.contains("HTTP 429") -> "istek sınırı doldu, biraz sonra tekrar dene."
-            m.contains("HTTP 404") -> "model adı bulunamadı, ayarlardan modeli kontrol et."
-            else -> m.take(120)
-        }
-    }
-
-    private suspend fun systemPrompt(): String {
-        val now = LocalDateTime.now()
-        val tr = Locale("tr", "TR")
-        val facts = try {
-            if (c.settings.state.value.memoryEnabled) c.db.memory().allOnce().take(25).joinToString("\n") { "- ${it.text}" } else ""
-        } catch (_: Exception) { "" }
-        val langNote = when (c.settings.state.value.language) { "en" -> "Cevapları İngilizce ver."; "ru" -> "Cevapları Rusça ver."; else -> "Cevapları Türkçe ver." }
-        return """
-Sen ROZA'sın: Android telefonda çalışan kişisel sesli yapay zekâ asistanı. Kullanıcıyı anla, gerekirse telefon araçlarını çağır.
-Şu an: ${now.format(DateTimeFormatter.ofPattern("d MMMM yyyy EEEE HH:mm", tr))}. Cihaz: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}. $langNote
-${if (facts.isNotBlank()) "Kullanıcının kaydettiği bilgiler:\n$facts" else ""}
-${c.convo.referenceHints()}
-
-ARAÇLAR:
-${c.registry.schema()}
-
-ÇIKTI: Yalnızca tek bir JSON nesnesi döndür, öncesinde/sonrasında metin yazma:
-{"say": "kısa sözlü cevap", "actions": [{"tool": "araç_adı", "args": {...}}], "expect_reply": false}
-
-KURALLAR:
-- Birden fazla istek varsa hepsini sırayla actions içine yaz ("annemi ara sonra alarm kur" → 2 action).
-- Araç çağırıyorsan "say" alanında işlemin yapıldığını İDDİA ETME (sonucu araçlar bildirir); say boş kalabilir.
-- Belirsiz veya riskli istekte tahmin yürütme: say ile kısa bir soru sor, actions boş, expect_reply true. Örn. "Tarkan aç" → hangi şarkı belli değilse doğrudan sanatçıyı ara ya da sor.
-- Kullanıcı önceki soruna cevap veriyorsa (örn. "en sevilenini") önceki konuşmayı kullanarak işlemi tamamla.
-- WhatsApp mesajını kullanıcının ağzından düzgün yaz: "anneme eve geç geleceğimi söyle" → contact "annem", message "Eve geç geleceğim."
-- Güncel bilgi gerektiren her şeyde (haber, fiyat, kur, maç, kişiler, ürün yorumları, son gelişmeler) web_search/news/weather/currency kullan; kendi bilginden güncel bilgi uydurma.
-- Sohbet/genel kültür sorularında say alanında en fazla 3 cümlelik doğal konuşma dili kullan. Markdown, emoji, madde işareti yok; metin sesli okunacak.
-- Kişi adlarını kullanıcının söylediği gibi geçir (ek alabilir); rehber eşleştirmesini araç yapar.
-- Ses ve parlaklık seviyesi yüzde 0-100.
-- Bir adımın sonucu sonraki adımda kullanılacaksa (ör. "son WhatsApp mesajını Türkçeye çevir") ilk adımı çağır, sonraki adımın ilgili argümanına "__previous_result__" yaz. "Bunu/onu çevir" gibi önceki cevaba atıfta "__last_data__" kullan.
-- Shell komutu, kod ya da listede olmayan araç üretme.
-""".trim()
-    }
-
-    private suspend fun planWithLlm(text: String): AgentReply {
-        val llm = c.llm() ?: throw IllegalStateException("Yapay zekâ yapılandırılmamış")
-        val history = c.convo.recent() + ("user" to text)
-        val raw = llm.complete(systemPrompt(), history, json = true)
-        val obj = extractJson(raw) ?: return AgentReply(raw.trim().ifBlank { "Bir cevap üretemedim." }, engine = "yapay zekâ")
-        val say = obj.optString("say", "").trim()
-        val expect = obj.optBoolean("expect_reply", false)
-        val actions = obj.optJSONArray("actions") ?: JSONArray()
-        val calls = ArrayList<ToolCall>()
-        for (i in 0 until minOf(actions.length(), 6)) {
-            val a = actions.optJSONObject(i) ?: continue
-            val tool = a.optString("tool")
-            if (tool.isBlank()) continue
-            calls.add(ToolCall(tool, jsonToMap(a.optJSONObject("args") ?: JSONObject())))
-        }
-        if (calls.isEmpty()) {
-            return AgentReply(say.ifBlank { "Anlaşıldı." }, expectReply = expect, engine = "yapay zekâ")
-        }
-        val r = execute(calls, "yapay zekâ", userText = text)
-        // Sohbet cümlesi + araç sonuçları
-        val prefix = if (say.isNotBlank() && calls.none { it.tool in summarizeTools } && say.length < 160 && !r.expectReply &&
-            calls.all { it.tool in setOf("say") }) "$say " else ""
-        return r.copy(speech = (prefix + r.speech).trim(), expectReply = r.expectReply || expect)
-    }
-
     /**
-     * Kural motoru cümleyi tam anlayamadığında telefondaki açık kaynak yapay zekâya (Qwen) "ne demek istedi?" diye sorar.
+     * Kural motoru cümleyi tam anlayamadığında telefondaki yapay zekâya (Gemma 4) "ne demek istedi?" diye sorar.
      * Kısa ve sınırlı bir araç listesi verilir; çıkan sonuç yine araç kayıt defterinde doğrulanır, mesaj/arama yine onay ister.
      */
     private suspend fun understandOnDevice(text: String): List<ToolCall>? {
@@ -577,8 +486,8 @@ calendar_add {"title","day":"today|tomorrow","hour","minute"}
 translate {"text","target":"en|de|ru|fr|ar|es"}
 currency {"from","to","amount"}
 none {"say": kısa Türkçe cevap}  (sohbet, hiçbiri değilse)
-Kurallar: Kişi adını yalın yaz (Hakan'a -> Hakan). Dosya göndermek için önce media_find ya da camera, sonra share_file.
-Örnek: "galerideki son fotoğrafı Angelica'ya at sonra müzik aç" -> {"steps":[{"tool":"media_find","args":{"kind":"photo","count":1}},{"tool":"share_file","args":{"app":"whatsapp","contact":"Angelica"}},{"tool":"youtube","args":{"query":""}}]}
+Kurallar: Kişi adını yalın yaz (Ercan'a -> Ercan). Dosya göndermek için önce media_find ya da camera, sonra share_file.
+Örnek: "galerideki son fotoğrafı Ayla'ya at sonra müzik aç" -> {"steps":[{"tool":"media_find","args":{"kind":"photo","count":1}},{"tool":"share_file","args":{"app":"whatsapp","contact":"Ayla"}},{"tool":"youtube","args":{"query":""}}]}
 Örnek: "annemle konuşmam lazım" -> {"steps":[{"tool":"phone_call","args":{"contact":"annem"}}]}
 Örnek: "on saniye sonra bir selfie çeksene" -> {"steps":[{"tool":"camera","args":{"action":"photo","facing":"front","delay":10}}]}"""
         val raw = try {

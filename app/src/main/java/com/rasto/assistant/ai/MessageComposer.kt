@@ -7,7 +7,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 /**
  * "Halini hatırını soran güzel bir mesaj yaz", "doğum günü mesajı yaz" gibi isteklerde
  * mesajı kelimesi kelimesine göndermek yerine ROZA mesajı kendisi yazar.
- * Önce yapay zekâ (telefondaki Gemma/Qwen ya da varsa bulut), yoksa hazır kalıplar.
+ * Önce telefondaki yapay zekâ (Gemma 4), yoksa hazır kalıplar.
  * Her durumda gönderimden önce kullanıcıya okunur ve onay istenir.
  */
 object MessageComposer {
@@ -26,7 +26,7 @@ object MessageComposer {
             Regex("^sen (yaz|bul|düşün)").containsMatchIn(t)
     }
 
-    /** Kişiye hitap: "annem" → "Anneciğim", "hakan" → "Hakan" */
+    /** Kişiye hitap: "annem" → "Anneciğim", "ercan" → "Ercan" */
     fun addressOf(contact: String): String {
         val n = TurkishText.lower(TurkishText.stripName(contact)).trim()
         return when (n) {
@@ -40,7 +40,7 @@ object MessageComposer {
         }
     }
 
-    /** Mesajı serbestçe yazabilecek bir yapay zekâ (bulut ya da Gemma 4) var mı? */
+    /** Mesajı serbestçe yazabilecek bir yapay zekâ (Gemma 4) var mı? */
     fun hasWriter(c: AppContainer): Boolean {
         val llm = c.answerLlm() ?: return false
         return !llm.onDevice || c.onDevice.readyModels().any { it.id == "gemma4-e2b" }
@@ -49,7 +49,6 @@ object MessageComposer {
     /** Mesajı yazar; yazamazsa null. previous: önceki taslak (ör. "daha kısa yaz" düzeltmesi için) */
     suspend fun compose(c: AppContainer, contact: String, instruction: String, previous: String? = null): String? {
         val who = addressOf(contact)
-        // Küçük Qwen modelleri mesaj yazmada kötü; yalnızca bulut ya da Gemma 4 varsa yapay zekâya yazdır
         val gemma = c.onDevice.readyModels().any { it.id == "gemma4-e2b" }
         val llm = c.answerLlm()?.takeIf { !it.onDevice || gemma }
         if (llm != null) {

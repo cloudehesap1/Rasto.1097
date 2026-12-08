@@ -57,7 +57,6 @@ import androidx.navigation.NavController
 import com.rasto.assistant.access.RastoAccessibilityService
 import com.rasto.assistant.ai.ondevice.OnDeviceAi
 import com.rasto.assistant.audio.VoskModelManager
-import com.rasto.assistant.data.AiProviderType
 import com.rasto.assistant.ui.MainViewModel
 import com.rasto.assistant.ui.components.SectionTitle
 import com.rasto.assistant.ui.theme.RastoColors
@@ -136,7 +135,7 @@ private fun skills(vm: MainViewModel): List<Skill> {
         Skill("Galeri, müzik ve dosyalar", "Son fotoğrafı/videoyu, telefondaki şarkıları, ses kayıtlarını, PDF'leri bulur; tarihe, isme, WhatsApp/Telegram klasörüne göre arar.", listOf("galerideki son fotoğrafı göster", "telefonumdaki şarkıları listele", "dün çektiğim fotoğraflar"), Need.NONE) { ctx ->
             if (Build.VERSION.SDK_INT >= 33 && !Caps.has(ctx, Manifest.permission.READ_MEDIA_IMAGES)) "Fotoğraf, video ve müzik izni" else null
         },
-        Skill("Dosya gönderme", "Bulduğu ya da çektiği dosyayı WhatsApp/Telegram'dan kişiye gönderir; onay ister, gönderimi doğrulamaya çalışır.", listOf("son fotoğrafı WhatsApp'tan Angelica'ya gönder", "son çektiğim fotoğrafı Telegram'dan gönder"), Need.NONE) { ctx ->
+        Skill("Dosya gönderme", "Bulduğu ya da çektiği dosyayı WhatsApp/Telegram'dan kişiye gönderir; onay ister, gönderimi doğrulamaya çalışır.", listOf("son fotoğrafı WhatsApp'tan Ayla'ya gönder", "son çektiğim fotoğrafı Telegram'dan gönder"), Need.NONE) { ctx ->
             if (!Caps.access(ctx)) "Erişilebilirlik (gönder tuşu için)" else null
         },
         Skill("Kamera", "Ön/arka kamera, geri sayımlı selfie, fotoğraf ve video; galeriye kaydeder.", listOf("10 saniye sonra selfie çek", "fotoğraf çek", "5 saniye sonra video kaydına başla"), Need.NONE) { ctx ->
@@ -156,12 +155,9 @@ private fun skills(vm: MainViewModel): List<Skill> {
         Skill("Müzik ve YouTube", "Şarkıyı arar ve seçtiğin YouTube uygulamasında doğrudan açar. Anahtar gerekmez.", listOf("Tarkan Kuzu Kuzu aç", "son şarkıyı tekrar aç"), Need.INTERNET) { null },
         Skill("Araştırma", "Web'de arar, kaynaklı kısa cevap verir; haber, hava, döviz, sayfa özeti.", listOf("dünyanın en büyük hayvanı ne", "bugün hava nasıl", "dolar kaç TL", "bu sayfayı özetle"), Need.INTERNET) { null },
         Skill("Çeviri", "Metni veya son okunan mesajı istediğin dile çevirir.", listOf("bunu İngilizceye çevir", "son mesajı Türkçeye çevir"), Need.INTERNET) { null },
-        Skill("Telefondaki yapay zekâ", "Açık kaynak Qwen modeli: internetsiz özet ve sohbet. Ayarlar'dan indirilir.", listOf("bana kısa bir fıkra anlat"), Need.OPTIONAL) { _ ->
+        Skill("Telefondaki yapay zekâ", "Gemma 4 E2B: telefonda, internetsiz anlama, özet ve sohbet. Ana ekrandan indirilir.", listOf("bana kısa bir fıkra anlat"), Need.OPTIONAL) { _ ->
             if (c.onDevice.states.value.values.none { it is OnDeviceAi.State.Ready }) "Model indirilmedi"
             else if (!c.settings.state.value.useOnDeviceAi) "Ayarlarda kapalı" else null
-        },
-        Skill("Bulut yapay zekâ", "Kendi anahtarınla Gemini, Groq vb. Serbest sohbet ve karmaşık istekler.", listOf("bana haftalık bir spor planı yap"), Need.OPTIONAL) { _ ->
-            if (c.settings.state.value.aiProvider == AiProviderType.NONE) "Ayarlanmadı (isteğe bağlı)" else null
         },
     )
 }
@@ -223,7 +219,6 @@ fun SkillsScreen(vm: MainViewModel, nav: NavController) {
                     miss != null -> TextButton(onClick = {
                         when (s.title) {
                             "Telefondaki yapay zekâ" -> nav.navigate("settings/ondevice")
-                            "Bulut yapay zekâ" -> nav.navigate("settings/ai")
                             "Uyandırma kelimesi" -> nav.navigate("settings/wake")
                             else -> nav.navigate("settings/permissions")
                         }

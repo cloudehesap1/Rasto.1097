@@ -52,9 +52,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.rasto.assistant.audio.VoskModelManager
-import com.rasto.assistant.data.AiProviderType
 import com.rasto.assistant.data.RoutineEntity
-import com.rasto.assistant.data.SecureStore
 import com.rasto.assistant.data.SttMode
 import com.rasto.assistant.ui.MainViewModel
 import com.rasto.assistant.ui.components.NavRow
@@ -94,8 +92,8 @@ fun SettingsScreen(vm: MainViewModel, nav: NavController) {
                 NavRow(Icons.Filled.Chat, "Sohbet", "Yazışma geçmişi ve yazarak konuşma") { nav.navigate("chat") }
                 NavRow(Icons.Filled.History, "Komut geçmişi", "Ne dedin, ROZA ne yaptı") { nav.navigate("history") }
                 NavRow(Icons.Filled.AutoAwesome, "Kurulum sihirbazı", "Temel izinleri adım adım ver") { nav.navigate("setup") }
-                NavRow(Icons.Filled.PhoneAndroid, "Telefondaki yapay zekâ (ücretsiz)", "Açık kaynak Qwen 2.5 · internetsiz çalışır") { nav.navigate("settings/ondevice") }
-                NavRow(Icons.Filled.SmartToy, "Bulut yapay zekâ (isteğe bağlı)", s.aiProvider.label) { nav.navigate("settings/ai") }
+                NavRow(Icons.Filled.PhoneAndroid, "Telefondaki yapay zekâ (Gemma 4)", "Ücretsiz, anahtarsız · internetsiz çalışır") { nav.navigate("settings/ondevice") }
+                NavRow(Icons.Filled.Info, "Hava durumu şehri", s.defaultCity) { nav.navigate("settings/city") }
                 NavRow(Icons.Filled.Lock, "İzin yönetimi", "Mikrofon, rehber, bildirim erişimi…") { nav.navigate("settings/permissions") }
                 NavRow(Icons.Filled.GraphicEq, "Wake word", "Hassasiyet, model, canlı test") { nav.navigate("settings/wake") }
                 NavRow(Icons.Filled.RecordVoiceOver, "Ses ve konuşma", "Konuşma hızı, ses seçimi, tanıma") { nav.navigate("settings/voice") }
@@ -126,58 +124,12 @@ fun <T> Picker(label: String, current: String, options: List<T>, text: (T) -> St
 }
 
 @Composable
-private fun KeyField(vm: MainViewModel, name: String, label: String, help: String) {
-    var value by remember { mutableStateOf("") }
-    var has by remember { mutableStateOf(vm.hasSecret(name)) }
-    Column(Modifier.padding(vertical = 6.dp)) {
-        OutlinedTextField(
-            value = value, onValueChange = { value = it },
-            label = { Text(label + if (has) " (kayıtlı ✓)" else "") },
-            placeholder = { Text(if (has) "Değiştirmek için yeni anahtar gir" else "Anahtarı yapıştır") },
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            singleLine = true, modifier = Modifier.fillMaxWidth()
-        )
-        Text(help, style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = { vm.saveSecret(name, value); has = value.isNotBlank(); value = "" }, enabled = value.isNotBlank()) { Text("Kaydet") }
-            if (has) TextButton(onClick = { vm.saveSecret(name, ""); has = false }) { Text("Sil", color = RastoColors.Error) }
-        }
-    }
-}
-
-@Composable
-fun AiSettingsScreen(vm: MainViewModel, nav: NavController) {
+fun CitySettingsScreen(vm: MainViewModel, nav: NavController) {
     val s by vm.settings.collectAsState()
-    val test by vm.aiTest.collectAsState()
-    var base by remember(s.aiProvider) { mutableStateOf(s.aiBaseUrl) }
-    var model by remember(s.aiProvider) { mutableStateOf(s.aiModel) }
-    SubPage("Yapay zekâ sağlayıcı", nav) {
+    SubPage("Hava durumu şehri", nav) {
         SectionCard {
             Column {
-                Text(
-                    "ROZA internet ve anahtar olmadan da yerel niyet motoruyla çalışır. Serbest konuşma, çok adımlı karmaşık istekler ve araştırma özetleri için bir yapay zekâ sağlayıcısı ekleyebilirsin. Anahtar telefonda şifreli saklanır, uygulamaya gömülü değildir.",
-                    style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim
-                )
-                Picker("Sağlayıcı", s.aiProvider.label, AiProviderType.entries.toList(), { it.label }) { p -> vm.update { it.copy(aiProvider = p, aiBaseUrl = "", aiModel = "") } }
-                if (s.aiProvider != AiProviderType.NONE) {
-                    OutlinedTextField(base, { base = it }, label = { Text("Adres (boş = ${s.aiProvider.defaultBaseUrl.ifBlank { "gerekli" }})") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(model, { model = it }, label = { Text("Model (boş = ${s.aiProvider.defaultModel.ifBlank { "gerekli" }})") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
-                    TextButton(onClick = { vm.update { it.copy(aiBaseUrl = base.trim(), aiModel = model.trim()) } }) { Text("Adres ve modeli kaydet") }
-                    KeyField(vm, SecureStore.AI_KEY, "API anahtarı", "Ücretsiz seçenek: Google AI Studio (Gemini) veya Groq anahtarı.")
-                    Button(onClick = { vm.testAi() }) { Text("Bağlantıyı test et") }
-                    test?.let { Text(it, modifier = Modifier.padding(top = 6.dp), color = if (it.startsWith("Başarılı")) RastoColors.Success else RastoColors.TextDim) }
-                }
-                SwitchRow("Basit komutlar önce yerelde", "Fener, ses, alarm gibi komutlar internete gitmeden anında yapılır", s.localFirst) { v -> vm.update { it.copy(localFirst = v) } }
-            }
-        }
-        SectionTitle("İnternet araştırması")
-        SectionCard {
-            Column {
-                Text("Anahtarsız: Google Haberler, Vikipedi, DuckDuckGo, Open-Meteo, Frankfurter. Daha iyi web sonuçları için isteğe bağlı:", style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim)
-                KeyField(vm, SecureStore.BRAVE_KEY, "Brave Search API anahtarı", "api.search.brave.com (ücretsiz katman var)")
-                KeyField(vm, SecureStore.TAVILY_KEY, "Tavily API anahtarı", "tavily.com (ücretsiz katman var)")
-                KeyField(vm, SecureStore.YOUTUBE_KEY, "YouTube Data API anahtarı", "İsteğe bağlı. Anahtarsız da şarkılar doğrudan açılır; anahtar yalnızca yedek yöntemdir.")
+                Text("Konum izni verilmediyse hava durumu bu şehre göre söylenir.", style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim)
                 var city by remember { mutableStateOf(s.defaultCity) }
                 OutlinedTextField(city, { city = it }, label = { Text("Varsayılan şehir (hava durumu)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 TextButton(onClick = { vm.update { it.copy(defaultCity = city.trim()) } }) { Text("Şehri kaydet") }
@@ -373,7 +325,7 @@ fun RoutinesScreen(vm: MainViewModel, nav: NavController) {
             Column {
                 listOf(
                     "Annemi ara, sonra da yarım saat sonrasına alarm kur",
-                    "Angelica'ya seni özledim yaz",
+                    "Ayla'ya seni özledim yaz",
                     "YouTube'da Rusça aşk şarkıları ara",
                     "Yarın sabah sekize alarm kur",
                     "Bugün dünyada neler oldu",

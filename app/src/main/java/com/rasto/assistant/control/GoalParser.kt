@@ -3,7 +3,7 @@ package com.rasto.assistant.control
 /**
  * "Netflix'te Breaking Bad'in 3. sezon 5. bölümünü aç" → AppGoal(netflix, PLAY, "breaking bad", 3, 5)
  * "Trendyol'da kablosuz kulaklık ara" → AppGoal(trendyol, SEARCH, "kablosuz kulaklık")
- * "Chrome'da rastkafiye.com sitesine gir" → AppGoal(chrome, URL, url=https://rastkafiye.com)
+ * "Chrome'da orneksite.com sitesine gir" → AppGoal(chrome, URL, url=https://orneksite.com)
  * Uygulama adı, cihazda yüklü uygulamalardan ya da bilinen uygulama listesinden doğrulanır.
  * Saf Kotlin (girdi: normalize edilmiş küçük harfli Türkçe cümle).
  */
@@ -80,7 +80,7 @@ object GoalParser {
         var rest = restWords.dropWhile { it in setOf("açıp", "açarak", "girip", "girerek", "gidip", "açıp,", "sonra") }.joinToString(" ")
         // Mesaj gönderme başka araçta
         if (Regex(" (yaz|yazar mısın|gönder|yolla|ilet|at|mesaj at)$").containsMatchIn(" $rest")) return null
-        // Web adresi ("rastkafiye.com" normalize edilince "rastkafiye com" olur)
+        // Web adresi ("orneksite.com" normalize edilince "orneksite com" olur)
         // "show tv" bir kanal adıdır, adres değil: boşluklu yazımda yalnızca com/net/org ya da ardından "sitesi/adresi" gelirse
         Regex("([a-z0-9-]+(?:\\.[a-z0-9-]+)*)(?:\\.|\\s)(com|net|org|io|app|dev|tv|info|gov|edu|co)(?:(?:\\.|\\s)(tr|uk|de))?(?=\\s|$|/)").findAll(rest).firstOrNull { m ->
             val after = rest.substring(m.range.last + 1).trim()

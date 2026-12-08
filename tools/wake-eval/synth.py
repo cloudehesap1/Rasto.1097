@@ -2,7 +2,7 @@
 import asyncio, os, subprocess, sys
 OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True)
 POS = ["Roza", "Roza.", "Roza?", "Hey Roza", "Roza saat kaç", "Roza müziği aç", "Roza annemi ara", "Roza, hava nasıl", "Roza dinliyor musun", "Rozaa",
-       "Roza feneri aç", "Roza, Hakan'a mesaj yaz", "Roza sesi kıs", "Roza bana bir şarkı aç", "Ro-za"]
+       "Roza feneri aç", "Roza, Ercan'a mesaj yaz", "Roza sesi kıs", "Roza bana bir şarkı aç", "Ro-za"]
 NEG = ["rozet taktım", "bu rozeti al", "koza", "boza içtim", "rahat ol", "doğru söz", "roman okuyorum", "rota oluştur", "razı oldum",
        "Roma'ya gittim", "rıza gösterdi", "bozuk saat", "rüzgar esiyor", "rezalet bir gün", "orası çok güzel", "yarın görüşürüz",
        "boş zaman", "ne oluyor burada", "kozmetik aldım", "Rosa Parks", "Rasto", "pazar günü geliyorum", "bugün hava çok güzel",

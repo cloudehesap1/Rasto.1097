@@ -14,7 +14,6 @@ import com.rasto.assistant.data.MemoryFactEntity
 import com.rasto.assistant.data.NoteEntity
 import com.rasto.assistant.data.ReminderEntity
 import com.rasto.assistant.data.RoutineEntity
-import com.rasto.assistant.data.SecureStore
 import com.rasto.assistant.service.RastoVoiceService
 import com.rasto.assistant.tools.ReminderScheduler
 import com.rasto.assistant.whatsapp.WhatsAppStore
@@ -100,21 +99,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // ---------- ayarlar ----------
     fun update(transform: (AppSettings) -> AppSettings) = viewModelScope.launch { c.settings.update(transform) }
 
-    fun saveSecret(name: String, value: String) { c.secure.put(name, value); _toast.value = if (value.isBlank()) "Anahtar silindi" else "Anahtar şifreli olarak kaydedildi" }
-    fun hasSecret(name: String) = c.secure.has(name)
-
-    private val _aiTest = MutableStateFlow<String?>(null)
-    val aiTest: StateFlow<String?> = _aiTest
-    fun testAi() = viewModelScope.launch {
-        _aiTest.value = "Bağlanıyor…"
-        val llm = c.llm()
-        if (llm == null) { _aiTest.value = "Sağlayıcı, model ya da API anahtarı eksik."; return@launch }
-        _aiTest.value = try {
-            val out = llm.complete("Kısa cevap ver.", listOf("user" to "Sadece 'ROZA hazır' yaz."))
-            "Başarılı ✓ Cevap: ${out.take(80)}"
-        } catch (e: Exception) { "Hata: ${e.message?.take(200)}" }
-    }
-
     // ---------- wake word testi ----------
     private val _heard = MutableStateFlow("")
     val heard: StateFlow<String> = _heard
@@ -191,6 +175,69 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // ---------- ilk açılış: ses tanıtma (5 kez "Roza") ----------
+    data class Enroll(
+        val count: Int = 0,
+        val message: String = "",
+        val heard: String = "",
+        val running: Boolean = false,
+        val done: Boolean = false,
+        val warn: Boolean = false,
+        val learned: List<String> = emptyList(),
+    )
+    private val _enroll = MutableStateFlow(Enroll())
+    val enroll: StateFlow<Enroll> = _enroll
+    private var enrollJob: Job? = null
+
+    fun startEnroll() {
+        if (enrollJob?.isActive == true) return
+        testJob?.cancel()
+        enrollJob = viewModelScope.launch {
+            val wasRunning = serviceRunning.value
+            _enroll.value = Enroll(running = true, message = "Hazırlanıyor…")
+            try {
+                if (wasRunning) { stopService(); kotlinx.coroutines.delay(1200) }
+                if (c.models.ensureModel() == null) {
+                    _enroll.value = Enroll(message = "Ses tanıma modeli açılamadı. Bu adımı geçebilirsin; ROZA yine \"Roza\" kelimesini tanır.", warn = true)
+                    return@launch
+                }
+                val accepted = ArrayList<String>()
+                var tries = 0
+                while (accepted.size < 5 && tries < 20) {
+                    tries++
+                    val n = accepted.size + 1
+                    _enroll.value = _enroll.value.copy(count = accepted.size, running = true, warn = false,
+                        message = "Bip sesinden sonra yalnızca \"Roza\" de ($n / 5)", heard = "")
+                    c.tts.beep(); kotlinx.coroutines.delay(350)
+                    val r = c.offlineStt.listen(4000, 900) { p -> _enroll.value = _enroll.value.copy(heard = p) }
+                    val text = (r as? com.rasto.assistant.audio.SttResult.Text)?.text.orEmpty()
+                    when (val v = com.rasto.assistant.wake.WakeEnroll.classify(text)) {
+                        is com.rasto.assistant.wake.WakeEnroll.Verdict.Ok -> {
+                            accepted += v.form
+                            _enroll.value = _enroll.value.copy(count = accepted.size, heard = text, message = "Güzel ✓ (${accepted.size} / 5)")
+                        }
+                        com.rasto.assistant.wake.WakeEnroll.Verdict.Empty ->
+                            _enroll.value = _enroll.value.copy(heard = "", warn = true, message = "Seni duyamadım. Telefona biraz yakın, normal sesle yalnızca \"Roza\" de.")
+                        is com.rasto.assistant.wake.WakeEnroll.Verdict.Other ->
+                            _enroll.value = _enroll.value.copy(heard = text, warn = true, message = "Başka bir şey söyledin. Lütfen yalnızca \"Roza\" de, başka kelime ekleme.")
+                    }
+                    kotlinx.coroutines.delay(if (_enroll.value.warn) 1800 else 700)
+                }
+                val learned = com.rasto.assistant.wake.WakeEnroll.learnable(accepted)
+                learned.forEach { addVariant(it); if (it.contains(" ")) addVariant(it.replace(" ", "")) }
+                getApplication<android.app.Application>().getSharedPreferences("rasto_setup", android.content.Context.MODE_PRIVATE)
+                    .edit().putBoolean("voice_enrolled", accepted.size >= 5).apply()
+                _enroll.value = if (accepted.size >= 5) Enroll(count = 5, done = true, learned = learned, message = "Sesini öğrendim ✓ Artık \"Roza\" dediğinde seni daha iyi duyacağım.")
+                else Enroll(count = accepted.size, warn = true, message = "Birkaç denemede net duyamadım. \"Tekrar dene\" diyebilir ya da bu adımı geçebilirsin.")
+            } finally {
+                if (_enroll.value.running) _enroll.value = _enroll.value.copy(running = false)
+                if (wasRunning) startService()
+            }
+        }
+    }
+
+    fun cancelEnroll() { enrollJob?.cancel(); _enroll.value = _enroll.value.copy(running = false) }
+
     fun addVariant(word: String) = update { s ->
         val set = s.wakeVariants.split(',').map { it.trim() }.filter { it.isNotBlank() }.toMutableSet()
         set.add(word.trim().lowercase())
@@ -228,7 +275,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun directLocal(id: String) = c.onDevice.downloadDirect(id)
     fun deleteLocal(id: String) = c.onDevice.delete(id)
     fun testLocal() = viewModelScope.launch {
-        val client = c.onDevice.client(settings.value.localModel)
+        val client = c.onDevice.client(com.rasto.assistant.ai.ondevice.OnDeviceAi.GEMMA)
         if (client == null) { _localTest.value = "Önce bir model indir."; return@launch }
         _localTest.value = "Model yükleniyor ve düşünüyor… (ilk seferde 10-30 sn sürebilir)"
         val t0 = System.currentTimeMillis()
@@ -238,17 +285,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         } catch (e: Throwable) { "Hata: ${e.message}" }
     }
 
-    fun wipeKeys() { c.secure.clearAll(); _toast.value = "Bütün API anahtarları silindi" }
-
     fun stateLabel(): String {
         val st = status.value
         return when {
             st.state == AssistantState.PROCESSING && st.detail.isNotBlank() -> st.detail
             else -> st.state.label
         }
-    }
-
-    companion object {
-        val SECRET_NAMES = listOf(SecureStore.AI_KEY, SecureStore.BRAVE_KEY, SecureStore.TAVILY_KEY, SecureStore.YOUTUBE_KEY)
     }
 }

@@ -4,14 +4,12 @@ import android.app.Application
 import com.rasto.assistant.ai.AgentEngine
 import com.rasto.assistant.ai.ConversationContext
 import com.rasto.assistant.ai.llm.LlmClient
-import com.rasto.assistant.ai.llm.LlmFactory
 import com.rasto.assistant.audio.AndroidSpeechToText
 import com.rasto.assistant.audio.OfflineSpeechToText
 import com.rasto.assistant.audio.TtsEngine
 import com.rasto.assistant.audio.VoskModelManager
 import com.rasto.assistant.audio.WakeWordEngine
 import com.rasto.assistant.data.RastoDatabase
-import com.rasto.assistant.data.SecureStore
 import com.rasto.assistant.data.SettingsRepository
 import com.rasto.assistant.service.AssistantController
 import com.rasto.assistant.tools.AirplaneModeTool
@@ -62,7 +60,6 @@ class AppContainer(val app: Application) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val db: RastoDatabase by lazy { RastoDatabase.create(app) }
     val settings = SettingsRepository(app, scope)
-    val secure = SecureStore(app)
     val models = VoskModelManager(app)
     val tts: TtsEngine by lazy { TtsEngine(app) }
     val wake = WakeWordEngine(app, models)
@@ -92,20 +89,9 @@ class AppContainer(val app: Application) {
     val controller = AssistantController(this)
 
     /**
-     * Cevap yazmak (özet, çeviri, genel kültür) için yapay zekâ: önce bulut sağlayıcı, yoksa telefondaki açık kaynak model.
-     * Telefondaki küçük model araç planlamada kullanılmaz (komutları yerel motor anlar).
+     * Cevap yazmak (özet, çeviri, genel kültür) için yapay zekâ: telefonda çalışan Gemma 4 E2B.
+     * İndirilmemişse ya da ayarlardan kapatıldıysa null → ROZA yerel komut motoruyla çalışır.
      */
-    fun answerLlm(): LlmClient? {
-        llm()?.let { return it }
-        val s = settings.state.value
-        // Gemma 4 indirildiyse her zaman onu kullan (en iyi Türkçe anlayan model)
-        val gemmaReady = onDevice.readyModels().any { it.id == "gemma4-e2b" }
-        return if (s.useOnDeviceAi) onDevice.client(if (gemmaReady) "gemma4-e2b" else s.localModel) else null
-    }
-
-    /** Kullanıcının ayarladığı bulut yapay zekâ sağlayıcısı (yoksa null → yerel motor). */
-    fun llm(): LlmClient? {
-        val s = settings.state.value
-        return LlmFactory.create(s.aiProvider, s.effectiveBaseUrl, s.effectiveModel, secure.get(SecureStore.AI_KEY))
-    }
+    fun answerLlm(): LlmClient? =
+        if (settings.state.value.useOnDeviceAi) onDevice.client(com.rasto.assistant.ai.ondevice.OnDeviceAi.GEMMA) else null
 }

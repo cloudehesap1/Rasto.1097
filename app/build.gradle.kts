@@ -97,7 +97,6 @@ dependencies {
     implementation("net.java.dev.jna:jna:5.13.0@aar")
 
     // Telefonda çalışan açık kaynak dil modeli (Qwen 2.5, Apache-2.0) için Google MediaPipe LLM çalıştırıcısı
-    implementation("com.google.mediapipe:tasks-genai:0.10.24")
 
     // Ekran kapalıyken arka planda müzik: kendi oynatıcı + YouTube ses akışı
     // Telefonda Gemma 4 (anlama katmanı), Apache-2.0

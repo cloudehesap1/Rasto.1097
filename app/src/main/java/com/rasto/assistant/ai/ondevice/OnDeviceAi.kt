@@ -3,7 +3,6 @@ package com.rasto.assistant.ai.ondevice
 import android.app.DownloadManager
 import android.content.Context
 import android.net.Uri
-import com.google.mediapipe.tasks.genai.llminference.LlmInference
 import com.rasto.assistant.ai.llm.LlmClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -17,7 +16,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * Telefonda çalışan açık kaynak yapay zekâ (Qwen 2.5 Instruct, Apache-2.0, litert-community).
+ * Telefonda çalışan açık kaynak yapay zekâ: Gemma 4 E2B (Apache-2.0, litert-community).
+ * ROZA'nın tek yapay zekâsıdır; bulut sağlayıcı ya da API anahtarı yoktur.
  * Model bir kez indirilir; sonra internetsiz, anahtarsız, ücretsiz çalışır.
  */
 class OnDeviceAi(private val context: Context, private val scope: CoroutineScope) {
@@ -32,17 +32,23 @@ class OnDeviceAi(private val context: Context, private val scope: CoroutineScope
         data class Error(val message: String) : State()
     }
 
+    companion object { const val GEMMA = "gemma4-e2b" }
+
     val models = listOf(
-        ModelInfo("qwen-0.5b", "Hızlı – Qwen 2.5 (0,5B)", "Hızlı cevap verir, basit sorular için yeterli.", "litert-community/Qwen2.5-0.5B-Instruct", "Qwen2.5-0.5B-Instruct_multi-prefill-seq_q8_ekv1280.task", 546),
-        ModelInfo("qwen-1.5b", "Akıllı – Qwen 2.5 (1,5B)", "Daha doğru ve doğal Türkçe; biraz daha yavaş.", "litert-community/Qwen2.5-1.5B-Instruct", "Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv1280.task", 1597),
-        ModelInfo("gemma4-e2b", "En akıllı – Gemma 4 (E2B)", "Google'ın açık kaynak modeli (Apache-2.0). Türkçeyi en iyi anlayan seçenek: ne demek istediğini kavrar. Büyük dosya, Wi-Fi ile indir.", "litert-community/gemma-4-E2B-it-litert-lm", "gemma-4-E2B-it.litertlm", 2580),
+        ModelInfo(GEMMA, "Gemma 4 (E2B)", "Google'ın açık kaynak modeli (Apache-2.0). Türkçeyi iyi anlar: ne demek istediğini kavrar, soruları cevaplar, özetler, çevirir. Büyük dosya, Wi-Fi ile indir.", "litert-community/gemma-4-E2B-it-litert-lm", "gemma-4-E2B-it.litertlm", 2580),
     )
+
 
     private val prefs = context.getSharedPreferences("ondevice_ai", Context.MODE_PRIVATE)
     private val dir: File get() = File(context.getExternalFilesDir(null) ?: context.filesDir, "models").apply { mkdirs() }
 
     private val _states = MutableStateFlow(models.associate { it.id to stateOf(it) })
     val states: StateFlow<Map<String, State>> = _states
+
+    init {
+        // Eski sürümlerde indirilmiş başka modelleri (Qwen) sil: yer kaplamasın
+        try { dir.listFiles()?.filter { it.name.endsWith(".task") || it.name.endsWith(".task.part") }?.forEach { it.delete() } } catch (_: Exception) { }
+    }
 
     fun fileOf(m: ModelInfo) = File(dir, m.file)
 
@@ -200,15 +206,13 @@ class OnDeviceAi(private val context: Context, private val scope: CoroutineScope
 
     // ---------------- çalıştırma ----------------
     private val mutex = Mutex()
-    @Volatile private var engine: LlmInference? = null
     @Volatile private var loadedId: String? = null
 
     @Volatile private var lm: com.google.ai.edge.litertlm.Engine? = null
 
     fun unload() {
-        try { engine?.close() } catch (_: Throwable) { }
         try { lm?.close() } catch (_: Throwable) { }
-        engine = null; lm = null; loadedId = null
+        lm = null; loadedId = null
     }
 
     @Volatile private var lmHasAudio = false
@@ -300,25 +304,7 @@ class OnDeviceAi(private val context: Context, private val scope: CoroutineScope
 
         override suspend fun complete(system: String, messages: List<Pair<String, String>>, json: Boolean): String = mutex.withLock {
             withContext(Dispatchers.Default) {
-                if (m.file.endsWith(".litertlm")) return@withContext liteRtComplete(m, system, messages)
-                if (engine == null || loadedId != m.id) {
-                    unload()
-                    val opts = LlmInference.LlmInferenceOptions.builder()
-                        .setModelPath(fileOf(m).absolutePath)
-                        .setMaxTokens(1280)
-                        .build()
-                    engine = LlmInference.createFromOptions(context, opts)
-                    loadedId = m.id
-                }
-                // Qwen sohbet şablonu; bağlam 1280 belirteçle sınırlı olduğu için kısa tutulur
-                val sb = StringBuilder()
-                sb.append("<|im_start|>system\n").append(system.take(1200)).append("<|im_end|>\n")
-                messages.takeLast(4).forEach { (r, t) ->
-                    sb.append("<|im_start|>").append(if (r == "assistant") "assistant" else "user").append("\n").append(t.take(1800)).append("<|im_end|>\n")
-                }
-                sb.append("<|im_start|>assistant\n")
-                val out = engine!!.generateResponse(sb.toString())
-                out.replace("<|im_end|>", "").replace("<|endoftext|>", "").trim()
+                liteRtComplete(m, system, messages)
             }
         }
     }
