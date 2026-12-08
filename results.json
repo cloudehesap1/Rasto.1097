@@ -1,0 +1,4118 @@
+{
+ "vocab_present": [],
+ "grammar": [
+  "roza",
+  "rosa",
+  "rozet",
+  "roze",
+  "rose",
+  "ro za",
+  "ro sa"
+ ],
+ "rows": [
+  {
+   "id": "neg_00_ahmet_n",
+   "free": "rozet taktım",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_00_ahmet_n_gurultu",
+   "free": "rozet taktı",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_00_ahmet_n_kisik",
+   "free": "rozet taktı mı",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_00_emel_n",
+   "free": "rozet taktım",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_00_emel_n_gurultu",
+   "free": "rozet taktı",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_00_emel_n_kisik",
+   "free": "rozet taktı",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_01_ahmet_n",
+   "free": "bu rozeti al",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_01_ahmet_n_gurultu",
+   "free": "bu rozeti",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_01_ahmet_n_kisik",
+   "free": "bu rozeti al",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_01_emel_n",
+   "free": "bu rozeti ali",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_01_emel_n_gurultu",
+   "free": "bu rozeti",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_01_emel_n_kisik",
+   "free": "bu rozeti ali",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_02_ahmet_n",
+   "free": "koza",
+   "gram": "ro za",
+   "gconf": 0.955,
+   "confs": [
+    0.952,
+    0.958
+   ]
+  },
+  {
+   "id": "neg_02_ahmet_n_gurultu",
+   "free": "koza",
+   "gram": "za",
+   "gconf": 0.995,
+   "confs": [
+    0.995
+   ]
+  },
+  {
+   "id": "neg_02_ahmet_n_kisik",
+   "free": "fazla",
+   "gram": "ro za",
+   "gconf": 0.59,
+   "confs": [
+    0.599,
+    0.58
+   ]
+  },
+  {
+   "id": "neg_02_emel_n",
+   "free": "koza",
+   "gram": "ro za",
+   "gconf": 0.894,
+   "confs": [
+    0.81,
+    0.978
+   ]
+  },
+  {
+   "id": "neg_02_emel_n_gurultu",
+   "free": "koza",
+   "gram": "ro za",
+   "gconf": 0.838,
+   "confs": [
+    0.711,
+    0.965
+   ]
+  },
+  {
+   "id": "neg_02_emel_n_kisik",
+   "free": "bozdağ",
+   "gram": "rozet",
+   "gconf": 0.954,
+   "confs": [
+    0.954
+   ]
+  },
+  {
+   "id": "neg_03_ahmet_n",
+   "free": "buza içtim",
+   "gram": "ro za",
+   "gconf": 0.848,
+   "confs": [
+    0.847,
+    0.85
+   ]
+  },
+  {
+   "id": "neg_03_ahmet_n_gurultu",
+   "free": "bozdağ içtim",
+   "gram": "ro za",
+   "gconf": 0.921,
+   "confs": [
+    0.918,
+    0.923
+   ]
+  },
+  {
+   "id": "neg_03_ahmet_n_kisik",
+   "free": "mozaik içtim",
+   "gram": "ro za",
+   "gconf": 0.524,
+   "confs": [
+    0.524,
+    0.524
+   ]
+  },
+  {
+   "id": "neg_03_emel_n",
+   "free": "bozdağ içtim",
+   "gram": "ro za",
+   "gconf": 0.66,
+   "confs": [
+    0.642,
+    0.677
+   ]
+  },
+  {
+   "id": "neg_03_emel_n_gurultu",
+   "free": "bozdağ içtim",
+   "gram": "za",
+   "gconf": 0.731,
+   "confs": [
+    0.731
+   ]
+  },
+  {
+   "id": "neg_03_emel_n_kisik",
+   "free": "bozdağ içtim",
+   "gram": "rozet",
+   "gconf": 0.637,
+   "confs": [
+    0.637
+   ]
+  },
+  {
+   "id": "neg_04_ahmet_n",
+   "free": "rahat ol",
+   "gram": "ro ro",
+   "gconf": 0.932,
+   "confs": [
+    0.887,
+    0.978
+   ]
+  },
+  {
+   "id": "neg_04_ahmet_n_gurultu",
+   "free": "rahat ol",
+   "gram": "ro",
+   "gconf": 0.966,
+   "confs": [
+    0.966
+   ]
+  },
+  {
+   "id": "neg_04_ahmet_n_kisik",
+   "free": "rahat ol",
+   "gram": "ro",
+   "gconf": 0.751,
+   "confs": [
+    0.751
+   ]
+  },
+  {
+   "id": "neg_04_emel_n",
+   "free": "rahat ol",
+   "gram": "ro",
+   "gconf": 0.886,
+   "confs": [
+    0.886
+   ]
+  },
+  {
+   "id": "neg_04_emel_n_gurultu",
+   "free": "rahat ol",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_04_emel_n_kisik",
+   "free": "rahat ol",
+   "gram": "ro",
+   "gconf": 0.841,
+   "confs": [
+    0.841
+   ]
+  },
+  {
+   "id": "neg_05_ahmet_n",
+   "free": "doğru ses",
+   "gram": "rosa rosa",
+   "gconf": 0.647,
+   "confs": [
+    0.755,
+    0.539
+   ]
+  },
+  {
+   "id": "neg_05_ahmet_n_gurultu",
+   "free": "doğrusu",
+   "gram": "rosa",
+   "gconf": 0.716,
+   "confs": [
+    0.716
+   ]
+  },
+  {
+   "id": "neg_05_ahmet_n_kisik",
+   "free": "doğrusu arası",
+   "gram": "rosa za",
+   "gconf": 0.612,
+   "confs": [
+    0.692,
+    0.531
+   ]
+  },
+  {
+   "id": "neg_05_emel_n",
+   "free": "doğru ses",
+   "gram": "rosa",
+   "gconf": 0.592,
+   "confs": [
+    0.592
+   ]
+  },
+  {
+   "id": "neg_05_emel_n_gurultu",
+   "free": "doğru ses",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_05_emel_n_kisik",
+   "free": "doğrusu ararız",
+   "gram": "rosa",
+   "gconf": 0.775,
+   "confs": [
+    0.775
+   ]
+  },
+  {
+   "id": "neg_06_ahmet_n",
+   "free": "roman okuyorum",
+   "gram": "ro",
+   "gconf": 0.983,
+   "confs": [
+    0.983
+   ]
+  },
+  {
+   "id": "neg_06_ahmet_n_gurultu",
+   "free": "roman okuyorum",
+   "gram": "ro",
+   "gconf": 0.96,
+   "confs": [
+    0.96
+   ]
+  },
+  {
+   "id": "neg_06_ahmet_n_kisik",
+   "free": "roman okuyorum",
+   "gram": "ro",
+   "gconf": 0.973,
+   "confs": [
+    0.973
+   ]
+  },
+  {
+   "id": "neg_06_emel_n",
+   "free": "roman okuyorum",
+   "gram": "ro",
+   "gconf": 0.995,
+   "confs": [
+    0.995
+   ]
+  },
+  {
+   "id": "neg_06_emel_n_gurultu",
+   "free": "roman okuyorum",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_06_emel_n_kisik",
+   "free": "roman okuyorum",
+   "gram": "ro",
+   "gconf": 0.961,
+   "confs": [
+    0.961
+   ]
+  },
+  {
+   "id": "neg_07_ahmet_n",
+   "free": "rota oluştur",
+   "gram": "rosa",
+   "gconf": 0.831,
+   "confs": [
+    0.831
+   ]
+  },
+  {
+   "id": "neg_07_ahmet_n_gurultu",
+   "free": "rota oluştur",
+   "gram": "rosa",
+   "gconf": 0.831,
+   "confs": [
+    0.831
+   ]
+  },
+  {
+   "id": "neg_07_ahmet_n_kisik",
+   "free": "rota oluştur",
+   "gram": "rosa",
+   "gconf": 0.798,
+   "confs": [
+    0.798
+   ]
+  },
+  {
+   "id": "neg_07_emel_n",
+   "free": "rota oluştur",
+   "gram": "rosa",
+   "gconf": 0.821,
+   "confs": [
+    0.821
+   ]
+  },
+  {
+   "id": "neg_07_emel_n_gurultu",
+   "free": "rota oluştur",
+   "gram": "rosa",
+   "gconf": 0.79,
+   "confs": [
+    0.79
+   ]
+  },
+  {
+   "id": "neg_07_emel_n_kisik",
+   "free": "rota oluştur",
+   "gram": "rosa",
+   "gconf": 0.667,
+   "confs": [
+    0.667
+   ]
+  },
+  {
+   "id": "neg_08_ahmet_n",
+   "free": "razı oldum",
+   "gram": "ro za",
+   "gconf": 0.966,
+   "confs": [
+    0.942,
+    0.989
+   ]
+  },
+  {
+   "id": "neg_08_ahmet_n_gurultu",
+   "free": "razı oldum",
+   "gram": "ro za",
+   "gconf": 0.97,
+   "confs": [
+    0.95,
+    0.99
+   ]
+  },
+  {
+   "id": "neg_08_ahmet_n_kisik",
+   "free": "razı oldum",
+   "gram": "ro za",
+   "gconf": 0.858,
+   "confs": [
+    0.727,
+    0.99
+   ]
+  },
+  {
+   "id": "neg_08_emel_n",
+   "free": "razı oldu",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_08_emel_n_gurultu",
+   "free": "yazı oldun",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_08_emel_n_kisik",
+   "free": "razı oldum",
+   "gram": "za",
+   "gconf": 0.933,
+   "confs": [
+    0.933
+   ]
+  },
+  {
+   "id": "neg_09_ahmet_n",
+   "free": "roma'ya gittim",
+   "gram": "ro",
+   "gconf": 0.986,
+   "confs": [
+    0.986
+   ]
+  },
+  {
+   "id": "neg_09_ahmet_n_gurultu",
+   "free": "roma'ya gittim",
+   "gram": "ro",
+   "gconf": 0.983,
+   "confs": [
+    0.983
+   ]
+  },
+  {
+   "id": "neg_09_ahmet_n_kisik",
+   "free": "roma'ya gitti mi",
+   "gram": "ro",
+   "gconf": 0.965,
+   "confs": [
+    0.965
+   ]
+  },
+  {
+   "id": "neg_09_emel_n",
+   "free": "roma'ya gittin",
+   "gram": "ro",
+   "gconf": 0.995,
+   "confs": [
+    0.995
+   ]
+  },
+  {
+   "id": "neg_09_emel_n_gurultu",
+   "free": "roma'ya gitsin",
+   "gram": "ro",
+   "gconf": 0.98,
+   "confs": [
+    0.98
+   ]
+  },
+  {
+   "id": "neg_09_emel_n_kisik",
+   "free": "roma'ya gittin",
+   "gram": "ro",
+   "gconf": 0.986,
+   "confs": [
+    0.986
+   ]
+  },
+  {
+   "id": "neg_10_ahmet_n",
+   "free": "rıza gösterdi",
+   "gram": "za",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_10_ahmet_n_gurultu",
+   "free": "rıza gösterdi",
+   "gram": "za",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_10_ahmet_n_kisik",
+   "free": "rıza gösterdi",
+   "gram": "ro za",
+   "gconf": 0.89,
+   "confs": [
+    0.779,
+    1.0
+   ]
+  },
+  {
+   "id": "neg_10_emel_n",
+   "free": "rıza gösterdi",
+   "gram": "ro za",
+   "gconf": 0.971,
+   "confs": [
+    0.942,
+    1.0
+   ]
+  },
+  {
+   "id": "neg_10_emel_n_gurultu",
+   "free": "rıza gösterdi",
+   "gram": "za",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_10_emel_n_kisik",
+   "free": "rıza gösterdi",
+   "gram": "ro za",
+   "gconf": 0.993,
+   "confs": [
+    0.986,
+    1.0
+   ]
+  },
+  {
+   "id": "neg_11_ahmet_n",
+   "free": "bozuk saat",
+   "gram": "ro za sa",
+   "gconf": 0.776,
+   "confs": [
+    0.869,
+    0.868,
+    0.591
+   ]
+  },
+  {
+   "id": "neg_11_ahmet_n_gurultu",
+   "free": "bozuk saat",
+   "gram": "sa",
+   "gconf": 0.498,
+   "confs": [
+    0.498
+   ]
+  },
+  {
+   "id": "neg_11_ahmet_n_kisik",
+   "free": "bozuk saat",
+   "gram": "rozet za",
+   "gconf": 0.781,
+   "confs": [
+    0.864,
+    0.698
+   ]
+  },
+  {
+   "id": "neg_11_emel_n",
+   "free": "bozuk saat",
+   "gram": "sa",
+   "gconf": 0.708,
+   "confs": [
+    0.708
+   ]
+  },
+  {
+   "id": "neg_11_emel_n_gurultu",
+   "free": "bozuk saat",
+   "gram": "sa",
+   "gconf": 0.668,
+   "confs": [
+    0.668
+   ]
+  },
+  {
+   "id": "neg_11_emel_n_kisik",
+   "free": "bozuk saat",
+   "gram": "ro za sa",
+   "gconf": 0.74,
+   "confs": [
+    0.737,
+    0.706,
+    0.776
+   ]
+  },
+  {
+   "id": "neg_12_ahmet_n",
+   "free": "rüzgar esiyor",
+   "gram": "za ro sa ro",
+   "gconf": 0.873,
+   "confs": [
+    0.995,
+    0.984,
+    0.842,
+    0.671
+   ]
+  },
+  {
+   "id": "neg_12_ahmet_n_gurultu",
+   "free": "rüzgar esiyor",
+   "gram": "za ro sa",
+   "gconf": 0.707,
+   "confs": [
+    0.878,
+    0.787,
+    0.458
+   ]
+  },
+  {
+   "id": "neg_12_ahmet_n_kisik",
+   "free": "rüzgar esiyor",
+   "gram": "ro sa ro",
+   "gconf": 0.827,
+   "confs": [
+    0.947,
+    0.759,
+    0.775
+   ]
+  },
+  {
+   "id": "neg_12_emel_n",
+   "free": "rüzgar esiyor",
+   "gram": "ro",
+   "gconf": 0.794,
+   "confs": [
+    0.794
+   ]
+  },
+  {
+   "id": "neg_12_emel_n_gurultu",
+   "free": "rüzgar esiyor",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_12_emel_n_kisik",
+   "free": "rüzgar esiyor",
+   "gram": "ro za ro ro",
+   "gconf": 0.778,
+   "confs": [
+    0.913,
+    0.529,
+    0.788,
+    0.879
+   ]
+  },
+  {
+   "id": "neg_13_ahmet_n",
+   "free": "rezalet bir gün",
+   "gram": "za",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_13_ahmet_n_gurultu",
+   "free": "rezalet bir gün",
+   "gram": "za",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_13_ahmet_n_kisik",
+   "free": "rezalet bir gün",
+   "gram": "za",
+   "gconf": 0.996,
+   "confs": [
+    0.996
+   ]
+  },
+  {
+   "id": "neg_13_emel_n",
+   "free": "rezalet bir gün",
+   "gram": "ro za",
+   "gconf": 0.965,
+   "confs": [
+    0.957,
+    0.974
+   ]
+  },
+  {
+   "id": "neg_13_emel_n_gurultu",
+   "free": "rezalet bir gün",
+   "gram": "za",
+   "gconf": 0.825,
+   "confs": [
+    0.825
+   ]
+  },
+  {
+   "id": "neg_13_emel_n_kisik",
+   "free": "rezalet bir gün",
+   "gram": "za",
+   "gconf": 0.424,
+   "confs": [
+    0.424
+   ]
+  },
+  {
+   "id": "neg_14_ahmet_n",
+   "free": "orası çok güzel",
+   "gram": "ro rosa",
+   "gconf": 0.812,
+   "confs": [
+    0.843,
+    0.782
+   ]
+  },
+  {
+   "id": "neg_14_ahmet_n_gurultu",
+   "free": "orası çok güzel",
+   "gram": "rosa",
+   "gconf": 0.687,
+   "confs": [
+    0.687
+   ]
+  },
+  {
+   "id": "neg_14_ahmet_n_kisik",
+   "free": "orası çok güzel",
+   "gram": "ro rosa",
+   "gconf": 0.739,
+   "confs": [
+    0.707,
+    0.771
+   ]
+  },
+  {
+   "id": "neg_14_emel_n",
+   "free": "orası çok güzel",
+   "gram": "rosa rozet",
+   "gconf": 0.799,
+   "confs": [
+    0.719,
+    0.88
+   ]
+  },
+  {
+   "id": "neg_14_emel_n_gurultu",
+   "free": "orası çok güzel",
+   "gram": "rosa",
+   "gconf": 0.479,
+   "confs": [
+    0.479
+   ]
+  },
+  {
+   "id": "neg_14_emel_n_kisik",
+   "free": "orası çok güzel",
+   "gram": "rosa ro rozet",
+   "gconf": 0.677,
+   "confs": [
+    0.664,
+    0.85,
+    0.517
+   ]
+  },
+  {
+   "id": "neg_15_ahmet_n",
+   "free": "yarın görüşürüz",
+   "gram": "rosa",
+   "gconf": 0.766,
+   "confs": [
+    0.766
+   ]
+  },
+  {
+   "id": "neg_15_ahmet_n_gurultu",
+   "free": "yarın görüşürüz",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_15_ahmet_n_kisik",
+   "free": "yarın görüşürüz",
+   "gram": "rosa",
+   "gconf": 0.749,
+   "confs": [
+    0.749
+   ]
+  },
+  {
+   "id": "neg_15_emel_n",
+   "free": "yarın görüşürüz",
+   "gram": "rosa",
+   "gconf": 0.555,
+   "confs": [
+    0.555
+   ]
+  },
+  {
+   "id": "neg_15_emel_n_gurultu",
+   "free": "yarın görüşürüz",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_15_emel_n_kisik",
+   "free": "yarın görüşürüz",
+   "gram": "sa",
+   "gconf": 0.886,
+   "confs": [
+    0.886
+   ]
+  },
+  {
+   "id": "neg_16_ahmet_n",
+   "free": "boş zaman",
+   "gram": "ro sa",
+   "gconf": 0.619,
+   "confs": [
+    0.706,
+    0.532
+   ]
+  },
+  {
+   "id": "neg_16_ahmet_n_gurultu",
+   "free": "hoş zaman",
+   "gram": "za",
+   "gconf": 0.383,
+   "confs": [
+    0.383
+   ]
+  },
+  {
+   "id": "neg_16_ahmet_n_kisik",
+   "free": "boş zaman",
+   "gram": "rosa",
+   "gconf": 0.739,
+   "confs": [
+    0.739
+   ]
+  },
+  {
+   "id": "neg_16_emel_n",
+   "free": "boş zaman",
+   "gram": "za",
+   "gconf": 0.959,
+   "confs": [
+    0.959
+   ]
+  },
+  {
+   "id": "neg_16_emel_n_gurultu",
+   "free": "boş zaman",
+   "gram": "za",
+   "gconf": 0.909,
+   "confs": [
+    0.909
+   ]
+  },
+  {
+   "id": "neg_16_emel_n_kisik",
+   "free": "boş zaman",
+   "gram": "rosa",
+   "gconf": 0.532,
+   "confs": [
+    0.532
+   ]
+  },
+  {
+   "id": "neg_17_ahmet_n",
+   "free": "ne oluyor burada",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_17_ahmet_n_gurultu",
+   "free": "ne oluyor burada",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_17_ahmet_n_kisik",
+   "free": "ne oluyor burada",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_17_emel_n",
+   "free": "ne oluyor burada",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_17_emel_n_gurultu",
+   "free": "ne oluyor burada",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_17_emel_n_kisik",
+   "free": "ne oluyor burada",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_18_ahmet_n",
+   "free": "kozmetik aldım",
+   "gram": "rozet",
+   "gconf": 0.561,
+   "confs": [
+    0.561
+   ]
+  },
+  {
+   "id": "neg_18_ahmet_n_gurultu",
+   "free": "kozmetik aldım",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_18_ahmet_n_kisik",
+   "free": "kozmetik aldım",
+   "gram": "rozet",
+   "gconf": 0.976,
+   "confs": [
+    0.976
+   ]
+  },
+  {
+   "id": "neg_18_emel_n",
+   "free": "kozmetik aldım",
+   "gram": "rozet",
+   "gconf": 0.699,
+   "confs": [
+    0.699
+   ]
+  },
+  {
+   "id": "neg_18_emel_n_gurultu",
+   "free": "kozmetik aldım",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_18_emel_n_kisik",
+   "free": "kozmetik aldım",
+   "gram": "rozet",
+   "gconf": 0.973,
+   "confs": [
+    0.973
+   ]
+  },
+  {
+   "id": "neg_19_ahmet_n",
+   "free": "rosa parks",
+   "gram": "rosa sa",
+   "gconf": 0.706,
+   "confs": [
+    0.807,
+    0.606
+   ]
+  },
+  {
+   "id": "neg_19_ahmet_n_gurultu",
+   "free": "rosa parks",
+   "gram": "rosa",
+   "gconf": 0.793,
+   "confs": [
+    0.793
+   ]
+  },
+  {
+   "id": "neg_19_ahmet_n_kisik",
+   "free": "rosa parks",
+   "gram": "rosa",
+   "gconf": 0.838,
+   "confs": [
+    0.838
+   ]
+  },
+  {
+   "id": "neg_19_emel_n",
+   "free": "rosa park",
+   "gram": "rosa",
+   "gconf": 0.897,
+   "confs": [
+    0.897
+   ]
+  },
+  {
+   "id": "neg_19_emel_n_gurultu",
+   "free": "rosa park",
+   "gram": "rosa",
+   "gconf": 0.853,
+   "confs": [
+    0.853
+   ]
+  },
+  {
+   "id": "neg_19_emel_n_kisik",
+   "free": "rosa parks",
+   "gram": "rosa",
+   "gconf": 0.861,
+   "confs": [
+    0.861
+   ]
+  },
+  {
+   "id": "neg_20_ahmet_n",
+   "free": "rast o",
+   "gram": "rosa ro",
+   "gconf": 0.778,
+   "confs": [
+    0.793,
+    0.763
+   ]
+  },
+  {
+   "id": "neg_20_ahmet_n_gurultu",
+   "free": "rast o",
+   "gram": "rosa ro",
+   "gconf": 0.614,
+   "confs": [
+    0.659,
+    0.568
+   ]
+  },
+  {
+   "id": "neg_20_ahmet_n_kisik",
+   "free": "rast",
+   "gram": "sa",
+   "gconf": 0.515,
+   "confs": [
+    0.515
+   ]
+  },
+  {
+   "id": "neg_20_emel_n",
+   "free": "rast o",
+   "gram": "rosa ro",
+   "gconf": 0.612,
+   "confs": [
+    0.437,
+    0.786
+   ]
+  },
+  {
+   "id": "neg_20_emel_n_gurultu",
+   "free": "bir hastalık",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_20_emel_n_kisik",
+   "free": "biraz da",
+   "gram": "rosa",
+   "gconf": 0.564,
+   "confs": [
+    0.564
+   ]
+  },
+  {
+   "id": "neg_21_ahmet_n",
+   "free": "pazar günü geliyorum",
+   "gram": "za",
+   "gconf": 0.966,
+   "confs": [
+    0.966
+   ]
+  },
+  {
+   "id": "neg_21_ahmet_n_gurultu",
+   "free": "pazar günü geliyorum",
+   "gram": "za",
+   "gconf": 0.764,
+   "confs": [
+    0.764
+   ]
+  },
+  {
+   "id": "neg_21_ahmet_n_kisik",
+   "free": "pazar günü geliyorum",
+   "gram": "za",
+   "gconf": 0.967,
+   "confs": [
+    0.967
+   ]
+  },
+  {
+   "id": "neg_21_emel_n",
+   "free": "pazar günü geliyorum",
+   "gram": "rozet",
+   "gconf": 0.794,
+   "confs": [
+    0.794
+   ]
+  },
+  {
+   "id": "neg_21_emel_n_gurultu",
+   "free": "pazar günü geliyorum",
+   "gram": "za",
+   "gconf": 0.802,
+   "confs": [
+    0.802
+   ]
+  },
+  {
+   "id": "neg_21_emel_n_kisik",
+   "free": "pazar günü geliyorum",
+   "gram": "rozet",
+   "gconf": 0.973,
+   "confs": [
+    0.973
+   ]
+  },
+  {
+   "id": "neg_22_ahmet_n",
+   "free": "bugün hava çok güzel",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_22_ahmet_n_gurultu",
+   "free": "bugün hava çok güzel",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_22_ahmet_n_kisik",
+   "free": "bugün hava çok güzel",
+   "gram": "za",
+   "gconf": 0.995,
+   "confs": [
+    0.995
+   ]
+  },
+  {
+   "id": "neg_22_emel_n",
+   "free": "bugün hava çok güzel",
+   "gram": "za",
+   "gconf": 0.58,
+   "confs": [
+    0.58
+   ]
+  },
+  {
+   "id": "neg_22_emel_n_gurultu",
+   "free": "bugün hava çok güzel",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_22_emel_n_kisik",
+   "free": "bugün hava çok güzel",
+   "gram": "ro za",
+   "gconf": 0.975,
+   "confs": [
+    0.973,
+    0.976
+   ]
+  },
+  {
+   "id": "neg_23_ahmet_n",
+   "free": "rozet aldım",
+   "gram": "rozet",
+   "gconf": 0.973,
+   "confs": [
+    0.973
+   ]
+  },
+  {
+   "id": "neg_23_ahmet_n_gurultu",
+   "free": "rozet aldım",
+   "gram": "rozet",
+   "gconf": 0.861,
+   "confs": [
+    0.861
+   ]
+  },
+  {
+   "id": "neg_23_ahmet_n_kisik",
+   "free": "toz aldım",
+   "gram": "rozet",
+   "gconf": 0.892,
+   "confs": [
+    0.892
+   ]
+  },
+  {
+   "id": "neg_23_emel_n",
+   "free": "toz aldım",
+   "gram": "rozet",
+   "gconf": 0.989,
+   "confs": [
+    0.989
+   ]
+  },
+  {
+   "id": "neg_23_emel_n_gurultu",
+   "free": "toz aldım",
+   "gram": "rozet",
+   "gconf": 0.86,
+   "confs": [
+    0.86
+   ]
+  },
+  {
+   "id": "neg_23_emel_n_kisik",
+   "free": "toz aldım",
+   "gram": "rozet",
+   "gconf": 0.954,
+   "confs": [
+    0.954
+   ]
+  },
+  {
+   "id": "neg_24_ahmet_n",
+   "free": "oğlum okula gitti",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_24_ahmet_n_gurultu",
+   "free": "oğlum okula gitti",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_24_ahmet_n_kisik",
+   "free": "oğlumu okula gitti",
+   "gram": "ro za",
+   "gconf": 0.714,
+   "confs": [
+    0.611,
+    0.817
+   ]
+  },
+  {
+   "id": "neg_24_emel_n",
+   "free": "oğlum okula gitti",
+   "gram": "za",
+   "gconf": 0.666,
+   "confs": [
+    0.666
+   ]
+  },
+  {
+   "id": "neg_24_emel_n_gurultu",
+   "free": "oğlum okula gitti",
+   "gram": "[unk]",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_24_emel_n_kisik",
+   "free": "oğlum okula gitti",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_25_ahmet_n",
+   "free": "sıra sende",
+   "gram": "sa",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_25_ahmet_n_gurultu",
+   "free": "sıra sende",
+   "gram": "sa",
+   "gconf": 0.755,
+   "confs": [
+    0.755
+   ]
+  },
+  {
+   "id": "neg_25_ahmet_n_kisik",
+   "free": "sıra sende",
+   "gram": "sa rosa",
+   "gconf": 0.791,
+   "confs": [
+    1.0,
+    0.582
+   ]
+  },
+  {
+   "id": "neg_25_emel_n",
+   "free": "sıra sende",
+   "gram": "sa",
+   "gconf": 0.907,
+   "confs": [
+    0.907
+   ]
+  },
+  {
+   "id": "neg_25_emel_n_gurultu",
+   "free": "sıra sende",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_25_emel_n_kisik",
+   "free": "sıra sende",
+   "gram": "sa",
+   "gconf": 0.945,
+   "confs": [
+    0.945
+   ]
+  },
+  {
+   "id": "neg_26_ahmet_n",
+   "free": "yaza gitti",
+   "gram": "ro za",
+   "gconf": 0.659,
+   "confs": [
+    0.659,
+    0.658
+   ]
+  },
+  {
+   "id": "neg_26_ahmet_n_gurultu",
+   "free": "yaza gitti",
+   "gram": "za",
+   "gconf": 0.512,
+   "confs": [
+    0.512
+   ]
+  },
+  {
+   "id": "neg_26_ahmet_n_kisik",
+   "free": "yoksa gitti",
+   "gram": "ro za",
+   "gconf": 0.593,
+   "confs": [
+    0.625,
+    0.56
+   ]
+  },
+  {
+   "id": "neg_26_emel_n",
+   "free": "yozgat gitti",
+   "gram": "ro za",
+   "gconf": 0.898,
+   "confs": [
+    0.861,
+    0.935
+   ]
+  },
+  {
+   "id": "neg_26_emel_n_gurultu",
+   "free": "yolda gitti",
+   "gram": "za",
+   "gconf": 0.907,
+   "confs": [
+    0.907
+   ]
+  },
+  {
+   "id": "neg_26_emel_n_kisik",
+   "free": "yozgat gitti",
+   "gram": "ro za",
+   "gconf": 0.912,
+   "confs": [
+    0.907,
+    0.917
+   ]
+  },
+  {
+   "id": "neg_27_ahmet_n",
+   "free": "bana bir su ver",
+   "gram": "sa",
+   "gconf": 0.771,
+   "confs": [
+    0.771
+   ]
+  },
+  {
+   "id": "neg_27_ahmet_n_gurultu",
+   "free": "bana bir son ver",
+   "gram": "[unk]",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_27_ahmet_n_kisik",
+   "free": "bana bir son ver",
+   "gram": "sa",
+   "gconf": 0.958,
+   "confs": [
+    0.958
+   ]
+  },
+  {
+   "id": "neg_27_emel_n",
+   "free": "bana bir son ver",
+   "gram": "sa",
+   "gconf": 0.735,
+   "confs": [
+    0.735
+   ]
+  },
+  {
+   "id": "neg_27_emel_n_gurultu",
+   "free": "bana bir söz ver",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_27_emel_n_kisik",
+   "free": "bana bir son ver",
+   "gram": "sa",
+   "gconf": 0.897,
+   "confs": [
+    0.897
+   ]
+  },
+  {
+   "id": "neg_28_ahmet_n",
+   "free": "rozet sara",
+   "gram": "rozet sa ro",
+   "gconf": 0.815,
+   "confs": [
+    1.0,
+    0.837,
+    0.608
+   ]
+  },
+  {
+   "id": "neg_28_ahmet_n_gurultu",
+   "free": "rozet sara",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_28_ahmet_n_kisik",
+   "free": "rozet ara",
+   "gram": "rozet sa",
+   "gconf": 0.93,
+   "confs": [
+    1.0,
+    0.86
+   ]
+  },
+  {
+   "id": "neg_28_emel_n",
+   "free": "rozet serap",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_28_emel_n_gurultu",
+   "free": "rozet serap",
+   "gram": "rozet",
+   "gconf": 0.995,
+   "confs": [
+    0.995
+   ]
+  },
+  {
+   "id": "neg_28_emel_n_kisik",
+   "free": "rozet serap",
+   "gram": "rozet sa ro",
+   "gconf": 0.732,
+   "confs": [
+    0.998,
+    0.564,
+    0.634
+   ]
+  },
+  {
+   "id": "neg_29_ahmet_n",
+   "free": "arama güzel",
+   "gram": "ro",
+   "gconf": 0.995,
+   "confs": [
+    0.995
+   ]
+  },
+  {
+   "id": "neg_29_ahmet_n_gurultu",
+   "free": "arama güzel",
+   "gram": "ro",
+   "gconf": 0.723,
+   "confs": [
+    0.723
+   ]
+  },
+  {
+   "id": "neg_29_ahmet_n_kisik",
+   "free": "arama güzel",
+   "gram": "ro za",
+   "gconf": 0.963,
+   "confs": [
+    0.934,
+    0.992
+   ]
+  },
+  {
+   "id": "neg_29_emel_n",
+   "free": "arama güzel",
+   "gram": "ro",
+   "gconf": 0.607,
+   "confs": [
+    0.607
+   ]
+  },
+  {
+   "id": "neg_29_emel_n_gurultu",
+   "free": "arama güzel",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_29_emel_n_kisik",
+   "free": "arama güzel",
+   "gram": "ro",
+   "gconf": 0.707,
+   "confs": [
+    0.707
+   ]
+  },
+  {
+   "id": "neg_30_ahmet_n",
+   "free": "rıza abi geldi",
+   "gram": "za",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_30_ahmet_n_gurultu",
+   "free": "rıza abi geldi",
+   "gram": "za",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_30_ahmet_n_kisik",
+   "free": "rıza abi geldi",
+   "gram": "za",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_30_emel_n",
+   "free": "rıza abi geldi",
+   "gram": "ro za",
+   "gconf": 0.948,
+   "confs": [
+    0.899,
+    0.998
+   ]
+  },
+  {
+   "id": "neg_30_emel_n_gurultu",
+   "free": "reza abi geldi",
+   "gram": "za",
+   "gconf": 0.953,
+   "confs": [
+    0.953
+   ]
+  },
+  {
+   "id": "neg_30_emel_n_kisik",
+   "free": "rıza geldi",
+   "gram": "ro za",
+   "gconf": 0.89,
+   "confs": [
+    0.907,
+    0.872
+   ]
+  },
+  {
+   "id": "neg_31_ahmet_n",
+   "free": "razıyım",
+   "gram": "rozet",
+   "gconf": 0.968,
+   "confs": [
+    0.968
+   ]
+  },
+  {
+   "id": "neg_31_ahmet_n_gurultu",
+   "free": "razıyım",
+   "gram": "rozet",
+   "gconf": 0.973,
+   "confs": [
+    0.973
+   ]
+  },
+  {
+   "id": "neg_31_ahmet_n_kisik",
+   "free": "razıyım",
+   "gram": "rozet",
+   "gconf": 0.93,
+   "confs": [
+    0.93
+   ]
+  },
+  {
+   "id": "neg_31_emel_n",
+   "free": "razıyım",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_31_emel_n_gurultu",
+   "free": "yazıyı",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_31_emel_n_kisik",
+   "free": "razıyım",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_32_ahmet_n",
+   "free": "rozetini taktı",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_32_ahmet_n_gurultu",
+   "free": "rozetini taktı",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_32_ahmet_n_kisik",
+   "free": "rozetini taktı",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_32_emel_n",
+   "free": "rozetini taktı",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_32_emel_n_gurultu",
+   "free": "rozetini taktı",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_32_emel_n_kisik",
+   "free": "rozetini taktı",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_33_ahmet_n",
+   "free": "doğrusu bu",
+   "gram": "rosa",
+   "gconf": 0.776,
+   "confs": [
+    0.776
+   ]
+  },
+  {
+   "id": "neg_33_ahmet_n_gurultu",
+   "free": "doğrusu bu",
+   "gram": "rosa",
+   "gconf": 0.746,
+   "confs": [
+    0.746
+   ]
+  },
+  {
+   "id": "neg_33_ahmet_n_kisik",
+   "free": "doğrusu bu",
+   "gram": "rosa",
+   "gconf": 0.878,
+   "confs": [
+    0.878
+   ]
+  },
+  {
+   "id": "neg_33_emel_n",
+   "free": "doğrusu bu",
+   "gram": "ro rosa ro",
+   "gconf": 0.768,
+   "confs": [
+    0.593,
+    0.787,
+    0.923
+   ]
+  },
+  {
+   "id": "neg_33_emel_n_gurultu",
+   "free": "doğrusu bu",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_33_emel_n_kisik",
+   "free": "doğrusu bu",
+   "gram": "ro rosa ro",
+   "gconf": 0.93,
+   "confs": [
+    0.952,
+    0.847,
+    0.991
+   ]
+  },
+  {
+   "id": "neg_34_ahmet_n",
+   "free": "rol yapıyor",
+   "gram": "ro",
+   "gconf": 0.994,
+   "confs": [
+    0.994
+   ]
+  },
+  {
+   "id": "neg_34_ahmet_n_gurultu",
+   "free": "rol yapıyor",
+   "gram": "ro",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_34_ahmet_n_kisik",
+   "free": "rol yapıyor",
+   "gram": "ro",
+   "gconf": 0.928,
+   "confs": [
+    0.928
+   ]
+  },
+  {
+   "id": "neg_34_emel_n",
+   "free": "rol yapıyor",
+   "gram": "ro",
+   "gconf": 0.98,
+   "confs": [
+    0.98
+   ]
+  },
+  {
+   "id": "neg_34_emel_n_gurultu",
+   "free": "rol yapıyor",
+   "gram": "ro",
+   "gconf": 0.966,
+   "confs": [
+    0.966
+   ]
+  },
+  {
+   "id": "neg_34_emel_n_kisik",
+   "free": "rol yapıyor",
+   "gram": "ro",
+   "gconf": 0.911,
+   "confs": [
+    0.911
+   ]
+  },
+  {
+   "id": "neg_35_ahmet_n",
+   "free": "roket fırladılar",
+   "gram": "rozet ro",
+   "gconf": 0.789,
+   "confs": [
+    0.676,
+    0.902
+   ]
+  },
+  {
+   "id": "neg_35_ahmet_n_gurultu",
+   "free": "roket fırladılar",
+   "gram": "rozet",
+   "gconf": 0.644,
+   "confs": [
+    0.644
+   ]
+  },
+  {
+   "id": "neg_35_ahmet_n_kisik",
+   "free": "roket fırladılar",
+   "gram": "rozet ro",
+   "gconf": 0.883,
+   "confs": [
+    0.848,
+    0.919
+   ]
+  },
+  {
+   "id": "neg_35_emel_n",
+   "free": "roket full attılar",
+   "gram": "ro",
+   "gconf": 0.637,
+   "confs": [
+    0.637
+   ]
+  },
+  {
+   "id": "neg_35_emel_n_gurultu",
+   "free": "roket full attılar",
+   "gram": "rozet",
+   "gconf": 0.637,
+   "confs": [
+    0.637
+   ]
+  },
+  {
+   "id": "neg_35_emel_n_kisik",
+   "free": "roket gol attılar",
+   "gram": "rozet",
+   "gconf": 0.93,
+   "confs": [
+    0.93
+   ]
+  },
+  {
+   "id": "neg_36_ahmet_n",
+   "free": "rock müzik seviyorum",
+   "gram": "ro sa",
+   "gconf": 0.917,
+   "confs": [
+    0.986,
+    0.847
+   ]
+  },
+  {
+   "id": "neg_36_ahmet_n_gurultu",
+   "free": "rock müzik seviyorum",
+   "gram": "ro",
+   "gconf": 0.843,
+   "confs": [
+    0.843
+   ]
+  },
+  {
+   "id": "neg_36_ahmet_n_kisik",
+   "free": "rock müzik seviyorum",
+   "gram": "ro sa",
+   "gconf": 0.934,
+   "confs": [
+    1.0,
+    0.868
+   ]
+  },
+  {
+   "id": "neg_36_emel_n",
+   "free": "rock müzik seviyorum",
+   "gram": "ro sa",
+   "gconf": 0.884,
+   "confs": [
+    1.0,
+    0.768
+   ]
+  },
+  {
+   "id": "neg_36_emel_n_gurultu",
+   "free": "rock müzik seviyorum",
+   "gram": "ro",
+   "gconf": 0.966,
+   "confs": [
+    0.966
+   ]
+  },
+  {
+   "id": "neg_36_emel_n_kisik",
+   "free": "rock müzik seviyorum",
+   "gram": "ro sa",
+   "gconf": 0.94,
+   "confs": [
+    1.0,
+    0.879
+   ]
+  },
+  {
+   "id": "neg_37_ahmet_n",
+   "free": "lazım olur",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_37_ahmet_n_gurultu",
+   "free": "lazım olur",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_37_ahmet_n_kisik",
+   "free": "yazım olur",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_37_emel_n",
+   "free": "lazım olur",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_37_emel_n_gurultu",
+   "free": "lazım olur",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_37_emel_n_kisik",
+   "free": "lazım olur",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_38_ahmet_n",
+   "free": "rahatsız etme",
+   "gram": "ro za",
+   "gconf": 0.987,
+   "confs": [
+    1.0,
+    0.973
+   ]
+  },
+  {
+   "id": "neg_38_ahmet_n_gurultu",
+   "free": "rahatsız etme",
+   "gram": "ro za",
+   "gconf": 0.884,
+   "confs": [
+    0.962,
+    0.807
+   ]
+  },
+  {
+   "id": "neg_38_ahmet_n_kisik",
+   "free": "rahatsız etme",
+   "gram": "ro za",
+   "gconf": 0.963,
+   "confs": [
+    0.97,
+    0.957
+   ]
+  },
+  {
+   "id": "neg_38_emel_n",
+   "free": "rahatsız etme",
+   "gram": "ro za",
+   "gconf": 0.968,
+   "confs": [
+    0.953,
+    0.982
+   ]
+  },
+  {
+   "id": "neg_38_emel_n_gurultu",
+   "free": "rahatsız etme",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_38_emel_n_kisik",
+   "free": "rahatsız etme",
+   "gram": "ro za",
+   "gconf": 0.861,
+   "confs": [
+    0.889,
+    0.834
+   ]
+  },
+  {
+   "id": "neg_39_ahmet_n",
+   "free": "boz acıya gidelim",
+   "gram": "ro za",
+   "gconf": 0.803,
+   "confs": [
+    0.801,
+    0.805
+   ]
+  },
+  {
+   "id": "neg_39_ahmet_n_gurultu",
+   "free": "boz acıya gidelim",
+   "gram": "ro za",
+   "gconf": 0.774,
+   "confs": [
+    0.745,
+    0.802
+   ]
+  },
+  {
+   "id": "neg_39_ahmet_n_kisik",
+   "free": "boz acıya gidelim",
+   "gram": "rozet",
+   "gconf": 0.674,
+   "confs": [
+    0.674
+   ]
+  },
+  {
+   "id": "neg_39_emel_n",
+   "free": "boz acıya gidelim",
+   "gram": "rozet",
+   "gconf": 0.725,
+   "confs": [
+    0.725
+   ]
+  },
+  {
+   "id": "neg_39_emel_n_gurultu",
+   "free": "boz acıya gidelim",
+   "gram": "rozet",
+   "gconf": 0.671,
+   "confs": [
+    0.671
+   ]
+  },
+  {
+   "id": "neg_39_emel_n_kisik",
+   "free": "bozucu gidelim",
+   "gram": "rozet",
+   "gconf": 0.756,
+   "confs": [
+    0.756
+   ]
+  },
+  {
+   "id": "neg_40_ahmet_n",
+   "free": "rosa yı aradım",
+   "gram": "rosa",
+   "gconf": 0.93,
+   "confs": [
+    0.93
+   ]
+  },
+  {
+   "id": "neg_40_ahmet_n_gurultu",
+   "free": "rosa yı aradım",
+   "gram": "rosa",
+   "gconf": 0.871,
+   "confs": [
+    0.871
+   ]
+  },
+  {
+   "id": "neg_40_ahmet_n_kisik",
+   "free": "rosa aradım",
+   "gram": "rosa",
+   "gconf": 0.869,
+   "confs": [
+    0.869
+   ]
+  },
+  {
+   "id": "neg_40_emel_n",
+   "free": "rosa iyi aradın",
+   "gram": "rosa",
+   "gconf": 0.887,
+   "confs": [
+    0.887
+   ]
+  },
+  {
+   "id": "neg_40_emel_n_gurultu",
+   "free": "rosa iyi edin",
+   "gram": "rosa",
+   "gconf": 0.875,
+   "confs": [
+    0.875
+   ]
+  },
+  {
+   "id": "neg_40_emel_n_kisik",
+   "free": "rosa iyi edin",
+   "gram": "rosa",
+   "gconf": 0.96,
+   "confs": [
+    0.96
+   ]
+  },
+  {
+   "id": "neg_41_ahmet_n",
+   "free": "okulda rozet dağıttılar",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_41_ahmet_n_gurultu",
+   "free": "okulda rozet dağıttılar",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_41_ahmet_n_kisik",
+   "free": "okulda rozet dağıttılar",
+   "gram": "ro rozet",
+   "gconf": 0.877,
+   "confs": [
+    0.754,
+    1.0
+   ]
+  },
+  {
+   "id": "neg_41_emel_n",
+   "free": "okulda rozet dağıttılar",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_41_emel_n_gurultu",
+   "free": "okulda rozet dağıttılar",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_41_emel_n_kisik",
+   "free": "okulda rozet dağıttılar",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_42_ahmet_n",
+   "free": "bu konuda zam yok",
+   "gram": "ro za",
+   "gconf": 0.806,
+   "confs": [
+    0.611,
+    1.0
+   ]
+  },
+  {
+   "id": "neg_42_ahmet_n_gurultu",
+   "free": "bu konuda zam yok",
+   "gram": "za",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_42_ahmet_n_kisik",
+   "free": "bu konuda zam yok",
+   "gram": "ro za",
+   "gconf": 0.848,
+   "confs": [
+    0.696,
+    1.0
+   ]
+  },
+  {
+   "id": "neg_42_emel_n",
+   "free": "bu konuda rıza mı yok",
+   "gram": "za",
+   "gconf": 0.64,
+   "confs": [
+    0.64
+   ]
+  },
+  {
+   "id": "neg_42_emel_n_gurultu",
+   "free": "bu konuda rıza mi yok",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_42_emel_n_kisik",
+   "free": "bu konuda rıza mı yok",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_43_ahmet_n",
+   "free": "rozetimi taktım",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_43_ahmet_n_gurultu",
+   "free": "rozetimi taktım",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_43_ahmet_n_kisik",
+   "free": "rozetimi taktım",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_43_emel_n",
+   "free": "rozet mi taktın",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_43_emel_n_gurultu",
+   "free": "rozetimi taktım",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_43_emel_n_kisik",
+   "free": "rozetimi taktım",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_44_ahmet_n",
+   "free": "roma çok güzel",
+   "gram": "ro za",
+   "gconf": 1.0,
+   "confs": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "id": "neg_44_ahmet_n_gurultu",
+   "free": "roma çok güzel",
+   "gram": "ro",
+   "gconf": 0.998,
+   "confs": [
+    0.998
+   ]
+  },
+  {
+   "id": "neg_44_ahmet_n_kisik",
+   "free": "roma çok güzel",
+   "gram": "ro za",
+   "gconf": 0.995,
+   "confs": [
+    1.0,
+    0.99
+   ]
+  },
+  {
+   "id": "neg_44_emel_n",
+   "free": "roma çok güzel",
+   "gram": "ro",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_44_emel_n_gurultu",
+   "free": "roma çok güzel",
+   "gram": "ro",
+   "gconf": 0.997,
+   "confs": [
+    0.997
+   ]
+  },
+  {
+   "id": "neg_44_emel_n_kisik",
+   "free": "roma çok güzel",
+   "gram": "ro rozet",
+   "gconf": 0.703,
+   "confs": [
+    1.0,
+    0.407
+   ]
+  },
+  {
+   "id": "neg_45_ahmet_n",
+   "free": "rozet geldi mi",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_45_ahmet_n_gurultu",
+   "free": "rize'nin geldi mi",
+   "gram": "rozet",
+   "gconf": 0.975,
+   "confs": [
+    0.975
+   ]
+  },
+  {
+   "id": "neg_45_ahmet_n_kisik",
+   "free": "rize'nin geldi mi",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_45_emel_n",
+   "free": "rozet geldi mi",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_45_emel_n_gurultu",
+   "free": "rozet geldi mi",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_45_emel_n_kisik",
+   "free": "rozet geldi mi",
+   "gram": "rozet",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_46_ahmet_n",
+   "free": "yarın sabah erken kalkacağım",
+   "gram": "sa",
+   "gconf": 0.52,
+   "confs": [
+    0.52
+   ]
+  },
+  {
+   "id": "neg_46_ahmet_n_gurultu",
+   "free": "yarın sabah erken kalkacağım",
+   "gram": "sa",
+   "gconf": 0.595,
+   "confs": [
+    0.595
+   ]
+  },
+  {
+   "id": "neg_46_ahmet_n_kisik",
+   "free": "yarın sabah erken kalkacağım",
+   "gram": "sa",
+   "gconf": 0.804,
+   "confs": [
+    0.804
+   ]
+  },
+  {
+   "id": "neg_46_emel_n",
+   "free": "yarın sabah erken kalkacağım",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_46_emel_n_gurultu",
+   "free": "yarın sabah erken kalkacağım",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_46_emel_n_kisik",
+   "free": "yarın sabah erken kalkacağım",
+   "gram": "sa",
+   "gconf": 0.773,
+   "confs": [
+    0.773
+   ]
+  },
+  {
+   "id": "neg_47_ahmet_n",
+   "free": "telefonun şarjı tak",
+   "gram": "sa rozet",
+   "gconf": 0.776,
+   "confs": [
+    0.985,
+    0.567
+   ]
+  },
+  {
+   "id": "neg_47_ahmet_n_gurultu",
+   "free": "telefonun şarjı tak",
+   "gram": "sa",
+   "gconf": 1.0,
+   "confs": [
+    1.0
+   ]
+  },
+  {
+   "id": "neg_47_ahmet_n_kisik",
+   "free": "telefonu şarj atak",
+   "gram": "sa",
+   "gconf": 0.996,
+   "confs": [
+    0.996
+   ]
+  },
+  {
+   "id": "neg_47_emel_n",
+   "free": "telefonu şarj yatak",
+   "gram": "sa",
+   "gconf": 0.966,
+   "confs": [
+    0.966
+   ]
+  },
+  {
+   "id": "neg_47_emel_n_gurultu",
+   "free": "telefonu şarj yatak",
+   "gram": "sa",
+   "gconf": 0.802,
+   "confs": [
+    0.802
+   ]
+  },
+  {
+   "id": "neg_47_emel_n_kisik",
+   "free": "telefonu şarj atak",
+   "gram": "rosa",
+   "gconf": 0.407,
+   "confs": [
+    0.407
+   ]
+  },
+  {
+   "id": "neg_48_ahmet_n",
+   "free": "akşam ne yiyelim",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_48_ahmet_n_gurultu",
+   "free": "akşam ne yiyelim",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_48_ahmet_n_kisik",
+   "free": "akşam ne yiyelim",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_48_emel_n",
+   "free": "akşam ne yiyelim",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_48_emel_n_gurultu",
+   "free": "akşam ne yiyelim",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "neg_48_emel_n_kisik",
+   "free": "akşam ne yiyelim",
+   "gram": "",
+   "gconf": 0.0,
+   "confs": []
+  },
+  {
+   "id": "pos_00_ahmet_h",
+   "free": "rozet",
+   "gram": "ro za",
+   "gconf": 0.958,
+   "confs": [
+    0.958,
+    0.958
+   ]
+  },
+  {
+   "id": "pos_00_ahmet_n",
+   "free": "rosa",
+   "gram": "ro za",
+   "gconf": 0.535,
+   "confs": [
+    0.54,
+    0.531
+   ]
+  },
+  {
+   "id": "pos_00_ahmet_n_gurultu",
+   "free": "rosa",
+   "gram": "ro za",
+   "gconf": 0.911,
+   "confs": [
+    0.913,
+    0.908
+   ]
+  },
+  {
+   "id": "pos_00_ahmet_n_kisik",
+   "free": "rosa",
+   "gram": "rosa",
+   "gconf": 0.747,
+   "confs": [
+    0.747
+   ]
+  },
+  {
+   "id": "pos_00_ahmet_y",
+   "free": "rosa",
+   "gram": "rosa",
+   "gconf": 0.954,
+   "confs": [
+    0.954
+   ]
+  },
+  {
+   "id": "pos_00_emel_h",
+   "free": "rozet",
+   "gram": "rozet",
+   "gconf": 0.736,
+   "confs": [
+    0.736
+   ]
+  },
+  {
+   "id": "pos_00_emel_n",
+   "free": "rosa",
+   "gram": "ro za",
+   "gconf": 0.901,
+   "confs": [
+    0.899,
+    0.903
+   ]
+  },
+  {
+   "id": "pos_00_emel_n_gurultu",
+   "free": "lozan",
+   "gram": "ro za",
+   "gconf": 0.909,
+   "confs": [
+    0.909,
+    0.909
+   ]
+  },
+  {
+   "id": "pos_00_emel_n_kisik",
+   "free": "rozet",
+   "gram": "ro za",
+   "gconf": 0.51,
+   "confs": [
+    0.512,
+    0.508
+   ]
+  },
+  {
+   "id": "pos_00_emel_y",
+   "free": "rozet da",
+   "gram": "ro za",
+   "gconf": 0.954,
+   "confs": [
+    0.911,
+    0.998
+   ]
+  },
+  {
+   "id": "pos_01_ahmet_h",
+   "free": "rozet",
+   "gram": "ro za",
+   "gconf": 0.962,
+   "confs": [
+    0.962,
+    0.962
+   ]
+  },
+  {
+   "id": "pos_01_ahmet_n",
+   "free": "rosa",
+   "gram": "rosa",
+   "gconf": 0.508,
+   "confs": [
+    0.508
+   ]
+  },
+  {
+   "id": "pos_01_ahmet_n_gurultu",
+   "free": "rosa",
+   "gram": "ro za",
+   "gconf": 0.935,
+   "confs": [
+    0.938,
+    0.933
+   ]
+  },
+  {
+   "id": "pos_01_ahmet_n_kisik",
+   "free": "rosa",
+   "gram": "rosa",
+   "gconf": 0.78,
+   "confs": [
+    0.78
+   ]
+  },
+  {
+   "id": "pos_01_ahmet_y",
+   "free": "rosa",
+   "gram": "rosa",
+   "gconf": 0.955,
+   "confs": [
+    0.955
+   ]
+  },
+  {
+   "id": "pos_01_emel_h",
+   "free": "rozet",
+   "gram": "rozet",
+   "gconf": 0.725,
+   "confs": [
+    0.725
+   ]
+  },
+  {
+   "id": "pos_01_emel_n",
+   "free": "rosa",
+   "gram": "ro za",
+   "gconf": 0.909,
+   "confs": [
+    0.908,
+    0.911
+   ]
+  },
+  {
+   "id": "pos_01_emel_n_gurultu",
+   "free": "lozan",
+   "gram": "ro za",
+   "gconf": 0.957,
+   "confs": [
+    0.957,
+    0.957
+   ]
+  },
+  {
+   "id": "pos_01_emel_n_kisik",
+   "free": "rozet",
+   "gram": "ro za",
+   "gconf": 0.504,
+   "confs": [
+    0.506,
+    0.502
+   ]
+  },
+  {
+   "id": "pos_01_emel_y",
+   "free": "rozet da",
+   "gram": "ro za",
+   "gconf": 0.954,
+   "confs": [
+    0.91,
+    0.998
+   ]
+  },
+  {
+   "id": "pos_02_ahmet_h",
+   "free": "rozet",
+   "gram": "ro za",
+   "gconf": 0.975,
+   "confs": [
+    0.975,
+    0.975
+   ]
+  },
+  {
+   "id": "pos_02_ahmet_n",
+   "free": "rosa",
+   "gram": "ro za",
+   "gconf": 0.906,
+   "confs": [
+    0.906,
+    0.906
+   ]
+  },
+  {
+   "id": "pos_02_ahmet_n_gurultu",
+   "free": "rıza",
+   "gram": "ro za",
+   "gconf": 0.991,
+   "confs": [
+    0.991,
+    0.991
+   ]
+  },
+  {
+   "id": "pos_02_ahmet_n_kisik",
+   "free": "rosa",
+   "gram": "ro za",
+   "gconf": 0.625,
+   "confs": [
+    0.631,
+    0.62
+   ]
+  },
+  {
+   "id": "pos_02_ahmet_y",
+   "free": "rosa",
+   "gram": "ro za",
+   "gconf": 0.966,
+   "confs": [
+    0.961,
+    0.972
+   ]
+  },
+  {
+   "id": "pos_02_emel_h",
+   "free": "rozet",
+   "gram": "ro za",
+   "gconf": 0.564,
+   "confs": [
+    0.569,
+    0.558
+   ]
+  },
+  {
+   "id": "pos_02_emel_n",
+   "free": "rosa",
+   "gram": "ro za",
+   "gconf": 0.951,
+   "confs": [
+    0.952,
+    0.949
+   ]
+  },
+  {
+   "id": "pos_02_emel_n_gurultu",
+   "free": "rozet",
+   "gram": "ro za",
+   "gconf": 0.968,
+   "confs": [
+    0.97,
+    0.967
+   ]
+  },
+  {
+   "id": "pos_02_emel_n_kisik",
+   "free": "rozet",
+   "gram": "ro za",
+   "gconf": 0.688,
+   "confs": [
+    0.694,
+    0.682
+   ]
+  },
+  {
+   "id": "pos_02_emel_y",
+   "free": "rol da",
+   "gram": "ro za",
+   "gconf": 0.926,
+   "confs": [
+    0.852,
+    1.0
+   ]
+  },
+  {
+   "id": "pos_03_ahmet_h",
+   "free": "hey rozet",
+   "gram": "ro za",
+   "gconf": 0.796,
+   "confs": [
+    0.802,
+    0.79
+   ]
+  },
+  {
+   "id": "pos_03_ahmet_n",
+   "free": "hey rosa",
+   "gram": "rosa",
+   "gconf": 0.85,
+   "confs": [
+    0.85
+   ]
+  },
+  {
+   "id": "pos_03_ahmet_n_gurultu",
+   "free": "hey rosa",
+   "gram": "rosa",
+   "gconf": 0.655,
+   "confs": [
+    0.655
+   ]
+  },
+  {
+   "id": "pos_03_ahmet_n_kisik",
+   "free": "hey rosa",
+   "gram": "rosa",
+   "gconf": 0.738,
+   "confs": [
+    0.738
+   ]
+  },
+  {
+   "id": "pos_03_ahmet_y",
+   "free": "hey rosa",
+   "gram": "rosa",
+   "gconf": 0.97,
+   "confs": [
+    0.97
+   ]
+  },
+  {
+   "id": "pos_03_emel_h",
+   "free": "hey lozan",
+   "gram": "ro za",
+   "gconf": 0.955,
+   "confs": [
+    0.955,
+    0.955
+   ]
+  },
+  {
+   "id": "pos_03_emel_n",
+   "free": "hey rosa",
+   "gram": "ro za",
+   "gconf": 1.0,
+   "confs": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "id": "pos_03_emel_n_gurultu",
+   "free": "hey",
+   "gram": "ro za",
+   "gconf": 0.998,
+   "confs": [
+    0.998,
+    0.998
+   ]
+  },
+  {
+   "id": "pos_03_emel_n_kisik",
+   "free": "hey rosa",
+   "gram": "ro za",
+   "gconf": 0.997,
+   "confs": [
+    0.997,
+    0.997
+   ]
+  },
+  {
+   "id": "pos_03_emel_y",
+   "free": "hey da",
+   "gram": "ro za",
+   "gconf": 1.0,
+   "confs": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "id": "pos_04_ahmet_h",
+   "free": "rosa saat kaç",
+   "gram": "rosa sa",
+   "gconf": 0.846,
+   "confs": [
+    0.743,
+    0.949
+   ]
+  },
+  {
+   "id": "pos_04_ahmet_n",
+   "free": "rosa saat kaç",
+   "gram": "rosa sa",
+   "gconf": 0.865,
+   "confs": [
+    0.744,
+    0.985
+   ]
+  },
+  {
+   "id": "pos_04_ahmet_n_gurultu",
+   "free": "rosa saat kaç",
+   "gram": "rosa sa",
+   "gconf": 0.856,
+   "confs": [
+    0.741,
+    0.972
+   ]
+  },
+  {
+   "id": "pos_04_ahmet_n_kisik",
+   "free": "rosa saat kaç",
+   "gram": "rosa sa",
+   "gconf": 0.905,
+   "confs": [
+    0.837,
+    0.973
+   ]
+  },
+  {
+   "id": "pos_04_ahmet_y",
+   "free": "rozet saat kaç",
+   "gram": "rozet sa",
+   "gconf": 0.924,
+   "confs": [
+    0.875,
+    0.972
+   ]
+  },
+  {
+   "id": "pos_04_emel_h",
+   "free": "rozet saat kaç",
+   "gram": "ro za za",
+   "gconf": 0.758,
+   "confs": [
+    0.896,
+    0.797,
+    0.581
+   ]
+  },
+  {
+   "id": "pos_04_emel_n",
+   "free": "rozet saat kaç",
+   "gram": "ro za sa",
+   "gconf": 0.847,
+   "confs": [
+    0.796,
+    0.786,
+    0.96
+   ]
+  },
+  {
+   "id": "pos_04_emel_n_gurultu",
+   "free": "rozet saat kaç",
+   "gram": "ro za sa",
+   "gconf": 0.945,
+   "confs": [
+    0.936,
+    0.928,
+    0.971
+   ]
+  },
+  {
+   "id": "pos_04_emel_n_kisik",
+   "free": "rozet saat kaç",
+   "gram": "rozet sa",
+   "gconf": 0.605,
+   "confs": [
+    0.661,
+    0.55
+   ]
+  },
+  {
+   "id": "pos_04_emel_y",
+   "free": "rozet saat kaç",
+   "gram": "ro za sa",
+   "gconf": 0.669,
+   "confs": [
+    0.512,
+    0.521,
+    0.975
+   ]
+  },
+  {
+   "id": "pos_05_ahmet_h",
+   "free": "rosa müziği aç",
+   "gram": "rozet",
+   "gconf": 0.993,
+   "confs": [
+    0.993
+   ]
+  },
+  {
+   "id": "pos_05_ahmet_n",
+   "free": "rozet müziği aç",
+   "gram": "rozet",
+   "gconf": 0.992,
+   "confs": [
+    0.992
+   ]
+  },
+  {
+   "id": "pos_05_ahmet_n_gurultu",
+   "free": "rozet müziği aç",
+   "gram": "rozet",
+   "gconf": 0.926,
+   "confs": [
+    0.926
+   ]
+  },
+  {
+   "id": "pos_05_ahmet_n_kisik",
+   "free": "rosa müziği aç",
+   "gram": "rozet",
+   "gconf": 0.979,
+   "confs": [
+    0.979
+   ]
+  },
+  {
+   "id": "pos_05_ahmet_y",
+   "free": "rozet müziği aç",
+   "gram": "rozet za",
+   "gconf": 0.754,
+   "confs": [
+    0.948,
+    0.559
+   ]
+  },
+  {
+   "id": "pos_05_emel_h",
+   "free": "rozet müziği aç",
+   "gram": "rozet",
+   "gconf": 0.956,
+   "confs": [
+    0.956
+   ]
+  },
+  {
+   "id": "pos_05_emel_n",
+   "free": "rozet müziği aç",
+   "gram": "rozet",
+   "gconf": 0.959,
+   "confs": [
+    0.959
+   ]
+  },
+  {
+   "id": "pos_05_emel_n_gurultu",
+   "free": "rock müziği aç",
+   "gram": "rozet",
+   "gconf": 0.974,
+   "confs": [
+    0.974
+   ]
+  },
+  {
+   "id": "pos_05_emel_n_kisik",
+   "free": "rozet müziği aç",
+   "gram": "rozet",
+   "gconf": 0.997,
+   "confs": [
+    0.997
+   ]
+  },
+  {
+   "id": "pos_05_emel_y",
+   "free": "rozet müziği aç",
+   "gram": "rozet",
+   "gconf": 0.995,
+   "confs": [
+    0.995
+   ]
+  },
+  {
+   "id": "pos_06_ahmet_h",
+   "free": "rozet mimarı",
+   "gram": "ro za",
+   "gconf": 0.731,
+   "confs": [
+    0.731,
+    0.731
+   ]
+  },
+  {
+   "id": "pos_06_ahmet_n",
+   "free": "rosa annemi ara",
+   "gram": "ro za",
+   "gconf": 0.979,
+   "confs": [
+    0.979,
+    0.979
+   ]
+  },
+  {
+   "id": "pos_06_ahmet_n_gurultu",
+   "free": "rıza annemi ara",
+   "gram": "ro za",
+   "gconf": 0.995,
+   "confs": [
+    0.995,
+    0.995
+   ]
+  },
+  {
+   "id": "pos_06_ahmet_n_kisik",
+   "free": "rozet numara",
+   "gram": "rosa",
+   "gconf": 0.418,
+   "confs": [
+    0.418
+   ]
+  },
+  {
+   "id": "pos_06_ahmet_y",
+   "free": "rosa anne mağara",
+   "gram": "ro za",
+   "gconf": 0.994,
+   "confs": [
+    0.994,
+    0.994
+   ]
+  },
+  {
+   "id": "pos_06_emel_h",
+   "free": "rozet anneni ara",
+   "gram": "rozet",
+   "gconf": 0.567,
+   "confs": [
+    0.567
+   ]
+  },
+  {
+   "id": "pos_06_emel_n",
+   "free": "rozet annemi ara",
+   "gram": "za",
+   "gconf": 0.483,
+   "confs": [
+    0.483
+   ]
+  },
+  {
+   "id": "pos_06_emel_n_gurultu",
+   "free": "rozet annemi ara",
+   "gram": "ro za",
+   "gconf": 0.591,
+   "confs": [
+    0.595,
+    0.586
+   ]
+  },
+  {
+   "id": "pos_06_emel_n_kisik",
+   "free": "rozet annemi ara",
+   "gram": "za",
+   "gconf": 0.465,
+   "confs": [
+    0.465
+   ]
+  },
+  {
+   "id": "pos_06_emel_y",
+   "free": "rozet annemi ara",
+   "gram": "ro za",
+   "gconf": 0.905,
+   "confs": [
+    0.905,
+    0.905
+   ]
+  },
+  {
+   "id": "pos_07_ahmet_h",
+   "free": "rozet hava nasıl",
+   "gram": "ro za",
+   "gconf": 0.949,
+   "confs": [
+    0.949,
+    0.949
+   ]
+  },
+  {
+   "id": "pos_07_ahmet_n",
+   "free": "rozet hava nasıl",
+   "gram": "ro za sa",
+   "gconf": 0.86,
+   "confs": [
+    0.991,
+    0.993,
+    0.596
+   ]
+  },
+  {
+   "id": "pos_07_ahmet_n_gurultu",
+   "free": "rıza hava nasıl",
+   "gram": "ro za",
+   "gconf": 0.996,
+   "confs": [
+    0.996,
+    0.996
+   ]
+  },
+  {
+   "id": "pos_07_ahmet_n_kisik",
+   "free": "rosa hava nasıl",
+   "gram": "ro za",
+   "gconf": 0.924,
+   "confs": [
+    0.924,
+    0.924
+   ]
+  },
+  {
+   "id": "pos_07_ahmet_y",
+   "free": "rosa hava nasıl",
+   "gram": "ro za sa",
+   "gconf": 0.989,
+   "confs": [
+    0.995,
+    0.995,
+    0.978
+   ]
+  },
+  {
+   "id": "pos_07_emel_h",
+   "free": "rozet hava nasıl",
+   "gram": "rozet",
+   "gconf": 0.673,
+   "confs": [
+    0.673
+   ]
+  },
+  {
+   "id": "pos_07_emel_n",
+   "free": "rozet hava nasıl",
+   "gram": "ro za",
+   "gconf": 0.881,
+   "confs": [
+    0.881,
+    0.881
+   ]
+  },
+  {
+   "id": "pos_07_emel_n_gurultu",
+   "free": "lozan hava nasıl",
+   "gram": "ro za",
+   "gconf": 0.886,
+   "confs": [
+    0.886,
+    0.886
+   ]
+  },
+  {
+   "id": "pos_07_emel_n_kisik",
+   "free": "rozet hava nasıl",
+   "gram": "rozet",
+   "gconf": 0.9,
+   "confs": [
+    0.9
+   ]
+  },
+  {
+   "id": "pos_07_emel_y",
+   "free": "rozet hava nasıl",
+   "gram": "ro za",
+   "gconf": 0.996,
+   "confs": [
+    0.992,
+    1.0
+   ]
+  },
+  {
+   "id": "pos_08_ahmet_h",
+   "free": "rosa dinliyor musun",
+   "gram": "rosa",
+   "gconf": 0.481,
+   "confs": [
+    0.481
+   ]
+  },
+  {
+   "id": "pos_08_ahmet_n",
+   "free": "rosa dinliyor musun",
+   "gram": "rozet",
+   "gconf": 0.459,
+   "confs": [
+    0.459
+   ]
+  },
+  {
+   "id": "pos_08_ahmet_n_gurultu",
+   "free": "rosa dinliyor musun",
+   "gram": "za",
+   "gconf": 0.418,
+   "confs": [
+    0.418
+   ]
+  },
+  {
+   "id": "pos_08_ahmet_n_kisik",
+   "free": "rosa dinliyor musun",
+   "gram": "rozet",
+   "gconf": 0.784,
+   "confs": [
+    0.784
+   ]
+  },
+  {
+   "id": "pos_08_ahmet_y",
+   "free": "rozet dinliyor musun",
+   "gram": "rozet ro sa",
+   "gconf": 0.762,
+   "confs": [
+    0.678,
+    0.795,
+    0.812
+   ]
+  },
+  {
+   "id": "pos_08_emel_h",
+   "free": "rozet dinliyor mısın",
+   "gram": "rozet",
+   "gconf": 0.836,
+   "confs": [
+    0.836
+   ]
+  },
+  {
+   "id": "pos_08_emel_n",
+   "free": "rozet dinliyor musun",
+   "gram": "rozet",
+   "gconf": 0.515,
+   "confs": [
+    0.515
+   ]
+  },
+  {
+   "id": "pos_08_emel_n_gurultu",
+   "free": "rozet dinliyor musun",
+   "gram": "ro za",
+   "gconf": 0.635,
+   "confs": [
+    0.637,
+    0.634
+   ]
+  },
+  {
+   "id": "pos_08_emel_n_kisik",
+   "free": "rozet dinliyor musun",
+   "gram": "rozet",
+   "gconf": 0.915,
+   "confs": [
+    0.915
+   ]
+  },
+  {
+   "id": "pos_08_emel_y",
+   "free": "rozet dinliyor musun",
+   "gram": "rozet",
+   "gconf": 0.869,
+   "confs": [
+    0.869
+   ]
+  },
+  {
+   "id": "pos_09_ahmet_h",
+   "free": "rıza",
+   "gram": "ro za",
+   "gconf": 0.993,
+   "confs": [
+    0.993,
+    0.993
+   ]
+  },
+  {
+   "id": "pos_09_ahmet_n",
+   "free": "rosa",
+   "gram": "ro za",
+   "gconf": 0.95,
+   "confs": [
+    0.95,
+    0.95
+   ]
+  },
+  {
+   "id": "pos_09_ahmet_n_gurultu",
+   "free": "rosa",
+   "gram": "ro za",
+   "gconf": 0.986,
+   "confs": [
+    0.986,
+    0.986
+   ]
+  },
+  {
+   "id": "pos_09_ahmet_n_kisik",
+   "free": "rosa",
+   "gram": "ro za",
+   "gconf": 0.528,
+   "confs": [
+    0.533,
+    0.524
+   ]
+  },
+  {
+   "id": "pos_09_ahmet_y",
+   "free": "rıza",
+   "gram": "ro za",
+   "gconf": 1.0,
+   "confs": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "id": "pos_09_emel_h",
+   "free": "rozet",
+   "gram": "rozet",
+   "gconf": 0.851,
+   "confs": [
+    0.851
+   ]
+  },
+  {
+   "id": "pos_09_emel_n",
+   "free": "rozet",
+   "gram": "ro za",
+   "gconf": 0.907,
+   "confs": [
+    0.907,
+    0.907
+   ]
+  },
+  {
+   "id": "pos_09_emel_n_gurultu",
+   "free": "rozet",
+   "gram": "ro za",
+   "gconf": 0.941,
+   "confs": [
+    0.941,
+    0.941
+   ]
+  },
+  {
+   "id": "pos_09_emel_n_kisik",
+   "free": "rozet",
+   "gram": "rozet",
+   "gconf": 0.833,
+   "confs": [
+    0.833
+   ]
+  },
+  {
+   "id": "pos_09_emel_y",
+   "free": "rosa",
+   "gram": "ro za",
+   "gconf": 0.985,
+   "confs": [
+    0.973,
+    0.996
+   ]
+  },
+  {
+   "id": "pos_10_ahmet_h",
+   "free": "rosa feneri aç",
+   "gram": "rozet",
+   "gconf": 0.579,
+   "confs": [
+    0.579
+   ]
+  },
+  {
+   "id": "pos_10_ahmet_n",
+   "free": "rosa feneri aç",
+   "gram": "ro za",
+   "gconf": 0.592,
+   "confs": [
+    0.591,
+    0.594
+   ]
+  },
+  {
+   "id": "pos_10_ahmet_n_gurultu",
+   "free": "rıza feneri aç",
+   "gram": "ro za",
+   "gconf": 0.915,
+   "confs": [
+    0.918,
+    0.911
+   ]
+  },
+  {
+   "id": "pos_10_ahmet_n_kisik",
+   "free": "rosa feneri aç",
+   "gram": "rozet",
+   "gconf": 0.624,
+   "confs": [
+    0.624
+   ]
+  },
+  {
+   "id": "pos_10_ahmet_y",
+   "free": "rosa feneri ağaç",
+   "gram": "ro za",
+   "gconf": 0.902,
+   "confs": [
+    0.902,
+    0.902
+   ]
+  },
+  {
+   "id": "pos_10_emel_h",
+   "free": "lozan feneri aç",
+   "gram": "ro za",
+   "gconf": 0.805,
+   "confs": [
+    0.805,
+    0.805
+   ]
+  },
+  {
+   "id": "pos_10_emel_n",
+   "free": "rol zaferleri aç",
+   "gram": "ro za",
+   "gconf": 0.672,
+   "confs": [
+    0.673,
+    0.671
+   ]
+  },
+  {
+   "id": "pos_10_emel_n_gurultu",
+   "free": "rol zaferleri aç",
+   "gram": "ro za",
+   "gconf": 0.871,
+   "confs": [
+    0.871,
+    0.871
+   ]
+  },
+  {
+   "id": "pos_10_emel_n_kisik",
+   "free": "rozet şeyleri aç",
+   "gram": "rozet",
+   "gconf": 0.807,
+   "confs": [
+    0.807
+   ]
+  },
+  {
+   "id": "pos_10_emel_y",
+   "free": "rol zaferleri ağaç",
+   "gram": "ro za",
+   "gconf": 0.865,
+   "confs": [
+    0.858,
+    0.871
+   ]
+  },
+  {
+   "id": "pos_11_ahmet_h",
+   "free": "rıza ercan'a mesaj yaz",
+   "gram": "ro za sa",
+   "gconf": 0.872,
+   "confs": [
+    0.973,
+    0.976,
+    0.667
+   ]
+  },
+  {
+   "id": "pos_11_ahmet_n",
+   "free": "rıza ercan'a mesaj yaz",
+   "gram": "ro za sa",
+   "gconf": 0.995,
+   "confs": [
+    0.995,
+    0.995,
+    0.996
+   ]
+  },
+  {
+   "id": "pos_11_ahmet_n_gurultu",
+   "free": "rıza ercan'a mesaj yaz",
+   "gram": "ro za sa",
+   "gconf": 0.977,
+   "confs": [
+    0.938,
+    0.997,
+    0.996
+   ]
+  },
+  {
+   "id": "pos_11_ahmet_n_kisik",
+   "free": "razı ercan'a mesaj yaz",
+   "gram": "ro za sa",
+   "gconf": 0.974,
+   "confs": [
+    0.963,
+    0.963,
+    0.996
+   ]
+  },
+  {
+   "id": "pos_11_ahmet_y",
+   "free": "rıza ercan'a mesaj yaz",
+   "gram": "ro za sa",
+   "gconf": 0.997,
+   "confs": [
+    1.0,
+    1.0,
+    0.99
+   ]
+  },
+  {
+   "id": "pos_11_emel_h",
+   "free": "rozet ercan'a mesaj yaz",
+   "gram": "rozet sa",
+   "gconf": 0.833,
+   "confs": [
+    0.774,
+    0.891
+   ]
+  },
+  {
+   "id": "pos_11_emel_n",
+   "free": "rozet ercan'a mesaj yaz",
+   "gram": "ro za sa",
+   "gconf": 0.95,
+   "confs": [
+    0.928,
+    0.928,
+    0.994
+   ]
+  },
+  {
+   "id": "pos_11_emel_n_gurultu",
+   "free": "rozet ercan'a mesaj yaz",
+   "gram": "ro za",
+   "gconf": 0.966,
+   "confs": [
+    0.966,
+    0.966
+   ]
+  },
+  {
+   "id": "pos_11_emel_n_kisik",
+   "free": "rozet ercan'a mesaj yaz",
+   "gram": "rozet sa",
+   "gconf": 0.806,
+   "confs": [
+    0.612,
+    1.0
+   ]
+  },
+  {
+   "id": "pos_11_emel_y",
+   "free": "rosa ercan'a mesaj yaz",
+   "gram": "ro za sa",
+   "gconf": 0.992,
+   "confs": [
+    0.995,
+    1.0,
+    0.982
+   ]
+  },
+  {
+   "id": "pos_12_ahmet_h",
+   "free": "rosa sesi kıs",
+   "gram": "rozet",
+   "gconf": 0.375,
+   "confs": [
+    0.375
+   ]
+  },
+  {
+   "id": "pos_12_ahmet_n",
+   "free": "rozet sesi kıs",
+   "gram": "rozet rosa",
+   "gconf": 0.591,
+   "confs": [
+    0.775,
+    0.407
+   ]
+  },
+  {
+   "id": "pos_12_ahmet_n_gurultu",
+   "free": "rozet sesi kız",
+   "gram": "rozet",
+   "gconf": 0.569,
+   "confs": [
+    0.569
+   ]
+  },
+  {
+   "id": "pos_12_ahmet_n_kisik",
+   "free": "rosa sesi kıs",
+   "gram": "rosa sa",
+   "gconf": 0.887,
+   "confs": [
+    0.806,
+    0.967
+   ]
+  },
+  {
+   "id": "pos_12_ahmet_y",
+   "free": "rozet sesi kız",
+   "gram": "rozet sa",
+   "gconf": 0.698,
+   "confs": [
+    0.397,
+    0.999
+   ]
+  },
+  {
+   "id": "pos_12_emel_h",
+   "free": "rozet sesi kıs",
+   "gram": "ro za sa",
+   "gconf": 0.711,
+   "confs": [
+    0.77,
+    0.769,
+    0.593
+   ]
+  },
+  {
+   "id": "pos_12_emel_n",
+   "free": "rozet sesi kıs",
+   "gram": "ro za sa",
+   "gconf": 0.769,
+   "confs": [
+    0.873,
+    0.561,
+    0.873
+   ]
+  },
+  {
+   "id": "pos_12_emel_n_gurultu",
+   "free": "rozet sesi kıs",
+   "gram": "ro za",
+   "gconf": 0.881,
+   "confs": [
+    0.889,
+    0.874
+   ]
+  },
+  {
+   "id": "pos_12_emel_n_kisik",
+   "free": "lozan sesi kıs",
+   "gram": "rozet sa",
+   "gconf": 0.889,
+   "confs": [
+    0.86,
+    0.917
+   ]
+  },
+  {
+   "id": "pos_12_emel_y",
+   "free": "rozet sesi kıs",
+   "gram": "ro za",
+   "gconf": 0.653,
+   "confs": [
+    0.779,
+    0.526
+   ]
+  },
+  {
+   "id": "pos_13_ahmet_h",
+   "free": "rosa bana bir şarkı ağaç",
+   "gram": "ro za sa",
+   "gconf": 0.792,
+   "confs": [
+    0.809,
+    0.807,
+    0.76
+   ]
+  },
+  {
+   "id": "pos_13_ahmet_n",
+   "free": "rosa bana bir şarkı aç",
+   "gram": "ro za sa",
+   "gconf": 0.825,
+   "confs": [
+    0.747,
+    0.738,
+    0.992
+   ]
+  },
+  {
+   "id": "pos_13_ahmet_n_gurultu",
+   "free": "rıza bana bir şarkı aç",
+   "gram": "ro za [unk] sa",
+   "gconf": 0.95,
+   "confs": [
+    0.947,
+    0.926,
+    0.977
+   ]
+  },
+  {
+   "id": "pos_13_ahmet_n_kisik",
+   "free": "rosa bana bir şarkı aç",
+   "gram": "ro za sa",
+   "gconf": 0.746,
+   "confs": [
+    0.641,
+    0.628,
+    0.97
+   ]
+  },
+  {
+   "id": "pos_13_ahmet_y",
+   "free": "rıza bana bir şarkı ağaç",
+   "gram": "ro za sa",
+   "gconf": 0.967,
+   "confs": [
+    0.956,
+    0.956,
+    0.989
+   ]
+  },
+  {
+   "id": "pos_13_emel_h",
+   "free": "rozet bana bir şarkı ağaç",
+   "gram": "rozet",
+   "gconf": 0.793,
+   "confs": [
+    0.793
+   ]
+  },
+  {
+   "id": "pos_13_emel_n",
+   "free": "rozet bana bir şarkı ağaç",
+   "gram": "rozet",
+   "gconf": 0.763,
+   "confs": [
+    0.763
+   ]
+  },
+  {
+   "id": "pos_13_emel_n_gurultu",
+   "free": "bana bir şarkı ağaç",
+   "gram": "rozet",
+   "gconf": 0.51,
+   "confs": [
+    0.51
+   ]
+  },
+  {
+   "id": "pos_13_emel_n_kisik",
+   "free": "rozet bana bir şarkı ağaç",
+   "gram": "rozet",
+   "gconf": 0.811,
+   "confs": [
+    0.811
+   ]
+  },
+  {
+   "id": "pos_13_emel_y",
+   "free": "rozet bana bir şarkı ağaç",
+   "gram": "ro za",
+   "gconf": 0.836,
+   "confs": [
+    0.836,
+    0.836
+   ]
+  },
+  {
+   "id": "pos_14_ahmet_h",
+   "free": "razı",
+   "gram": "ro za",
+   "gconf": 0.935,
+   "confs": [
+    0.935,
+    0.935
+   ]
+  },
+  {
+   "id": "pos_14_ahmet_n",
+   "free": "razı",
+   "gram": "ro za",
+   "gconf": 0.731,
+   "confs": [
+    0.746,
+    0.715
+   ]
+  },
+  {
+   "id": "pos_14_ahmet_n_gurultu",
+   "free": "razı olsun",
+   "gram": "ro za",
+   "gconf": 0.902,
+   "confs": [
+    0.902,
+    0.902
+   ]
+  },
+  {
+   "id": "pos_14_ahmet_n_kisik",
+   "free": "razı",
+   "gram": "rozet",
+   "gconf": 0.446,
+   "confs": [
+    0.446
+   ]
+  },
+  {
+   "id": "pos_14_ahmet_y",
+   "free": "rosa",
+   "gram": "rosa",
+   "gconf": 0.961,
+   "confs": [
+    0.961
+   ]
+  },
+  {
+   "id": "pos_14_emel_h",
+   "free": "lozan",
+   "gram": "ro za",
+   "gconf": 0.746,
+   "confs": [
+    0.757,
+    0.735
+   ]
+  },
+  {
+   "id": "pos_14_emel_n",
+   "free": "rodrigo",
+   "gram": "ro za",
+   "gconf": 0.929,
+   "confs": [
+    0.965,
+    0.892
+   ]
+  },
+  {
+   "id": "pos_14_emel_n_gurultu",
+   "free": "filozof",
+   "gram": "ro za",
+   "gconf": 0.939,
+   "confs": [
+    0.969,
+    0.91
+   ]
+  },
+  {
+   "id": "pos_14_emel_n_kisik",
+   "free": "rozet",
+   "gram": "ro za",
+   "gconf": 0.867,
+   "confs": [
+    0.871,
+    0.864
+   ]
+  },
+  {
+   "id": "pos_14_emel_y",
+   "free": "rol zor",
+   "gram": "ro za",
+   "gconf": 0.903,
+   "confs": [
+    0.931,
+    0.875
+   ]
+  }
+ ]
+}
