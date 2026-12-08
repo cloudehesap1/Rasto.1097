@@ -912,15 +912,24 @@ class LocalIntentEngine(
         .ifBlank { "" }
 
     private fun smallTalk(c: String): String? = when {
-        Regex("^(merhaba|selam|selamlar|hey|günaydın|iyi akşamlar|iyi geceler|naber|alo)( roza)?$").matches(c) -> when {
-            c.startsWith("günaydın") -> "Günaydın! Nasıl yardımcı olabilirim?"
-            c.startsWith("iyi geceler") -> "İyi geceler. Bir şeye ihtiyacın olursa seslenmen yeterli."
-            else -> "Merhaba! Seni dinliyorum."
+        // "Sen kimsin", "seni kim yaptı": kendini tanıt
+        has(c, "kimsin", "sen nesin", "kendini tanıt", "kim yaptı", "kim geliştirdi", "kim tarafından", "kim yarattı", "seni kim yazdı") ->
+            "Ben ROZA. Rasto tarafından geliştirilmiş bir sesli asistanım. Arama yapmak, mesaj göndermek, müzik ve dizi açmak, alarm kurmak ve sorularını cevaplamak gibi işlerinde sana yardım ederim."
+        has(c, "adın ne", "ismin ne", "adını söyle", "senin adın", "senin ismin", "adın neydi") ->
+            "Adım ROZA. Rasto tarafından geliştirilmiş bir asistanım."
+        // Selamlaşma
+        Regex("^(roza )?(merhaba|merhabalar|selam|selamlar|selamün aleyküm|selamın aleyküm|sa|hey|günaydın|iyi akşamlar|iyi geceler|alo)( roza)?$").matches(c) -> when {
+            c.contains("günaydın") -> "Günaydın! Ben bir asistanım; sohbet etmekten çok işlerini kolaylaştırmak için yaratıldım. Bugün ne yapmamı istersin?"
+            c.contains("iyi geceler") -> "İyi geceler. Bir şeye ihtiyacın olursa seslenmen yeterli."
+            c.contains("aleyküm") -> "Aleyküm selam! Ben bir asistanım; sohbet etmekten çok işlerini kolaylaştırmak için yaratıldım. Ne yapmamı istersin?"
+            else -> "Merhaba! Ben bir asistanım; sohbet etmekten çok işlerini kolaylaştırmak için yaratıldım. Ne yapmamı istersin?"
         }
-        has(c, "nasılsın", "naber", "ne haber") -> "İyiyim, teşekkür ederim. Sen nasılsın? Ne yapmamı istersin?"
+        // Hal hatır
+        !has(c, "nasılsın", "iyi misin", "naber") && has(c, "napıyorsun", "ne yapıyorsun", "neler yapıyorsun") ->
+            "Seni bekliyorum. Ben bir asistanım; sohbet etmekten çok işlerini kolaylaştırmak için yaratıldım. Ne yapmamı istersin?"
+        has(c, "nasılsın", "nasılsınız", "iyi misin", "naber", "ne haber", "nasıl gidiyor", "keyfin nasıl", "ne var ne yok", "napıyorsun", "ne yapıyorsun") ->
+            "İyiyim, sorduğun için teşekkür ederim. Ama ben bir asistanım; sohbet etmekten çok işlerini kolaylaştırmak için yaratıldım. Senin için ne yapabilirim?"
         has(c, "teşekkür", "sağ ol", "sağol", "eyvallah", "eline sağlık", "çok iyisin") -> "Rica ederim, her zaman."
-        has(c, "adın ne", "ismin ne", "adını söyle", "senin adın", "senin ismin") -> "Ben ROZA."
-        has(c, "kimsin", "sen nesin", "kendini tanıt", "sen kimsin") -> "Ben ROZA. Telefonunu senin adına sesle yöneten, bilgiye ulaşmana yardım eden kişisel asistanınım."
         has(c, "neler yapabilirsin", "ne yapabilirsin", "yeteneklerin") ->
             "Feneri, sesi ve parlaklığı ayarlayabilirim; kişilerini arayabilir, WhatsApp mesajlarını okuyup yanıt hazırlayabilirim; YouTube'da müzik açar, alarm ve hatırlatıcı kurar, hava durumu, haber, döviz ve internet araştırması yaparım."
         else -> null

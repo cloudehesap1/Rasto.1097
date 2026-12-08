@@ -2,6 +2,7 @@ package com.rasto.assistant
 
 import com.rasto.assistant.ai.local.LocalIntentEngine
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Gerçek konuşma dilinden yüzlerce komut: her biri doğru araca gitmeli. Her sürümde otomatik çalışır. */
@@ -97,7 +98,15 @@ class CommandMatrixTest {
         val a = engine.parse("Ercan'a yazsana yarın görüşelim").calls[0]
         assertEquals("ercan", a.args["contact"]); assertEquals("Yarın görüşelim", a.args["message"])
         assertEquals(300, engine.parse("5 dakika say").calls[0].args["seconds"])
-        assertEquals("Ben ROZA.", engine.parse("Senin adın ne?").calls[0].args["text"])
+        assertEquals("Adım ROZA. Rasto tarafından geliştirilmiş bir asistanım.", engine.parse("Senin adın ne?").calls[0].args["text"])
+        // Sohbet: kısa cevap + "ben bir asistanım"; kimsin → Rasto tarafından geliştirildim
+        for (q in listOf("Nasılsın", "iyi misin", "Naber", "nasıl gidiyor", "Selam", "merhaba Roza", "Ne yapıyorsun?", "Selamün aleyküm")) {
+            val r = engine.parse(q).calls[0]
+            assertEquals(q, "say", r.tool)
+            assertTrue(q, (r.args["text"] as String).contains("işlerini kolaylaştırmak için yaratıldım"))
+        }
+        for (q in listOf("Sen kimsin?", "kendini tanıt", "Seni kim yaptı?"))
+            assertTrue(q, (engine.parse(q).calls[0].args["text"] as String).contains("Rasto tarafından geliştirilmiş"))
         // Telegram ("tel ekrandan" diye duyulsa da) ve birden çok alıcı
         assertEquals("telegram_send", engine.parse("tel ekrandan Bekir'e mesaj yazar mısın").calls[0].tool)
         assertEquals("telegram_send", engine.parse("Bekir'e mesaj yaz Telegram").calls[0].tool)
