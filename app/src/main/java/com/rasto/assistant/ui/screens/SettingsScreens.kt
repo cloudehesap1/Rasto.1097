@@ -98,6 +98,12 @@ fun SettingsScreen(vm: MainViewModel, nav: NavController) {
                 NavRow(Icons.Filled.GraphicEq, "Wake word", "Hassasiyet, model, canlı test") { nav.navigate("settings/wake") }
                 NavRow(Icons.Filled.RecordVoiceOver, "Ses ve konuşma", "Konuşma hızı, ses seçimi, tanıma") { nav.navigate("settings/voice") }
                 NavRow(Icons.Filled.Apps, "Uygulamalarım", "Film, müzik, mesaj, tarayıcı, harita için hangi uygulama") { nav.navigate("settings/apps") }
+                val tileCtx = androidx.compose.ui.platform.LocalContext.current
+                NavRow(Icons.Filled.AutoAwesome, "Bildirim çubuğuna ekle", if (com.rasto.assistant.service.QuickTile.added(tileCtx)) "Eklendi ✓ · ROZA'yı oradan aç/kapat" else "Bildirim panelinden tek dokunuşla aç/kapat") {
+                    com.rasto.assistant.service.QuickTile.request(tileCtx) { r ->
+                        if (r == null) nav.navigate("settings/permissions")
+                    }
+                }
                 NavRow(Icons.Filled.MusicNote, "Müzik / YouTube uygulaması", if (s.youtubePackage.isBlank()) "Otomatik" else s.youtubePackage) { nav.navigate("settings/music") }
                 NavRow(Icons.Filled.AutoAwesome, "Hızlı işlemler ve rutinler", "Tek cümleyle çok adımlı görevler") { nav.navigate("settings/routines") }
                 NavRow(Icons.Filled.PhoneAndroid, "Xiaomi / HyperOS rehberi", "Arka planda kesintisiz çalışma") { nav.navigate("settings/xiaomi") }

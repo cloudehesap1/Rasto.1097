@@ -29,6 +29,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -112,6 +113,7 @@ private fun RastoRoot(openRoute: String?, consumed: () -> Unit) {
         if (openRoute == "permissions") { nav.navigate("settings/permissions"); consumed() }
     }
     val firstRun = remember { !com.rasto.assistant.ui.screens.Onboarding.done(ctx) }
+    var onboarding by remember { mutableStateOf(firstRun) }
     LaunchedEffect(Unit) { if (!firstRun && openRoute == null && Caps.needsSetup(ctx)) nav.navigate("setup") }
     val entry by nav.currentBackStackEntryAsState()
     val current = entry?.destination?.route ?: "home"
@@ -120,7 +122,7 @@ private fun RastoRoot(openRoute: String?, consumed: () -> Unit) {
         containerColor = RastoColors.Bg,
         snackbarHost = { SnackbarHost(snack) },
         bottomBar = {
-            if (current != "setup" && current != "welcome") NavigationBar(containerColor = RastoColors.Surface) {
+            if (current != "setup" && current != "welcome" && !onboarding) NavigationBar(containerColor = RastoColors.Surface) {
                 tabs.forEach { t ->
                     val selected = current == t.route || current.startsWith(t.route + "/")
                     NavigationBarItem(
@@ -145,7 +147,8 @@ private fun RastoRoot(openRoute: String?, consumed: () -> Unit) {
     ) { pad ->
         NavHost(nav, startDestination = if (firstRun) "welcome" else "home", modifier = Modifier.padding(if (current == "welcome") androidx.compose.foundation.layout.PaddingValues() else pad)) {
             composable("welcome") {
-                com.rasto.assistant.ui.screens.OnboardingScreen(vm) {
+                com.rasto.assistant.ui.screens.OnboardingScreen(vm, openAppPicker = { key -> nav.navigate("settings/apps/$key") }) {
+                    onboarding = false
                     nav.navigate("home") { popUpTo("welcome") { inclusive = true } }
                 }
             }

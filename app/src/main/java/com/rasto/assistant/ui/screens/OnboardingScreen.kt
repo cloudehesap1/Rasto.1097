@@ -21,6 +21,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,7 +71,7 @@ import com.rasto.assistant.audio.AudioCapture
 import com.rasto.assistant.ui.MainViewModel
 import com.rasto.assistant.ui.theme.RastoColors
 
-/** İlk açılış: tanışma → izinler → sesini tanıt (5 kez "Roza") → giriş. */
+/** İlk açılış: tanışma → izinler → sesini tanıt (5 kez "Roza") → bildirim çubuğu → uygulamalarım → giriş. */
 object Onboarding {
     private const val PREFS = "rasto_setup"
     private const val KEY = "onboarding_v2"
@@ -81,7 +82,7 @@ object Onboarding {
 }
 
 @Composable
-fun OnboardingScreen(vm: MainViewModel, onFinish: () -> Unit) {
+fun OnboardingScreen(vm: MainViewModel, openAppPicker: (String) -> Unit, onFinish: () -> Unit) {
     var step by rememberSaveable { mutableIntStateOf(0) }
     BackHandler(enabled = step > 0) { vm.cancelEnroll(); step-- }
     Box(
@@ -90,7 +91,7 @@ fun OnboardingScreen(vm: MainViewModel, onFinish: () -> Unit) {
         ).statusBarsPadding().navigationBarsPadding()
     ) {
         Column(Modifier.fillMaxSize()) {
-            StepDots(step, 4, Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp))
+            StepDots(step, 6, Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp))
             AnimatedContent(
                 targetState = step,
                 transitionSpec = {
@@ -104,6 +105,8 @@ fun OnboardingScreen(vm: MainViewModel, onFinish: () -> Unit) {
                     0 -> WelcomeStep { step = 1 }
                     1 -> PermissionStep { step = 2 }
                     2 -> VoiceStep(vm) { step = 3 }
+                    3 -> TileStep { step = 4 }
+                    4 -> AppsStep(vm, openAppPicker) { step = 5 }
                     else -> ReadyStep(vm, onFinish)
                 }
             }
@@ -245,6 +248,95 @@ private fun VoiceStep(vm: MainViewModel, next: () -> Unit) {
             }
         }
         if (!e.done) TextButton(onClick = { vm.cancelEnroll(); next() }) { Text("Bu adımı geç", color = RastoColors.TextDim) }
+    }
+}
+
+@Composable
+private fun TileStep(next: () -> Unit) {
+    val ctx = LocalContext.current
+    var added by remember { mutableIntStateOf(if (com.rasto.assistant.service.QuickTile.added(ctx)) 1 else 0) }
+    var manual by remember { mutableIntStateOf(if (com.rasto.assistant.service.QuickTile.canAsk) 0 else 1) }
+    Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("Bildirim çubuğuna ekle", style = MaterialTheme.typography.headlineSmall, color = RastoColors.Text, modifier = Modifier.padding(top = 8.dp))
+        Text(
+            "Bildirim panelini aşağı çektiğinde ROZA kutucuğu orada olsun: tek dokunuşla dinlemeyi aç ya da kapat.",
+            style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp)
+        )
+        Spacer(Modifier.weight(1f))
+        // Hızlı ayarlar panelinin küçük bir canlandırması
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(RastoColors.Surface)
+                .border(1.dp, RastoColors.Outline, RoundedCornerShape(26.dp)).padding(16.dp)
+        ) {
+            Box(Modifier.align(Alignment.CenterHorizontally).width(40.dp).height(4.dp).clip(CircleShape).background(RastoColors.Outline))
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf("Wi-Fi", "Bluetooth", "Fener").forEach { l ->
+                    Box(Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(16.dp)).background(RastoColors.Surface2), contentAlignment = Alignment.Center) {
+                        Text(l, style = MaterialTheme.typography.labelLarge, color = RastoColors.TextDim)
+                    }
+                }
+                Box(
+                    Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(16.dp))
+                        .background(if (added == 1) RastoColors.Rose else RastoColors.Rose.copy(alpha = 0.25f))
+                        .border(1.5.dp, RastoColors.Rose, RoundedCornerShape(16.dp)),
+                    contentAlignment = Alignment.Center
+                ) { Text("ROZA", style = MaterialTheme.typography.labelLarge, color = Color.White, fontWeight = FontWeight.Bold) }
+            }
+        }
+        Spacer(Modifier.height(18.dp))
+        when {
+            added == 1 -> Text("Eklendi ✓ Bildirim panelinde ROZA kutucuğu var.", style = MaterialTheme.typography.titleMedium, color = RastoColors.Success, textAlign = TextAlign.Center)
+            manual == 1 -> Text(
+                "Elle eklemek için: bildirim panelini iki kez aşağı çek → kalem (düzenle) simgesine dokun → ROZA kutucuğunu yukarıya sürükle.",
+                style = MaterialTheme.typography.bodyMedium, color = RastoColors.Text, textAlign = TextAlign.Center
+            )
+        }
+        Spacer(Modifier.weight(1f))
+        if (added == 1) PrimaryButton("İleri", onClick = next)
+        else {
+            if (manual == 0) PrimaryButton("Bildirim çubuğuna ekle") {
+                com.rasto.assistant.service.QuickTile.request(ctx) { r ->
+                    when (r) { true -> added = 1; null -> manual = 1; false -> manual = 1 }
+                }
+            } else PrimaryButton("Ekledim, devam et", onClick = next)
+            TextButton(onClick = next) { Text("Şimdilik geç", color = RastoColors.TextDim) }
+        }
+    }
+}
+
+@Composable
+private fun AppsStep(vm: MainViewModel, openAppPicker: (String) -> Unit, next: () -> Unit) {
+    val ctx = LocalContext.current
+    val s by vm.settings.collectAsState()
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        Text("Uygulamalarım", style = MaterialTheme.typography.headlineSmall, color = RastoColors.Text, modifier = Modifier.padding(top = 20.dp))
+        Text(
+            "Her iş için hangi uygulamayı açayım? Örneğin film için REC TV ya da Netflix, müzik için YouTube ya da Spotify. " +
+                "Sonra "Breaking Bad'i aç" dediğinde seçtiğin uygulamada açarım. Bunu daha sonra Ayarlar → Uygulamalarım'dan da değiştirebilirsin.",
+            style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim
+        )
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            com.rasto.assistant.control.MyApps.Category.entries.forEach { cat ->
+                val (v, chosen) = com.rasto.assistant.control.MyApps.resolve(ctx, s.defaultApps, cat)
+                val label = v?.let { com.rasto.assistant.control.MyApps.label(ctx, it) } ?: "Seçilmedi"
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(RastoColors.Surface)
+                        .border(1.dp, if (chosen) RastoColors.Rose.copy(alpha = 0.6f) else RastoColors.Outline, RoundedCornerShape(16.dp))
+                        .clickable { openAppPicker(cat.key) }.padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(cat.title, style = MaterialTheme.typography.titleMedium, color = RastoColors.Text)
+                        Text(label + if (!chosen && v != null) " (otomatik)" else "", style = MaterialTheme.typography.bodyMedium,
+                            color = if (chosen) RastoColors.Rose else RastoColors.TextDim)
+                    }
+                    Text("Değiştir ›", style = MaterialTheme.typography.labelLarge, color = RastoColors.TextDim)
+                }
+            }
+        }
+        PrimaryButton("İleri", onClick = next)
+        Spacer(Modifier.height(16.dp))
     }
 }
 

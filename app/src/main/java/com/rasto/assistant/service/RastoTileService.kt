@@ -15,6 +15,32 @@ import com.rasto.assistant.TileTrampolineActivity
  * Hızlı ayarlar paneli kutucuğu. Gerçek servis durumunu gösterir: servis çökerse/kapanırsa kutucuk kapalı görünür.
  * Açma işlemi görünür bir ekran (trampolin) üzerinden yapılır; Android 14+ mikrofon servisi kuralı bunu gerektirir.
  */
+/** ROZA kutucuğunu bildirim çubuğuna (hızlı ayarlar paneline) ekleme. */
+object QuickTile {
+    private const val PREFS = "rasto_setup"
+    fun added(c: android.content.Context) = c.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getBoolean("tile_added", false)
+    fun setAdded(c: android.content.Context, v: Boolean) = c.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit().putBoolean("tile_added", v).apply()
+    /** Android 13+ telefonda doğrudan ekleme penceresi açar; daha eskilerde false döner (elle eklenir). */
+    val canAsk: Boolean get() = Build.VERSION.SDK_INT >= 33
+
+    /** onResult: true = eklendi / zaten vardı, false = eklenmedi, null = bu telefonda sorulamıyor */
+    fun request(c: android.content.Context, onResult: (Boolean?) -> Unit) {
+        if (Build.VERSION.SDK_INT < 33) { onResult(null); return }
+        try {
+            val sbm = c.getSystemService(android.app.StatusBarManager::class.java) ?: run { onResult(null); return }
+            sbm.requestAddTileService(
+                android.content.ComponentName(c, RastoTileService::class.java), "ROZA",
+                Icon.createWithResource(c, R.drawable.ic_tile), c.mainExecutor
+            ) { code ->
+                val ok = code == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ||
+                    code == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED
+                if (ok) setAdded(c, true)
+                onResult(if (code < 0) null else ok)
+            }
+        } catch (_: Exception) { onResult(null) }
+    }
+}
+
 class RastoTileService : TileService() {
 
     override fun onStartListening() {
@@ -24,7 +50,13 @@ class RastoTileService : TileService() {
 
     override fun onTileAdded() {
         super.onTileAdded()
+        QuickTile.setAdded(this, true)
         refresh()
+    }
+
+    override fun onTileRemoved() {
+        super.onTileRemoved()
+        QuickTile.setAdded(this, false)
     }
 
     private fun refresh() {
