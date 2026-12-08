@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.GraphicEq
@@ -98,6 +99,7 @@ fun SettingsScreen(vm: MainViewModel, nav: NavController) {
                 NavRow(Icons.Filled.Lock, "İzin yönetimi", "Mikrofon, rehber, bildirim erişimi…") { nav.navigate("settings/permissions") }
                 NavRow(Icons.Filled.GraphicEq, "Wake word", "Hassasiyet, model, canlı test") { nav.navigate("settings/wake") }
                 NavRow(Icons.Filled.RecordVoiceOver, "Ses ve konuşma", "Konuşma hızı, ses seçimi, tanıma") { nav.navigate("settings/voice") }
+                NavRow(Icons.Filled.Apps, "Uygulamalarım", "Film, müzik, mesaj, tarayıcı, harita için hangi uygulama") { nav.navigate("settings/apps") }
                 NavRow(Icons.Filled.MusicNote, "Müzik / YouTube uygulaması", if (s.youtubePackage.isBlank()) "Otomatik" else s.youtubePackage) { nav.navigate("settings/music") }
                 NavRow(Icons.Filled.AutoAwesome, "Hızlı işlemler ve rutinler", "Tek cümleyle çok adımlı görevler") { nav.navigate("settings/routines") }
                 NavRow(Icons.Filled.PhoneAndroid, "Xiaomi / HyperOS rehberi", "Arka planda kesintisiz çalışma") { nav.navigate("settings/xiaomi") }
@@ -451,6 +453,73 @@ private fun ChoiceRow(title: String, subtitle: String, selected: Boolean, onClic
         Column(Modifier.weight(1f).padding(start = 4.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim)
+        }
+    }
+}
+
+/** Uygulamalarım: iş türlerine göre kullanılacak uygulamalar */
+@Composable
+fun MyAppsScreen(vm: MainViewModel, nav: NavController) {
+    val s by vm.settings.collectAsState()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    SubPage("Uygulamalarım", nav) {
+        Text(
+            "Her iş için hangi uygulamayı kullanayım? Sen bir uygulama adı söylemezsen buradaki seçimi kullanırım. " +
+                "Adını söylersen (\"Netflix'te …\") o uygulamayı açarım.",
+            style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim
+        )
+        Spacer(Modifier.height(8.dp))
+        SectionCard {
+            Column {
+                com.rasto.assistant.control.MyApps.Category.entries.forEach { cat ->
+                    val (v, chosen) = com.rasto.assistant.control.MyApps.resolve(ctx, s.defaultApps, cat)
+                    val sub = (v?.let { com.rasto.assistant.control.MyApps.label(ctx, it) } ?: "Seçilmedi") + (if (!chosen && v != null) " (otomatik)" else "") + " · ${cat.hint}"
+                    NavRow(Icons.Filled.Apps, cat.title, sub) { nav.navigate("settings/apps/${cat.key}") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun MyAppPickScreen(vm: MainViewModel, nav: NavController, key: String) {
+    val s by vm.settings.collectAsState()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val cat = com.rasto.assistant.control.MyApps.Category.entries.firstOrNull { it.key == key } ?: return
+    val (top, rest) = remember(key) { com.rasto.assistant.control.MyApps.candidates(ctx, cat) }
+    val current = com.rasto.assistant.control.MyApps.get(s.defaultApps, cat)
+    var showAll by remember { mutableStateOf(false) }
+    var filter by remember { mutableStateOf("") }
+    fun pick(v: String?) {
+        vm.update { it.copy(defaultApps = com.rasto.assistant.control.MyApps.set(it.defaultApps, cat, v)) }
+        nav.popBackStack()
+    }
+    SubPage(cat.title, nav) {
+        Text("Örnek: ${cat.hint}", style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim)
+        Spacer(Modifier.height(8.dp))
+        SectionCard {
+            Column {
+                ChoiceRow("Otomatik", "Telefonda bulduğum uygun ilk uygulama", current == null) { pick(null) }
+                if (cat == com.rasto.assistant.control.MyApps.Category.MUSIC)
+                    ChoiceRow("YouTube (ROZA çalar)", "Şarkıyı YouTube'dan bulur; ekran kapalıyken de arka planda çalar", current == com.rasto.assistant.control.MyApps.YOUTUBE_FLOW) { pick(com.rasto.assistant.control.MyApps.YOUTUBE_FLOW) }
+                if (cat == com.rasto.assistant.control.MyApps.Category.MESSAGE)
+                    ChoiceRow("SMS (Mesajlar)", "Normal kısa mesaj", current == com.rasto.assistant.control.MyApps.SMS) { pick(com.rasto.assistant.control.MyApps.SMS) }
+                top.forEach { a -> ChoiceRow(a.label, a.pkg, current == a.pkg) { pick(a.pkg) } }
+                if (top.isEmpty()) Text("Bu tür için bildiğim bir uygulama telefonda yok; aşağıdan herhangi birini seçebilirsin.", color = RastoColors.TextDim)
+            }
+        }
+        TextButton(onClick = { showAll = !showAll }, modifier = Modifier.padding(top = 8.dp)) {
+            Text(if (showAll) "Diğer uygulamaları gizle" else "Diğer uygulamalardan seç (${rest.size})")
+        }
+        if (showAll) {
+            OutlinedTextField(value = filter, onValueChange = { filter = it }, label = { Text("Uygulama ara") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            SectionCard {
+                Column {
+                    rest.filter { filter.isBlank() || it.label.contains(filter, ignoreCase = true) }.take(80).forEach { a ->
+                        ChoiceRow(a.label, a.pkg, current == a.pkg) { pick(a.pkg) }
+                    }
+                }
+            }
         }
     }
 }

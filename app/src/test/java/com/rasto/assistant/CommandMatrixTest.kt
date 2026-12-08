@@ -130,6 +130,15 @@ class CommandMatrixTest {
         assertEquals("youtube", engine.parse("youtube'da tarkan şarkısı aç").calls[0].tool)
         // Uygulama içi görevler
         assertEquals("app_task", engine.parse("Trendyol'da kablosuz kulaklık ara").calls[0].tool)
+        // Uygulamalarım: uygulama adı söylenmeyen istekler
+        assertEquals("@film", engine.parse("Breaking Bad dizisini aç").calls[0].args["app"])
+        assertEquals("kurtlar vadisi", engine.parse("Kurtlar Vadisi'ni izle").calls[0].args["query"])
+        assertEquals("@tv", engine.parse("TRT 1'i aç").calls[0].args["app"])
+        assertEquals("@tv", engine.parse("Show TV kanalını aç").calls[0].args["app"])
+        assertEquals("https://rastkafiye.com", engine.parse("rastkafiye.com'a gir").calls[0].args["url"])
+        assertEquals("@shop", engine.parse("alışverişte kablosuz kulaklık ara").calls[0].args["app"])
+        val wa = engine.parse("WhatsApp'tan Hakan'a merhaba yaz").calls[0]
+        assertEquals(listOf("hakan", "Merhaba", true), listOf(wa.args["contact"], wa.args["message"], wa.args["_explicit"]))
         assertEquals(listOf("app_task", "brightness"), engine.parse("Netflix'te bir film aç, sonra ekran parlaklığını yüzde 30'a indir").calls.map { it.tool })
         val st = com.rasto.assistant.tools.StudioParser.parse(listOf("Mevcut abone sayısı", "1.234", "+56 son 28 gün içinde", "Son 28 gün", "Görüntüleme", "12,5 B", "Gerçek zamanlı", "Son 48 saat", "3.456", "Görüntüleme"))
         assertEquals(3456L, st.views48h); assertEquals(1234L, st.subscribers); assertEquals("+56", st.subsChange); assertEquals(12500L, st.views28)

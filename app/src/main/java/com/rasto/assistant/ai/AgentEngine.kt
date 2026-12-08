@@ -635,6 +635,67 @@ Kurallar: Kişi adını yalın yaz (Hakan'a -> Hakan). Dosya göndermek için ö
     }
 
     /** Planı sırayla çalıştırır; onay/soru gerekirse durur ve kalan adımları saklar. */
+    private fun myAppsCategory(call: ToolCall): com.rasto.assistant.control.MyApps.Category? = when (call.args["app"]) {
+        "@film" -> com.rasto.assistant.control.MyApps.Category.FILM
+        "@tv" -> com.rasto.assistant.control.MyApps.Category.TV
+        "@browser" -> com.rasto.assistant.control.MyApps.Category.BROWSER
+        "@shop" -> com.rasto.assistant.control.MyApps.Category.SHOP
+        "@music" -> com.rasto.assistant.control.MyApps.Category.MUSIC
+        else -> null
+    }
+
+    /**
+     * Uygulama adı söylenmeyen çağrıları "Uygulamalarım"daki seçime çevirir. null → uygun uygulama yok.
+     * - app_task @film/@tv/@browser/@shop → seçili paket
+     * - youtube çalma (YouTube adı söylenmediyse) → müzik uygulaması YouTube değilse o uygulamada arayıp aç
+     * - whatsapp_send (WhatsApp adı söylenmediyse) → seçili mesaj uygulaması (Telegram, SMS, Messenger…)
+     */
+    /** Aranacak adı kullanıcının yazdığı biçime geri getirir: "ınception" → "Inception" (küçük harfe çevirmede I → ı olur) */
+    private fun restoreQuery(q: String, userText: String): String {
+        val words = userText.split(Regex("\\s+")).map { it.trim(',', '.', '!', '?', '"') }.filter { it.isNotBlank() }
+        val qs = q.split(' ').filter { it.isNotBlank() }
+        if (qs.isEmpty()) return q
+        fun f(x: String) = TurkishText.asciiFold(TurkishText.normalize(x)).replace("'", "")
+        for (i in 0..words.size - qs.size) {
+            if (qs.indices.all { j -> f(words[i + j]).startsWith(f(qs[j])) }) {
+                return qs.indices.joinToString(" ") { j -> words[i + j].take(qs[j].length) }
+            }
+        }
+        return q
+    }
+
+    private fun applyMyApps(call0: ToolCall, userText: String): ToolCall? {
+        val call = if (call0.tool == "app_task" && call0.args["query"] is String)
+            call0.copy(args = call0.args + ("query" to restoreQuery(call0.args["query"] as String, userText))) else call0
+        val MA = com.rasto.assistant.control.MyApps
+        val json = c.settings.state.value.defaultApps
+        myAppsCategory(call)?.let { cat ->
+            val (v, _) = MA.resolve(c.app, json, cat)
+            if (v == null || v == MA.YOUTUBE_FLOW || v == MA.SMS) return null
+            return call.copy(args = call.args + ("app" to "pkg:$v"))
+        }
+        val saidYouTube = Regex("(?i)(youtube|yutup|yutub|you tube)").containsMatchIn(userText)
+        if (call.tool == "youtube" && call.args["mode"] == "play" && !saidYouTube && call.args["query"] != "__last_song__") {
+            val (v, _) = MA.resolve(c.app, json, MA.Category.MUSIC)
+            if (v != null && v != MA.YOUTUBE_FLOW && v != "com.google.android.youtube")
+                return ToolCall("app_task", mapOf("app" to "pkg:$v", "kind" to "play", "query" to call.args["query"], "goal" to userText))
+        }
+        if (call.tool == "whatsapp_send" && call.args["_explicit"] != true && call.args["group"] != true) {
+            val (v, chosen) = MA.resolve(c.app, json, MA.Category.MESSAGE)
+            if (chosen && v != null) {
+                val base = call.args - "_explicit" - "group"
+                return when (v) {
+                    MA.SMS, "com.google.android.apps.messaging" -> call.copy(tool = "sms_send", args = base)
+                    "org.telegram.messenger" -> call.copy(tool = "telegram_send", args = base)
+                    "com.whatsapp", "com.whatsapp.w4b" -> call
+                    else -> com.rasto.assistant.tools.MessagingApps.ALL.firstOrNull { a -> v in a.packages }
+                        ?.let { a -> call.copy(tool = "app_message", args = base + ("app" to a.key)) } ?: call
+                }
+            }
+        }
+        return call
+    }
+
     private suspend fun execute(calls: List<ToolCall>, engine: String, userText: String? = null): AgentReply {
         val ctx = ToolContext(c.app, c, previousUserText)
         val spoken = ArrayList<String>()
@@ -652,6 +713,11 @@ Kurallar: Kişi adını yalın yaz (Hakan'a -> Hakan). Dosya göndermek için ö
                     else -> v
                 }
             })
+            // "Uygulamalarım": uygulama adı söylenmeyen istekler seçili uygulamaya gider
+            call = applyMyApps(call, userText ?: previousUserText ?: "") ?: run {
+                val cat = myAppsCategory(rawCall)
+                return AgentReply("${cat?.title ?: "Bu iş"} için telefonda uygun bir uygulama bulamadım. Ayarlar > Uygulamalarım'dan bir uygulama seçebilirsin.", tools = used)
+            }
             // "Halini hatırını soran güzel bir mesaj yaz" → mesajı ROZA yazar (göndermeden önce yine onay sorulur)
             if (call.tool in setOf("whatsapp_send", "sms_send", "telegram_send", "app_message") && call.args["_confirmed"] != true) {
                 val m = call.args["message"] as? String

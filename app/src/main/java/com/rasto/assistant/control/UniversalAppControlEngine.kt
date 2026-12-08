@@ -30,6 +30,10 @@ object AppDiscoveryEngine {
     data class Found(val label: String, val pkg: String)
     fun find(ctx: Context, name: String): Found? {
         val pm = ctx.packageManager
+        if (name.startsWith("pkg:")) {
+            val p = name.removePrefix("pkg:")
+            return try { Found(pm.getApplicationLabel(pm.getApplicationInfo(p, 0)).toString(), p) } catch (_: Exception) { null }
+        }
         PACKAGES[name]?.firstOrNull { p -> try { pm.getPackageInfo(p, 0); true } catch (_: Exception) { false } }?.let { p ->
             return Found(try { pm.getApplicationLabel(pm.getApplicationInfo(p, 0)).toString() } catch (_: Exception) { name }, p)
         }

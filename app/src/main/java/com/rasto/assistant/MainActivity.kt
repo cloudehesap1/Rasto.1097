@@ -157,6 +157,8 @@ private fun RastoRoot(openRoute: String?, consumed: () -> Unit) {
             composable("settings/voice") { VoiceSettingsScreen(vm, nav) }
             composable("settings/routines") { RoutinesScreen(vm, nav) }
             composable("settings/music") { MusicAppScreen(vm, nav) }
+            composable("settings/apps") { com.rasto.assistant.ui.screens.MyAppsScreen(vm, nav) }
+            composable("settings/apps/{cat}") { b -> com.rasto.assistant.ui.screens.MyAppPickScreen(vm, nav, b.arguments?.getString("cat") ?: "") }
             composable("settings/ondevice") { com.rasto.assistant.ui.screens.OnDeviceAiScreen(vm, nav) }
             composable("settings/diag") { com.rasto.assistant.ui.screens.DiagnosticsScreen(vm, nav) }
             composable("settings/xiaomi") { XiaomiGuideScreen(nav) }

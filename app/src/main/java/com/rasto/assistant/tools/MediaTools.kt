@@ -215,6 +215,13 @@ class NavigationTool : Tool() {
         val dest = args.str("destination") ?: return ToolResult.ask("Nereye gitmek istiyorsun?", "destination", emptyList())
         val maps = "com.google.android.apps.maps"
         val hasMaps = InstalledApps.isInstalled(ctx.app, maps)
+        // "Uygulamalarım"da Google Haritalar dışında bir harita seçildiyse (Yandex, Waze…) adres o uygulamada açılır
+        com.rasto.assistant.control.MyApps.get(ctx.c.settings.state.value.defaultApps, com.rasto.assistant.control.MyApps.Category.MAPS)
+            ?.takeIf { it != maps && InstalledApps.isInstalled(ctx.app, it) }?.let { p ->
+                val i = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=${Uri.encode(dest)}")).setPackage(p)
+                val o = ActivityLauncher.launch(ctx.app, i, "Harita: $dest")
+                if (o != ActivityLauncher.Outcome.NOT_FOUND) return launchedResult(o, "$dest seçtiğin harita uygulamasında açıldı.")
+            }
         val (intent, text) = when (args.str("mode") ?: "navigate") {
             "nearby" -> Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=${Uri.encode(dest)}")) to "Yakındaki $dest yerlerini haritada açtım."
             "show" -> Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=${Uri.encode(dest)}")) to "$dest haritada gösteriliyor."

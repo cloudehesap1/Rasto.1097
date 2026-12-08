@@ -155,6 +155,7 @@ class LocalIntentEngine(
         socialCall(c)?.let { return it }
         studioCall(c)?.let { return it }
         appTaskCall(c)?.let { return it }
+        myAppsCall(c, raw)?.let { return it }
         if (c.isBlank()) return null
 
         // 1) Asistan kontrolü
@@ -592,6 +593,46 @@ class LocalIntentEngine(
         return ToolCall("app_task", args)
     }
 
+    /** Kanal adları (uygulama adı söylenmeden "TRT 1'i aç" → seçili canlı TV uygulaması) */
+    private val CHANNELS = Regex("^(trt ?1|trt ?haber|trt ?spor|trt ?çocuk|trt ?belgesel|trt ?müzik|show ?tv|star ?tv|atv|kanal ?d|kanal ?7|fox|now ?tv|now|tv ?8|tv8 ?buçuk|tv ?8,5|teve ?2|beyaz ?tv|halk ?tv|sözcü ?tv|tele ?1|cnn ?türk|habertürk|haber ?türk|ntv|a ?haber|a ?spor|a ?para|ülke ?tv|tgrt ?haber|bein ?sports( ?\\d)?|s ?sport( ?\\d)?|tivibu ?spor|dmax|tlc|minika|cartoon ?network|disney ?channel|trt ?1 ?hd)$")
+
+    /**
+     * Uygulama adı söylenmeyen içerik istekleri "Uygulamalarım"daki seçime gider:
+     * "Breaking Bad dizisini aç" → film uygulaması, "TRT 1'i aç" → canlı TV, "rastkafiye.com'a gir" → tarayıcı,
+     * "alışverişte kulaklık ara" → alışveriş. Uygulama AgentEngine'de seçilir (@film, @tv, @browser, @shop).
+     */
+    private fun myAppsCall(c: String, raw: String): ToolCall? {
+        // Film / dizi / belgesel
+        Regex("^(?:bana )?(.+?) (dizisini|filmini|dizisi|filmi|belgeselini|belgeseli|animesini|programını) (aç|açar mısın|açsana|izle|izleyelim|izlet|başlat|göster|bul)$").find(c)?.let { m ->
+            val q = m.groupValues[1].replace(Regex("'(nın|nin|nun|nün|ın|in|un|ün)$"), "").replace(Regex("^(şu|o|bu|bir)\\s+"), "").trim()
+            if (q.isNotBlank() && q !in setOf("bir", "şu", "o", "bu", "güzel bir", "korku", "komedi", "aksiyon")) return ToolCall("app_task", mapOf("app" to "@film", "kind" to "play", "query" to q, "goal" to c))
+            // "bir film aç", "şu filmi aç": film uygulamasını aç
+            return ToolCall("app_task", mapOf("app" to "@film", "kind" to "open", "goal" to c))
+        }
+        Regex("^(?:bana )?(.+?)(?:'(?:yı|yi|yu|yü|nı|ni|nu|nü|ı|i|u|ü))? izle(?:yelim|mek istiyorum)?$").find(c)?.let { m ->
+            val q = m.groupValues[1].trim()
+            if (q.split(' ').size <= 6 && !isAppName(q) && q !in setOf("film", "dizi", "bir film", "bir dizi", "video", "maç", "bir şey", "birşey", "youtube", "tv", "televizyon"))
+                return ToolCall("app_task", mapOf("app" to "@film", "kind" to "play", "query" to q, "goal" to c))
+        }
+        // Canlı TV kanalı
+        Regex("^(.+?)(?: kanalını| kanalı)? ?(?:'?(?:yı|yi|yu|yü|ı|i|u|ü|ni|nı))? (aç|açar mısın|açsana|izle|izlet|göster)$").find(c)?.let { m ->
+            val raw1 = m.groupValues[1].trim().replace(Regex("'(yı|yi|yu|yü|ı|i|u|ü|ni|nı)$"), "")
+            val isChannelWord = c.contains(" kanalını ") || c.contains(" kanalı ")
+            if (isChannelWord || CHANNELS.matches(raw1)) return ToolCall("app_task", mapOf("app" to "@tv", "kind" to "play", "query" to raw1, "goal" to c))
+        }
+        // Web sitesi (uygulama adı olmadan)
+        (Regex("([a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.(?:com|net|org|io|app|dev|tv|info|gov|edu|co)(?:\\.[a-z]{2})?)", RegexOption.IGNORE_CASE).find(raw)?.groupValues?.get(1)
+            ?: Regex("^([a-z0-9-]+) (com|net|org)(?: (tr))?(?:'[a-zçğıöşü]+)? ").find("$c ")?.let { listOf(it.groupValues[1], it.groupValues[2], it.groupValues[3]).filter { p -> p.isNotBlank() }.joinToString(".") })?.let { host ->
+            if (Regex("(gir|git|aç|açar mısın|sitesine|sitesini|adresine)").containsMatchIn(c) && !has(c, "özetle"))
+                return ToolCall("app_task", mapOf("app" to "@browser", "kind" to "url", "url" to "https://${host.lowercase()}", "goal" to c))
+        }
+        // Alışveriş
+        Regex("^(?:alışverişte|alışveriş uygulamasında|alışveriş sitesinde|internetten) (.+?) (ara|bul|bak|göster)$").find(c)?.let { m ->
+            return ToolCall("app_task", mapOf("app" to "@shop", "kind" to "search", "query" to m.groupValues[1].trim(), "goal" to c))
+        }
+        return null
+    }
+
     /** YouTube Studio: "son 48 saatte kaç izlenme", "bugün kaç dolar kazandım", "bugün kaç abone geldi", "kanalım nasıl" */
     private fun studioCall(c: String): ToolCall? {
         if (has(c, "abone ol", "abone olayım")) return null
@@ -773,7 +814,9 @@ class LocalIntentEngine(
             other != null -> other.second.replace(raw, " ")
             else -> raw
         }.replace(Regex("\\s+"), " ").trim()
-        val call = sendMessageMulti(c) ?: return null
+        val call0 = sendMessageMulti(c) ?: return null
+        // Kullanıcı WhatsApp'ı açıkça söylediyse "Uygulamalarım"daki mesaj seçimi kullanılmaz
+        val call = if (call0.tool == "whatsapp_send" && Regex("(whatsapp|vatsap|watsap)").containsMatchIn(raw)) call0.copy(args = call0.args + ("_explicit" to true)) else call0
         if (call.tool != "whatsapp_send") return call
         return when {
             viaTg -> call.copy(tool = "telegram_send")
@@ -831,7 +874,8 @@ class LocalIntentEngine(
         if (viaWa || has(c, "mesaj", "kişisine")) {
             Regex("^(.+?)(?: kişisine|'?(?:y[ae]|n[ae]|[ae]))(?: bir)?(?: mesaj)? (?:yaz|at|gönder|yolla)(?:ar mısın|ın|sana)?$").find(cc)?.let { mm ->
                 val to = mm.groupValues[1].trim()
-                if (to.split(' ').size <= 3 && to !in setOf("bana", "sana", "ona", "kendime", "buna", "şuna"))
+                // "hakan'a merhaba yaz": kişi adının içinde ek ('a) varsa arkasında mesaj vardır → aşağıdaki kalıp
+                if (!to.contains('\'') && to.split(' ').size <= 3 && to !in setOf("bana", "sana", "ona", "kendime", "buna", "şuna"))
                     return ToolCall("whatsapp_send", mapOf("contact" to contactName(to)))
             }
         }
