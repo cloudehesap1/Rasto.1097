@@ -35,7 +35,7 @@ class OnDeviceAi(private val context: Context, private val scope: CoroutineScope
     companion object { const val GEMMA = "gemma4-e2b" }
 
     val models = listOf(
-        ModelInfo(GEMMA, "Gemma 4 (E2B)", "Google'ın açık kaynak modeli (Apache-2.0). Türkçeyi iyi anlar: ne demek istediğini kavrar, soruları cevaplar, özetler, çevirir. Büyük dosya, Wi-Fi ile indir.", "litert-community/gemma-4-E2B-it-litert-lm", "gemma-4-E2B-it.litertlm", 2580),
+        ModelInfo(GEMMA, "Yapay zekâ", "Türkçeyi iyi anlar: ne demek istediğini kavrar, soruları cevaplar, özetler, çevirir. Büyük dosya, Wi-Fi ile indir.", "litert-community/gemma-4-E2B-it-litert-lm", "gemma-4-E2B-it.litertlm", 2580),
     )
 
 
@@ -239,7 +239,7 @@ class OnDeviceAi(private val context: Context, private val scope: CoroutineScope
                 return
             } catch (t: Throwable) { last = t }
         }
-        throw IllegalStateException("Gemma yüklenemedi: ${last?.message}")
+        throw IllegalStateException("Yapay zekâ yüklenemedi: ${last?.message}")
     }
 
     /** Gemma 4 ses dinleme hazır mı (model indirildi mi) */

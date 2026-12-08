@@ -92,7 +92,7 @@ fun SettingsScreen(vm: MainViewModel, nav: NavController) {
                 NavRow(Icons.Filled.Chat, "Sohbet", "Yazışma geçmişi ve yazarak konuşma") { nav.navigate("chat") }
                 NavRow(Icons.Filled.History, "Komut geçmişi", "Ne dedin, ROZA ne yaptı") { nav.navigate("history") }
                 NavRow(Icons.Filled.AutoAwesome, "Kurulum sihirbazı", "Temel izinleri adım adım ver") { nav.navigate("setup") }
-                NavRow(Icons.Filled.PhoneAndroid, "Telefondaki yapay zekâ (Gemma 4)", "Ücretsiz, anahtarsız · internetsiz çalışır") { nav.navigate("settings/ondevice") }
+                NavRow(Icons.Filled.PhoneAndroid, "Telefondaki yapay zekâ", "Ücretsiz, anahtarsız · internetsiz çalışır") { nav.navigate("settings/ondevice") }
                 NavRow(Icons.Filled.Info, "Hava durumu şehri", s.defaultCity) { nav.navigate("settings/city") }
                 NavRow(Icons.Filled.Lock, "İzin yönetimi", "Mikrofon, rehber, bildirim erişimi…") { nav.navigate("settings/permissions") }
                 NavRow(Icons.Filled.GraphicEq, "Wake word", "Hassasiyet, model, canlı test") { nav.navigate("settings/wake") }
@@ -155,7 +155,7 @@ fun WakeWordScreen(vm: MainViewModel, nav: NavController) {
     SubPage("Wake word", nav) {
         SectionCard {
             Column {
-                Text("Uyandırma motoru: Vosk (Türkçe küçük model, Apache-2.0)", style = MaterialTheme.typography.titleMedium)
+                Text("Uyandırma: telefonda çalışan Türkçe ses tanıma", style = MaterialTheme.typography.titleMedium)
                 Text(
                     "Tamamen cihaz üzerinde çalışır. Sessizlikte tanıyıcı uyur, yalnızca konuşma algılanınca \"Roza\" kelimesi aranır. Ses kaydedilmez, internete gönderilmez.",
                     style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim

@@ -155,7 +155,7 @@ private fun skills(vm: MainViewModel): List<Skill> {
         Skill("Müzik ve YouTube", "Şarkıyı arar ve seçtiğin YouTube uygulamasında doğrudan açar. Anahtar gerekmez.", listOf("Tarkan Kuzu Kuzu aç", "son şarkıyı tekrar aç"), Need.INTERNET) { null },
         Skill("Araştırma", "Web'de arar, kaynaklı kısa cevap verir; haber, hava, döviz, sayfa özeti.", listOf("dünyanın en büyük hayvanı ne", "bugün hava nasıl", "dolar kaç TL", "bu sayfayı özetle"), Need.INTERNET) { null },
         Skill("Çeviri", "Metni veya son okunan mesajı istediğin dile çevirir.", listOf("bunu İngilizceye çevir", "son mesajı Türkçeye çevir"), Need.INTERNET) { null },
-        Skill("Telefondaki yapay zekâ", "Gemma 4 E2B: telefonda, internetsiz anlama, özet ve sohbet. Ana ekrandan indirilir.", listOf("bana kısa bir fıkra anlat"), Need.OPTIONAL) { _ ->
+        Skill("Telefondaki yapay zekâ", "Telefonda, internetsiz anlama, özet ve sohbet. Ana ekrandan indirilir.", listOf("bana kısa bir fıkra anlat"), Need.OPTIONAL) { _ ->
             if (c.onDevice.states.value.values.none { it is OnDeviceAi.State.Ready }) "Model indirilmedi"
             else if (!c.settings.state.value.useOnDeviceAi) "Ayarlarda kapalı" else null
         },

@@ -21,8 +21,8 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 enum class SttMode(val label: String) {
     AUTO("Otomatik (Android, olmazsa çevrimdışı)"),
     ANDROID("Android ses tanıma"),
-    OFFLINE("Yalnızca çevrimdışı (Vosk)"),
-    GEMMA("Gemma 4 dinlesin (telefonda, internetsiz)"),
+    OFFLINE("Yalnızca çevrimdışı (telefonda)"),
+    GEMMA("Yapay zekâ dinlesin (telefonda, internetsiz)"),
 }
 
 data class AppSettings(

@@ -361,7 +361,7 @@ private fun ReadyStep(vm: MainViewModel, onFinish: () -> Unit) {
                 .border(1.dp, RastoColors.Rose.copy(alpha = 0.4f), RoundedCornerShape(18.dp)).padding(16.dp)
         ) {
             Text(
-                "İpucu: Ana ekrandaki \"Gemma 4'ü indir\" düğmesiyle telefonda çalışan ücretsiz yapay zekâyı indir. Ne demek istediğini çok daha iyi anlarım; indirdikten sonra internet bile gerekmez.",
+                "İpucu: Ana ekrandaki \"Yapay zekâyı indir\" düğmesiyle telefonda çalışan ücretsiz yapay zekâyı indir. Ne demek istediğini çok daha iyi anlarım; indirdikten sonra internet bile gerekmez.",
                 style = MaterialTheme.typography.bodyMedium, color = RastoColors.Text
             )
         }

@@ -233,9 +233,9 @@ private fun GemmaBanner(vm: MainViewModel, nav: NavController) {
             .border(1.dp, RastoColors.Rose.copy(alpha = 0.5f), RoundedCornerShape(18.dp))
             .clickable { nav.navigate("settings/ondevice") }.padding(14.dp)
     ) {
-        Text("ROZA'yı akıllandır: Gemma 4'ü indir", style = MaterialTheme.typography.titleMedium, color = RastoColors.Text)
+        Text("ROZA'yı akıllandır: yapay zekâyı indir", style = MaterialTheme.typography.titleMedium, color = RastoColors.Text)
         Text(
-            "Google'ın ücretsiz yapay zekâsı telefonunda çalışır: ne demek istediğini anlar, sorularını cevaplar, mesaj yazar. Hesap ve anahtar gerekmez; indirdikten sonra internetsiz çalışır.",
+            "Ücretsiz yapay zekâ telefonunda çalışır: ne demek istediğini anlar, sorularını cevaplar, mesaj yazar. Hesap ve anahtar gerekmez; indirdikten sonra internetsiz çalışır.",
             style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim, modifier = Modifier.padding(top = 2.dp)
         )
         when (st) {
@@ -252,7 +252,7 @@ private fun GemmaBanner(vm: MainViewModel, nav: NavController) {
                 onClick = { vm.downloadLocal(G) }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
                 colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = RastoColors.Rose, contentColor = Color.White),
                 shape = RoundedCornerShape(14.dp)
-            ) { Text("Gemma 4'ü indir (${"%.1f".format(size / 1000.0)} GB, ücretsiz)") }
+            ) { Text("Yapay zekâyı indir (${"%.1f".format(size / 1000.0)} GB, ücretsiz)") }
         }
     }
 }

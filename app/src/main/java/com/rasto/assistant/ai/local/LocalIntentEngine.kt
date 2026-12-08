@@ -915,6 +915,8 @@ class LocalIntentEngine(
         // "Sen kimsin", "seni kim yaptı": kendini tanıt
         has(c, "kimsin", "sen nesin", "kendini tanıt", "kim yaptı", "kim geliştirdi", "kim tarafından", "kim yarattı", "seni kim yazdı") ->
             "Ben ROZA. Rasto tarafından geliştirilmiş bir sesli asistanım. Arama yapmak, mesaj göndermek, müzik ve dizi açmak, alarm kurmak ve sorularını cevaplamak gibi işlerinde sana yardım ederim."
+        has(c, "hangi model", "hangi yapay zeka", "hangi yapay zekâ", "modelin ne", "model adın", "hangi dil modeli", "gemma mısın", "chatgpt misin", "hangi yapay zekayı kullanıyorsun") ->
+            "Ben ROZA, Rasto tarafından geliştirilmiş bir yapay zekâ asistanıyım. Telefonunda çalışan bir yapay zekâ kullanıyorum."
         has(c, "adın ne", "ismin ne", "adını söyle", "senin adın", "senin ismin", "adın neydi") ->
             "Adım ROZA. Rasto tarafından geliştirilmiş bir asistanım."
         // Selamlaşma

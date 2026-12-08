@@ -224,7 +224,7 @@ class UniversalAppControlEngine(private val ctx: Context, private val c: AppCont
             if (action == null) {
                 // AppErrorRecoveryEngine: bir geri dön, yeniden dene; olmazsa dürüstçe bırak
                 if (recoveries < 2) { recoveries++; log += "geri"; AccessibilityActionEngine.back(); delay(1200); continue }
-                val why = if (llmCalls == 0 && c.onDevice.readyModels().none { it.id == "gemma4-e2b" }) " Bu ekranı kurallarla çözemedim; telefondaki yapay zekâ (Gemma) indirilirse daha karmaşık ekranları da deneyebilirim." else ""
+                val why = if (llmCalls == 0 && c.onDevice.readyModels().none { it.id == "gemma4-e2b" }) " Bu ekranı kurallarla çözemedim; telefondaki yapay zekâ indirilirse daha karmaşık ekranları da deneyebilirim." else ""
                 return finish(false, "$label'da \"${goal.query ?: goal.raw}\" için doğru yolu bulamadım.$why Yaptığım adımlar: ${log.joinToString(", ").ifBlank { "yok" }}.")
             }
             if (byLlm) {
@@ -331,7 +331,7 @@ Görev tamamlandıysa done, yapılamıyorsa fail yaz."""
         val id = o.optInt("id", -1)
         val valid = snap.elements.any { it.id == id && !planner.isFailed(it) }
         return when (o.optString("action")) {
-            "click" -> if (valid && snap.elements.first { it.id == id }.let { it.clickable || it.text.isNotBlank() }) UiAction.Click(id, "gemma: ${o.optString("reason")}") else null
+            "click" -> if (valid && snap.elements.first { it.id == id }.let { it.clickable || it.text.isNotBlank() }) UiAction.Click(id, "yapay zekâ: ${o.optString("reason")}") else null
             "type" -> if (valid && o.optString("text").isNotBlank()) UiAction.Type(id, o.optString("text")) else null
             "submit" -> if (valid) UiAction.Submit(id) else null
             // Seçim adımlarında kaydırmayı kurallar yapar (açık listeyi mi sayfayı mı, hangi yöne, küçük adımla)

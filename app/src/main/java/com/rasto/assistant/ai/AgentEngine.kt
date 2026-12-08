@@ -356,7 +356,7 @@ class AgentEngine(private val c: AppContainer) {
         }
         if (parsed.calls.isNotEmpty()) return execute(parsed.calls, "yerel")
         val hint = if (c.onDevice.readyModels().none { it.id == com.rasto.assistant.ai.ondevice.OnDeviceAi.GEMMA })
-            " Daha serbest konuşmayı anlamam için ana ekrandaki \"Gemma 4'ü indir\" düğmesiyle telefondaki yapay zekâyı indirebilirsin."
+            " Daha serbest konuşmayı anlamam için ana ekrandaki \"Yapay zekâyı indir\" düğmesine dokunabilirsin."
         else " Biraz farklı söyler misin?"
         val n = TurkishText.normalize(text)
         val example = when {

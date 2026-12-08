@@ -171,14 +171,20 @@ private fun hostOf(url: String): String = try {
     if (h.isBlank()) "" else ", $h"
 } catch (_: Exception) { "" }
 
-/** Telefondaki yapay zekâ (Gemma 4) ile doğrudan kısa cevap. */
+/** Telefondaki yapay zekâ ile doğrudan kısa cevap. */
 suspend fun directAnswer(ctx: ToolContext, q: String, prefix: String): ToolResult? {
     val llm = ctx.c.answerLlm() ?: return null
     return try {
         val out = llm.complete(
-            "Sen ROZA'sın, Türkçe konuşan yardımcı bir asistansın. Soruya en fazla 3 cümleyle, sade ve doğru cevap ver. Emin değilsen bilmediğini söyle. Markdown kullanma.",
+            "Sen ROZA'sın, Rasto tarafından geliştirilmiş, Türkçe konuşan yardımcı bir asistansın. Soruya en fazla 3 cümleyle, sade ve doğru cevap ver. " +
+                "Emin değilsen bilmediğini söyle. Markdown kullanma. Kim olduğun ya da hangi model olduğun sorulursa model veya şirket adı verme; " +
+                "\"Ben ROZA, Rasto tarafından geliştirilmiş bir asistanım\" de.",
             listOf("user" to q)
-        ).trim()
+        ).trim().let { o ->
+            // Model kendi adını söylerse (ör. "Ben Gemma…") ROZA'nın tanıtımıyla değiştir
+            if (Regex("(?i)\\b(gemma|deepmind)\\b").containsMatchIn(o) && !Regex("(?i)gemma|deepmind").containsMatchIn(q))
+                "Ben ROZA. Rasto tarafından geliştirilmiş bir asistanım." else o
+        }
         if (out.isBlank() || (llm.onDevice && !WebSnippets.relevant(q, out))) null else ToolResult(true, prefix + out, out, informational = false)
     } catch (e: Exception) { null }
 }

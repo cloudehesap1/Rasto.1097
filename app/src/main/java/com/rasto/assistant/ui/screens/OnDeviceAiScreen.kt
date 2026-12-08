@@ -41,7 +41,7 @@ fun OnDeviceAiScreen(vm: MainViewModel, nav: NavController) {
     SubPage("Telefondaki yapay zekâ", nav) {
         SectionCard {
             Text(
-                "Gemma 4 E2B (Google, açık kaynak, Apache-2.0) telefonunun içinde çalışır: hesap yok, anahtar yok, ücret yok; indirdikten sonra internet bile gerekmez. Ne demek istediğini anlar. " +
+                "Yapay zekâ telefonunun içinde çalışır: hesap yok, anahtar yok, ücret yok; indirdikten sonra internet bile gerekmez. Ne demek istediğini anlar. " +
                     "Genel kültür sorularına cevap verir, internet arama sonuçlarını özetler, çeviri yapar. Komutları (fener, arama, alarm…) yine ROZA'nın hızlı komut motoru anlar.",
                 style = MaterialTheme.typography.bodyMedium
             )

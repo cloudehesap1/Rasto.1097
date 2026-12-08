@@ -217,11 +217,11 @@ class GemmaSpeechToText(
         } finally { cap.close() }
         val bytes = pcm.toByteArray()
         if (bytes.size < AudioCapture.SAMPLE_RATE / 2) return@withContext SttResult.NoSpeech // < 0,25 sn
-        onPartial("Gemma dinliyor…")
+        onPartial("Yapay zekâ dinliyor…")
         val wav = java.io.File(context.cacheDir, "rasto_utt.wav")
         writeWav(wav, bytes)
         val text = try { transcribe(wav) } catch (e: Throwable) { null }
-        if (text.isNullOrBlank()) SttResult.Error("Gemma sesi çözemedi", true) else SttResult.Text(text.trim().trimEnd('.'), "gemma")
+        if (text.isNullOrBlank()) SttResult.Error("Yapay zekâ sesi çözemedi", true) else SttResult.Text(text.trim().trimEnd('.'), "gemma")
     }
 
     private fun write(out: java.io.ByteArrayOutputStream, s: ShortArray) {
