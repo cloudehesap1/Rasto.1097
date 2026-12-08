@@ -313,7 +313,7 @@ private fun AppsStep(vm: MainViewModel, openAppPicker: (String) -> Unit, next: (
         Text("Uygulamalarım", style = MaterialTheme.typography.headlineSmall, color = RastoColors.Text, modifier = Modifier.padding(top = 20.dp))
         Text(
             "Her iş için hangi uygulamayı açayım? Örneğin film için REC TV ya da Netflix, müzik için YouTube ya da Spotify. " +
-                "Sonra "Breaking Bad'i aç" dediğinde seçtiğin uygulamada açarım. Bunu daha sonra Ayarlar → Uygulamalarım'dan da değiştirebilirsin.",
+                "Sonra \"Breaking Bad'i aç\" dediğinde seçtiğin uygulamada açarım. Bunu daha sonra Ayarlar → Uygulamalarım'dan da değiştirebilirsin.",
             style = MaterialTheme.typography.bodyMedium, color = RastoColors.TextDim
         )
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
