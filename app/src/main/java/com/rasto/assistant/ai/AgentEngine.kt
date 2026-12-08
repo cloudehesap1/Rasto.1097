@@ -676,12 +676,12 @@ Kurallar: Kişi adını yalın yaz (Hakan'a -> Hakan). Dosya göndermek için ö
         }
         val saidYouTube = Regex("(?i)(youtube|yutup|yutub|you tube)").containsMatchIn(userText)
         if (call.tool == "youtube" && call.args["mode"] == "play" && !saidYouTube && call.args["query"] != "__last_song__") {
-            val (v, _) = MA.resolve(c.app, json, MA.Category.MUSIC)
+            val (v, _) = MA.resolve(c.app, json, com.rasto.assistant.control.MyApps.Category.MUSIC)
             if (v != null && v != MA.YOUTUBE_FLOW && v != "com.google.android.youtube")
                 return ToolCall("app_task", mapOf("app" to "pkg:$v", "kind" to "play", "query" to call.args["query"], "goal" to userText))
         }
         if (call.tool == "whatsapp_send" && call.args["_explicit"] != true && call.args["group"] != true) {
-            val (v, chosen) = MA.resolve(c.app, json, MA.Category.MESSAGE)
+            val (v, chosen) = MA.resolve(c.app, json, com.rasto.assistant.control.MyApps.Category.MESSAGE)
             if (chosen && v != null) {
                 val base = call.args - "_explicit" - "group"
                 return when (v) {
