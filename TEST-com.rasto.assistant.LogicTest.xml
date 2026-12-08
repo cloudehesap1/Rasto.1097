@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rasto.assistant.LogicTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-08T11:26:21" hostname="runnervm5g69j" time="0.064">
+  <properties/>
+  <testcase name="multiStep" classname="com.rasto.assistant.LogicTest" time="0.006"/>
+  <testcase name="volumeSynonyms" classname="com.rasto.assistant.LogicTest" time="0.002"/>
+  <testcase name="contacts" classname="com.rasto.assistant.LogicTest" time="0.004"/>
+  <testcase name="calc" classname="com.rasto.assistant.LogicTest" time="0.003"/>
+  <testcase name="misc" classname="com.rasto.assistant.LogicTest" time="0.039"/>
+  <testcase name="time" classname="com.rasto.assistant.LogicTest" time="0.0"/>
+  <testcase name="wake" classname="com.rasto.assistant.LogicTest" time="0.003"/>
+  <testcase name="whatsapp" classname="com.rasto.assistant.LogicTest" time="0.003"/>
+  <testcase name="flashlightSynonyms" classname="com.rasto.assistant.LogicTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

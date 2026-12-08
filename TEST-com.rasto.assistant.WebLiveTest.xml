@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rasto.assistant.WebLiveTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-08T11:26:21" hostname="runnervm5g69j" time="12.876">
+  <properties/>
+  <testcase name="liveAnswers" classname="com.rasto.assistant.WebLiveTest" time="12.876"/>
+  <system-out><![CDATA[SORU 'dünyadaki en büyük hayvan hangisidir' -> 6 sonuç ({DuckDuckGo=6}) CEVAP: Dünya üzerinde yaşayan en büyük hayvan mavi balinadır (Balaenoptera musculus). Erkek mavi balinaların boyları 25 metre, dişilerinki ise 27 metre kadar olabiliyor. | KAYNAK: http://bilimgenc.tubitak.gov.tr/makale/yasayan-en-buyuk-hayvan-hangisidir
+SORU 'Türkiye'nin başkenti neresidir' -> 6 sonuç ({Bing=6}) CEVAP: null | KAYNAK: null
+SORU 'Einstein kimdir' -> 6 sonuç ({Bing=6}) CEVAP: null | KAYNAK: null
+SORU 'suyun kaynama noktası kaç derece' -> 0 sonuç ({}) CEVAP: null | KAYNAK: null
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

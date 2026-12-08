@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rasto.assistant.CommandMatrixTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-08T11:26:21" hostname="runnervm5g69j" time="0.212">
+  <properties/>
+  <testcase name="kirilRehber" classname="com.rasto.assistant.CommandMatrixTest" time="0.011"/>
+  <testcase name="gunlukKonusma" classname="com.rasto.assistant.CommandMatrixTest" time="0.088"/>
+  <testcase name="temel" classname="com.rasto.assistant.CommandMatrixTest" time="0.053"/>
+  <testcase name="argumanlar" classname="com.rasto.assistant.CommandMatrixTest" time="0.06"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

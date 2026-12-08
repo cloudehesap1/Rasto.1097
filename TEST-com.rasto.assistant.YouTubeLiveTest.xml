@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rasto.assistant.YouTubeLiveTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-08T11:26:34" hostname="runnervm5g69j" time="1.971">
+  <properties/>
+  <testcase name="gemmaDownloadable" classname="com.rasto.assistant.YouTubeLiveTest" time="0.113"/>
+  <testcase name="liveAudioStream" classname="com.rasto.assistant.YouTubeLiveTest" time="0.749"/>
+  <testcase name="liveSearch" classname="com.rasto.assistant.YouTubeLiveTest" time="1.108"/>
+  <testcase name="parseEscaped" classname="com.rasto.assistant.YouTubeLiveTest" time="0.001"/>
+  <system-out><![CDATA[GEMMA HEAD http=302 len=2588147712 loc=https://us.aws.cdn.hf.co/xet-bridge-us/69c476dababacb9018e97
+AUDIO HATA: org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException: YouTube probably temporarily blocked anonymous watch access with this IP , got error LOGIN_REQUIRED: "Sign in to confirm that you're not a bot"
+SORGU 'tarkan şımarık' -> 5 sonuç: cpp69ghR1IM | TARKAN - Şımarık (Official Music Video), SSMoILdzGDg | TARKAN - ŞIMARIK (MUAH) - lyrics/sözleri, pu9co0YRKHg | Simarik, 9UAwX1slv8g | TARKAN - Şımarık, OG4ggvY_8p0 | Tarkan - Şımarık (Audio) HATA=
+SORGU 'kallavi' -> 5 sonuç: Jd31ejwHMPg | K"st - Kallavi ( feat Rafi Resh) Video, XzDfedToxV8 | Serap Sapaz - Kallavi (Official), NNEkG3XlVbk | K''st - Kallavi (feat Rafi Resh), BlEHKAPUAAE | Kallavi (feat. Yy21 & SipHoo), 6YCIJ9xlYek | Rega & Royal - Kallavi HATA=
+SORGU 'tarkan' -> 5 sonuç: SCZgGVqVsbY | TARKAN - Dudu (Official Music Video), cpp69ghR1IM | TARKAN - Şımarık (Official Music Video), -CxauCeQ_SQ | TARKAN - Kış Güneşi (Official Music Video), VA32zFmy5OQ | TARKAN En İyi 15 Şarkı - BEST TURKEY POP REMIX SONG 2024 - EN ÇOK İZLENEN 2024, LJ9FpMXJmwY | TARKAN - Ölürüm Sana (Official Music Video) HATA=
+PARSE -> Tarkan - Şımarık
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

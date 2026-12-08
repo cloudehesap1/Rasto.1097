@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rasto.assistant.AppControlTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-08T11:26:21" hostname="runnervm5g69j" time="0.184">
+  <properties/>
+  <testcase name="giris_ekrani_ve_hassas_islemler" classname="com.rasto.assistant.AppControlTest" time="0.068"/>
+  <testcase name="dizi_sezon_bolum" classname="com.rasto.assistant.AppControlTest" time="0.045"/>
+  <testcase name="alisveris_arama_ve_kavram" classname="com.rasto.assistant.AppControlTest" time="0.01"/>
+  <testcase name="kisa_sezon_yazimi" classname="com.rasto.assistant.AppControlTest" time="0.006"/>
+  <testcase name="hedefCozumleme" classname="com.rasto.assistant.AppControlTest" time="0.032"/>
+  <testcase name="uzun_sezon_listesi" classname="com.rasto.assistant.AppControlTest" time="0.005"/>
+  <testcase name="yazisiz_arama_simgesi" classname="com.rasto.assistant.AppControlTest" time="0.011"/>
+  <testcase name="yalnizca_sayfayi_ac" classname="com.rasto.assistant.AppControlTest" time="0.003"/>
+  <testcase name="mini_oynatici_sezon_secici_degil" classname="com.rasto.assistant.AppControlTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

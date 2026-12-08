@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rasto.assistant.WakeEnrollTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-08T11:26:21" hostname="runnervm5g69j" time="0.005">
+  <properties/>
+  <testcase name="baskaSozlerReddedilir" classname="com.rasto.assistant.WakeEnrollTest" time="0.001"/>
+  <testcase name="ogrenilecekBicimler" classname="com.rasto.assistant.WakeEnrollTest" time="0.003"/>
+  <testcase name="rozaBenzerleriKabul" classname="com.rasto.assistant.WakeEnrollTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

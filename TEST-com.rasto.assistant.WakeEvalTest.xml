@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rasto.assistant.WakeEvalTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-08T11:26:21" hostname="runnervm5g69j" time="0.083">
+  <properties/>
+  <testcase name="olculenBasari" classname="com.rasto.assistant.WakeEvalTest" time="0.083"/>
+  <system-out><![CDATA[ROZA hassasiyet 1: algılama 142/150, gündelik cümlede yanlış tetikleme 0/270, ses benzeri dahil 14/294
+ROZA hassasiyet 2: algılama 142/150, gündelik cümlede yanlış tetikleme 0/270, ses benzeri dahil 14/294
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
